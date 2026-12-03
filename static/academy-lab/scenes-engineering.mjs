@@ -75,17 +75,23 @@ function tensile({model:m,values:v}) {
 }
 
 function hydro({model:m,values:v}) {
-  const [h,b]=v, top=70, height=66+71*frac(m,0,h), end=top+height, wall=297, waterWidth=107+70*frac(m,1,b);
-  return card('توزيع الضغط على بوابة رأسية',
-    tx(124,28,`عرض البوابة: ${input(m,1,b)}`,muted,15) +
-    tx(132,53,`عمق الماء: ${input(m,0,h)}`,blue,15) +
-    rect(wall-waterWidth,top,waterWidth,height,blue,'none',0,.14) + ln(wall-waterWidth,top,wall,top,blue,2) +
-    ln(wall,top-9,wall,end+3,ink,7) +
-    path(`M ${wall+8} ${top} L ${wall+8} ${end} L ${wall+119} ${end} Z`,teal,1,teal,.17) +
-    path(`M ${wall+8} ${top} L ${wall+119} ${end}`,teal,2) +
-    [0.2,0.43,0.67,0.92].map(t=>arrow(wall-10-104*t,top+height*t,wall-10,top+height*t,blue,2)).join('') +
-    tx(wall+89,top+25,'ضغط نسبي',teal,14),
-    'الضغط النسبي صفر عند السطح ويزداد مع العمق. تغيير عرض البوابة يغيّر القوة الكلية ولا يغيّر الضغط عند العمق نفسه. الطبقة الملوّنة تمثل جانب الماء؛ عرضها البصري ليس مقياسًا هندسيًا.',m,v);
+  const [h,b]=v, top=70, height=54+67*frac(m,0,h), end=top+height;
+  const wall=149, gage=9.81*h, pWidth=71*h/m.vars[0][3];
+  const w=52+115*frac(m,1,b), center=353,x=center-w/2;
+  return card('ضغط عند نقطة، وقوة على وجه كامل',
+    tx(112,24,`عمق القاع: ${input(m,0,h)}`,ink,15) + tx(354,24,`عرض اللوح: ${input(m,1,b)}`,ink,15) +
+    tx(114,55,'مقطع جانبي: الضغط',muted,14) + tx(center,55,'رؤية أمامية: مساحة اللوح',muted,14) +
+    rect(50,top,wall-50,height,blue,'none',0,.16) + ln(50,top,wall,top,blue,2) +
+    ln(wall,top-3,wall,end+3,ink,4) +
+    path(`M ${wall+5} ${top} V ${end} h ${pWidth} Z`,teal,1,teal,.17) +
+    ln(wall+5,top,wall+5+pWidth,end,teal,1.7) +
+    [.28,.54,.80].map(t=>arrow(wall-7-77*t*h/m.vars[0][3],top+height*t,wall-7,top+height*t,blue,2)).join('') +
+    rect(x,top,w,height,blue,'none',2,.18) + rect(x,top,w,height,'none',ink,2) +
+    ln(x,top,x+w,top,blue,2) +
+    dim(x,top+height*.5,x+w,top+height*.5,blue) +
+    tx(121,214,`ضغط القاع: ${measure(gage,'كيلوباسكال')}`,teal,13) +
+    tx(center,214,`مساحة اللوح: ${measure(b*h,'م²')}`,ink,13),
+    'المثلث يرسم زيادة الضغط مع العمق. غيّر العرض وحده: لن يتغير المثلث أو ضغط القاع، لكن الوجه الأمامي سيكبر فتزداد القوة المجمّعة. الرسم تخطيطي وغير مخصص للتصميم الهندسي.',m,v);
 }
 
 function leveling({model:m,values:v}) {
@@ -483,6 +489,29 @@ function torsionRod({model:m,values:v}) {
     'الخط المتقطع في المقطع يبيّن وضع العلامة قبل الليّ، والأخضر موضعها بعده. الرسم يضخّم الدوران لتسهيل رؤيته ولا يعطي مقياسًا يُقاس منه؛ قراءة الزاوية العددية هي نتيجة النموذج.',m,v);
 }
 
+function idealBuckling({model:m,values:v}) {
+  const [length,moment]=v, P=m.calc(...v), lengthRange=frac(m,0,length);
+  const bottom=199, height=74+71*lengthRange, top=bottom-height, x=123;
+  const maxP=m.calc(m.vars[0][2],m.vars[1][3]);
+  const bar=(y,label,part,value,color)=>
+    tx(335,y,label,ink,14) + rect(267,y+10,156,11,line,'none',4,.20) +
+    rect(267,y+10,156*part,11,color,'none',4,.56) + tx(335,y+40,value,muted,14);
+  return card('عمود مثالي ونمط انبعاج جانبي تخطيطي',
+    tx(114,24,`الطول: ${input(m,0,length)}`,ink,15) +
+    tx(352,24,`عزم المساحة: ${input(m,1,moment)}`,ink,15) +
+    ln(x,top,x,bottom,blue,4) +
+    path(`M ${x} ${top} C ${x+54} ${top+height*.29} ${x+54} ${top+height*.71} ${x} ${bottom}`,teal,2.2,'none',.83) +
+    circ(x,top,4.5,paper,ink) + circ(x,bottom,4.5,paper,ink) +
+    arrow(x,top-22,x,top-7,ink,2.1) +
+    dim(72,top,72,bottom,muted) + ln(75,top,110,top,line,1,'4 4') +
+    ln(75,bottom,110,bottom,line,1,'4 4') +
+    tx(128,219,'المؤشر الجانبي شكل افتراضي',teal,13) +
+    bar(74,'عزم المساحة الثاني',moment/m.vars[1][3],input(m,1,moment),teal) +
+    bar(141,'الحمل النظري مقارنة بأعلى قيمة في النشاط',P/maxP,measure(P,'كيلونيوتن'),blue) +
+    tx(335,218,'اتجاه الضغط محوري، والانبعاج جانبي',muted,13),
+    'الخط المستقيم هو محور العمود، والمنحنى يرسم شكلًا ممكنًا للانبعاج المرن فقط، لا مقدار الانحراف. تغيّر الطول وعزم المساحة يغيران الحمل النظري. النموذج يقتصر على المثال الدراسي ولا يحكم على الأمان الحقيقي.',m,v);
+}
+
 export default {
   'eng-midspan-moment': midspan,
   'eng-beam-section': section,
@@ -506,4 +535,5 @@ export default {
   'eng-nominal-strain': nominalStrain,
   'eng-azimuth-east': azimuthEast,
   'eng-torsion': torsionRod,
+  'eng-column-ideal-buckling': idealBuckling,
 };

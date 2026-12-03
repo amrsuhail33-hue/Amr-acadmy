@@ -180,6 +180,21 @@ export default {
       seg(reference,145,reference,198,muted,2)+dot(reference,145,4,muted)+number(reference,222,p,'pKa');
     return {title:'كيف تتحرك علامة الحموضة؟',svg,caption:'العلامة الداكنة تبيّن pH للمحلول والعلامة السفلية تبيّن pKa للحمض. عندما يتساوى تركيز الحمض والقاعدة المرافقة تتطابق العلامتان.'};
   },
+  'chem-effusion': ({model,values:[a,b]}) => {
+    const ratio=model.calc(a,b), left=46, breadth=390;
+    const length=m=>breadth*Math.sqrt(4/m);
+    const status=a===b?'المعدّلان متساويان':a<b?'معدّل نفاذ A أكبر':'معدّل نفاذ B أكبر';
+    const track=(y,m,color)=>group(rect(left,y,breadth,15,line,4),.54)+rect(left,y,length(m),15,color,3)+
+      seg(left+length(m),y-4,left+length(m),y+19,ink,1.2);
+    const svg=label(240,28,'معدّلا النفاذ على المقياس النسبي نفسه')+
+      tag(76,62,'A',{dir:'ltr',size:16,c:blue})+label(164,62,'الكتلة المولية')+number(364,62,a,'g/mol')+
+      track(72,a,blue)+
+      tag(76,115,'B',{dir:'ltr',size:16,c:teal})+label(164,115,'الكتلة المولية')+number(364,115,b,'g/mol')+
+      track(126,b,teal)+label(240,164,'الشريط الأطول = معدل نفاذ أكبر')+
+      label(240,190,'معدل A ÷ معدل B')+number(240,216,ratio)+tag(240,244,status,{size:15});
+    return {title:'مقارنة نفاذ غازين افتراضيين',svg,
+      caption:'الشريطان يبيّنان معدلَي نفاذ نسبيين على تدريج واحد، لا معدلًا معلومًا بوحدة حجم أو كتلة. عند تساوي الظروف يتغيّر المعدل مع مقلوب الجذر التربيعي للكتلة المولية.'};
+  },
   'chem-fusion': ({model,values:[m,l]}) => {
     const energy=model.calc(m,l);
     const left=53, width=374, x=q=>left+width*q/340;

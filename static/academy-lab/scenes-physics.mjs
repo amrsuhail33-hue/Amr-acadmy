@@ -606,6 +606,73 @@ function doubleSlit({model,values:[distance,separation]}) {
   };
 }
 
+function handGenerator({model,values:[turns,rev]}) {
+  const peak=model.calc(turns,rev), max=Math.max(200,200*Math.ceil(peak/200));
+  const X=t=>211+t*226, y0=104, Y=v=>y0-v*53/max;
+  const trace=poly(Array.from({length:401},(_,i)=>{
+    const t=i/400;
+    return [X(t),Y(peak*Math.sin(2*Math.PI*rev*t))];
+  }),C.blue,2.6);
+  const tPeak=rev>0?1/(4*rev):0;
+  const allowed=rev<=3;
+  return {
+    title:'المولّد اليدوي: الجهد المتناوب وقمّته',
+    svg: ar(112,24,'ملف بين قطبين مغناطيسيين',C.muted,14)+
+      rect(39,75,28,66,C.blue,'none',4,.24)+rect(153,75,28,66,C.teal,'none',4,.31)+
+      ltr(53,113,'N',C.ink,15)+ltr(167,113,'S',C.ink,15)+
+      [84,106,128].map(y=>arrow(71,y,150,y,C.line,1.6)).join('')+
+      line(109,64,109,151,C.muted,1.3,'4 4')+
+      path('M 89 91 L 122 80 L 127 121 L 96 134 Z',C.ink,2.8)+
+      path('M 93 92 L 119 84 L 124 120 L 99 130 Z',C.ink,1.4)+
+      (rev>0?path('M 95 62 Q 110 52 127 62',C.teal,2)+arrow(121,59,127,62,C.teal,2):'')+
+      ltr(109,171,`N = ${num(turns)}`,C.ink,14)+
+      ar(112,194,'عدد اللفات',C.muted,12)+
+      ar(322,24,'الجهد في دائرة مفتوحة (ملّيفولت)',C.muted,14)+
+      line(X(0),Y(max),X(0),Y(-max),C.ink,1.4)+line(X(0),y0,X(1),y0,C.line,1.4,'5 4')+
+      ltr(204,Y(max)+4,'+'+num(max),C.muted,11,'end')+ltr(204,y0+4,'0',C.muted,11,'end')+
+      ltr(204,Y(-max)+4,'−'+num(max),C.muted,11,'end')+
+      trace+(rev>0?disk(X(tPeak),Y(peak),3.7,C.teal,C.paper):'')+
+      line(X(0),166,X(1),166,C.ink,1.2)+
+      [0,.25,.50,.75,1].map(t=>line(X(t),166,X(t),171,C.muted,1)+ltr(X(t),184,num(t),C.muted,11)).join('')+
+      ar(398,202,'الزمن بالثواني',C.muted,12)+
+      ar(119,222,'سرعة الدوران',C.muted,13)+ltr(119,244,`${num(rev)} rev/s`,C.ink,15)+
+      ar(348,222,'قمة الجهد',C.muted,13)+ltr(348,244,`${num(peak)} mV`,C.teal,16),
+    caption:rev===0?
+      'الملف ساكن؛ لا يتغيّر التدفق المغناطيسي فلا يتولد جهد، مهما زاد عدد اللفات. الرسم يقيس الجهد دون حمل، ولا يقدّر القدرة الكهربائية.':
+      `هذا منحنى الجهد خلال ثانية واحدة. كل دورة للمقبض تنتج دورة جهد؛ ${num(rev)} دورة/ث تعطي ${num(rev)} هرتز. القمة المعلّمة ${num(peak)} ملّيفولت. ${allowed?'سرعة الدوران لا تتجاوز حدّ المهمة.':'سرعة الدوران تتجاوز حدّ المهمة.'} مقياس الجهد العمودي يتكيّف مع القمة لتظل مرئية.`
+  };
+}
+
+function expansion({model,values:[length,delta]}) {
+  const mm=model.calc(length,delta), gap=3;
+  const Z=v=>91+v*18.4;
+  const coldEnd=96+length*23.7;
+  const guide=Array.from({length:7},(_,i)=>{
+    const v=i*3;
+    return line(Z(v),193,Z(v),201,C.muted,1)+ltr(Z(v),215,num(v),C.muted,10);
+  }).join('');
+  const fits=mm<=gap+1e-9;
+  return {
+    title:'تمدّد الألومنيوم: انظر إلى زيادة الطول لا طول القضيب كله',
+    svg: ar(117,25,'الطول قبل التسخين',C.muted,14)+ltr(117,45,`L₀ = ${num(length)} m`,C.ink,14)+
+      ar(355,25,'ارتفاع درجة الحرارة',C.muted,14)+ltr(355,45,`ΔT = ${num(delta)} °C`,C.ink,14)+
+      rect(53,66,coldEnd-53,30,C.line,C.ink,5)+
+      line(52,57,52,102,C.muted,2)+line(coldEnd,59,coldEnd,103,C.blue,1.6,'4 4')+
+      ar((53+coldEnd)/2,87,'القضيب',C.ink,13)+
+      ar(242,123,'تكبير حركة الطرف بعد التسخين (مم)',C.muted,14)+
+      rect(Z(0),145,Z(gap)-Z(0),47,C.teal,'none',0,.16)+
+      line(Z(0),144,Z(0),194,C.ink,1.4)+line(Z(gap),143,Z(gap),194,C.teal,1.4,'4 4')+
+      (mm>0?arrow(Z(0),175,Z(mm),175,C.blue,2.8):disk(Z(0),175,4,C.blue,C.paper))+
+      (mm>0?line(Z(mm),159,Z(mm),191,C.blue,1.7):'')+
+      line(Z(0),193,Z(18),193,C.ink,1.3)+guide+
+      ltr(340,153,'3 mm',C.teal,13)+ar(340,172,'فجوة المقارنة',C.muted,12)+
+      ltr(240,245,`ΔL = ${num(mm)} mm`,C.blue,16),
+    caption:delta===0?
+      'الحرارة لم ترتفع، فزيادة الطول صفر حتى لو كان القضيب طويلًا. المخطط السفلي يكبّر الزيادة بالملّيمتر؛ رسم القضيب العلوي تخطيطي.':
+      `السهم في المخطط المكبّر يبيّن زيادة الطول ${num(mm)} مم، لا الطول الكلي. ${fits?'الزيادة تقع ضمن فراغ 3 مم في المقارنة.':'الزيادة الحرة أكبر من 3 مم؛ الفجوة المرجعية لا تكفي.'} ظلّ 3 مم حدّ للمقارنة، وليس حاجزًا يعبره القضيب في النموذج الحر.`
+  };
+}
+
 export default {
   'phy-pascal': pascal,
   'phy-buoyancy': buoyancy,
@@ -614,6 +681,7 @@ export default {
   'phy-pendulum': pendulum,
   'phy-insulation': insulation,
   'phy-water-heating': waterHeating,
+  'phy-expansion': expansion,
   'phy-spring': spring,
   'phy-sound-wave': waves,
   'phy-string-frequency': stringFrequency,
@@ -625,5 +693,6 @@ export default {
   'phy-malus': malus,
   'phy-ohm-current': circuit,
   'phy-series-divider': divider,
-  'phy-capacitor-charge': capacitor
+  'phy-capacitor-charge': capacitor,
+  'phy-hand-generator': handGenerator
 };

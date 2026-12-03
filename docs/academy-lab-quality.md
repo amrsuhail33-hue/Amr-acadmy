@@ -73,3 +73,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Individual review · waves, materials, gas, gravity and emissions
 
 `phy-sound-wave`, `eng-torsion`, `chem-ideal-gas`, `nat-surface-gravity` and `nat-emissions-mileage` have custom diagrams and assessed Arabic scenarios. Nature now has individual visual guidance for all 25 models. The emissions model estimates tailpipe CO₂ only; the shaft, gas and planetary models remain idealized educational illustrations.
+
+## Individual review · compare peaks and thresholds
+
+`phy-hand-generator`, `phy-expansion`, `eng-column-ideal-buckling`, `eng-hydrostatic-wall` and `chem-effusion` include model-specific Arabic briefs, dynamic numeric diagrams, and comparison feedback. The engineering models are classroom idealizations rather than design checks; the gas-rate activity is a theoretical comparison only.

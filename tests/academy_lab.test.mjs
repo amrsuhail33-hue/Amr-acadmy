@@ -298,3 +298,15 @@ test('wave, torsion, gas, gravity and emissions investigations retain reference 
   assert.deepEqual(v('nat-surface-gravity'),[9.81,2.45,9.81]);
   assert.deepEqual(v('nat-emissions-mileage'),[18.48,13.86,20.79]);
 });
+
+test('virtual generator, temperature gap, classroom column and pressure scenarios have expected readings',()=>{
+  const v=id=>{
+    const m=models.find(m=>m.id===id);
+    return m.lesson.investigation.cases.map(([,p])=>Number(m.calc(...p).toFixed(2)));
+  };
+  assert.deepEqual(v('phy-hand-generator'),[150.8,150.8,125.66]);
+  assert.deepEqual(v('phy-expansion'),[3.68,2.76,3.68]);
+  assert.deepEqual(v('eng-column-ideal-buckling'),[24.67,6.17,24.67]);
+  assert.deepEqual(v('eng-hydrostatic-wall'),[16.55,38.63,45.98]);
+  assert.deepEqual(v('chem-effusion'),[1,2,.5]);
+});

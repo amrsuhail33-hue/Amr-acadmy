@@ -69,3 +69,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Individual review · precision, transport and scale
 
 `phy-double-slit`, `phy-series-divider`, `eng-continuity-pipe`, `chem-crystal-density` and `nat-angular-size` have individually authored inquiries and dynamic measurements. For a completed inquiry, the player suggests an unfinished one in the same topic when possible, then the same branch. The suggested inquiry does not start automatically.
+
+## Individual review · waves, materials, gas, gravity and emissions
+
+`phy-sound-wave`, `eng-torsion`, `chem-ideal-gas`, `nat-surface-gravity` and `nat-emissions-mileage` have custom diagrams and assessed Arabic scenarios. Nature now has individual visual guidance for all 25 models. The emissions model estimates tailpipe CO₂ only; the shaft, gas and planetary models remain idealized educational illustrations.

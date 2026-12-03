@@ -144,26 +144,30 @@ function spring({model, values:[force,stiffness]}) {
   };
 }
 
-function waves({model, values:[f,speed]}) {
-  const wavelength = model.calc(f,speed);
-  const x0=48,x1=430,y=127, maxM=3;
-  const X = m=>x0+(x1-x0)*m/maxM;
-  const curve = poly(Array.from({length:601},(_,i)=>{
-    const x=maxM*i/600;
-    return [X(x),y-37*Math.cos(2*Math.PI*x/wavelength)];
-  }));
-  const mark = wavelength <= maxM;
+function waves({model,values:[f,speed]}) {
+  const wavelength=model.calc(f,speed), periodMS=1000/f;
+  const X=(value,extent)=>55+371*value/extent;
+  const plot=(extent,spacing,y,color)=>poly(Array.from({length:461},(_,i)=>{
+    const x=extent*i/460;
+    return [X(x,extent),y-18*Math.cos(2*Math.PI*x/spacing)];
+  }),color,2.5);
+  const ticks=(extent,step,y)=>Array.from({length:Math.round(extent/step)+1},(_,i)=>{
+    const v=i*step, xp=X(v,extent);
+    return line(xp,y,xp,y+5,C.muted,1)+ltr(xp,y+19,num(v),C.muted,11);
+  }).join('');
+  const markPeaks=(spacing,extent,y,color)=>spacing<=extent?
+    disk(X(0,extent),y-18,3.7,color,C.paper)+disk(X(spacing,extent),y-18,3.7,color,C.paper)+
+    line(X(0,extent),y-24,X(spacing,extent),y-24,color,1.3):'';
   return {
-    title:'لقطة لموجة صوتية: المسافة بين قمّتين',
-    svg: ar(118,33,'تردد المصدر')+ltr(118,55,`${num(f)} Hz`,C.teal)+
-      ar(362,33,'سرعة الانتشار')+ltr(362,55,`${num(speed)} m/s`,C.blue)+
-      line(x0-5,y,x1+5,y,C.line,2,'4 4')+curve+
-      (mark ? line(x0,88,x0,181,C.teal,1,'3 4')+line(X(wavelength),88,X(wavelength),181,C.teal,1,'3 4')+
-        arrow(x0,181,X(wavelength),181,C.teal,2)+arrow(X(wavelength),181,x0,181,C.teal,2) :
-        ar(238,182,'الموجة أطول من المسافة الظاهرة في الرسم',C.muted,13))+
-      Array.from({length:7},(_,i)=>line(X(i*.5),194,X(i*.5),200)+ltr(X(i*.5),216,`${num(i*.5)}`,C.muted,12)).join('')+
-      ar(239,245,'المسافة بالمتر',C.muted,12),
-    caption:`طول الموجة الآن ${num(wavelength)} متر. ارتفاع المنحنى يمثّل تغير الضغط حول قيمته المتوسطة، لا حركة الهواء إلى أعلى وأسفل. المحور الأفقي يوضح المسافة في لحظة واحدة.`
+    title:'الموجة الصوتية: لقطة في المكان وتسجيل مع الزمن',
+    svg: ar(164,23,'لقطة مكانية في لحظة واحدة',C.muted,14)+ltr(380,23,`λ = ${num(wavelength)} m`,C.blue,16)+
+      line(X(0,3),64,X(3,3),64,C.line,1.2,'4 5')+plot(3,wavelength,64,C.blue)+markPeaks(wavelength,3,64,C.blue)+
+      line(X(0,3),91,X(3,3),91,C.ink,1.2)+ticks(3,.5,91)+ar(422,126,'المسافة بالمتر',C.muted,12)+
+      ar(159,139,'تسجيل زمني عند نقطة ثابتة',C.muted,14)+ltr(379,139,`f = ${num(f)} Hz`,C.teal,16)+
+      line(X(0,5),175,X(5,5),175,C.line,1.2,'4 5')+plot(5,periodMS,175,C.teal)+markPeaks(periodMS,5,175,C.teal)+
+      line(X(0,5),201,X(5,5),201,C.ink,1.2)+ticks(5,1,201)+ar(421,239,'الزمن بالملّي ثانية',C.muted,12)+
+      ltr(137,248,`c = ${num(speed)} m/s`,C.ink,14),
+    caption:`الأزرق يبيّن كيف يختلف الضغط عبر المسافة في اللحظة نفسها؛ ${wavelength>3?'القمة التالية تقع خارج نافذة الرسم.':'المسافة بين القمتين الملوّنتين هي طول الموجة.'} الأخضر يبيّن تغيّر الضغط مع الزمن عند نقطة ثابتة، وزمن الدورة ${num(periodMS)} ملّي ثانية. شكل الموجة لا يمثّل حركة الهواء إلى أعلى وأسفل.`
   };
 }
 

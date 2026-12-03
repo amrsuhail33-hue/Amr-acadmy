@@ -200,20 +200,25 @@ export default {
       caption:'حجم الرمز تقريبي ولا يمثّل كثافة المادة أو تغيّر حجمها. الشريط يقيس الطاقة من بداية الانصهار إلى اكتماله، ولا يمثّل ارتفاع درجة حرارة العيّنة.'};
   },
   'chem-ideal-gas': ({model,values:[v,t]}) => {
-    const p=model.calc(v,t), x=69, w=104+52*v, right=x+w;
-    const velocity=5+17*(t-250)/170;
-    let svg=rect(x,68,w,128,paper,10)+border(x,68,w,128,10)+
-      seg(right,62,right,202,muted,5)+seg(right+5,133,right+31,133,muted,4)+
-      points(14,i=>{
-        const a=x+19+(w-37)*((i*.618033989+.36)%1), b=88+86*((i*.414213562+.12)%1);
-        const angle=i*2.4;
-        return group(seg(a,b,a-velocity*Math.cos(angle),b-velocity*Math.sin(angle),teal,2),.61)+dot(a,b,4,blue);
-      })+
-      label(180,29,'الحيّز المتاح للغاز')+number(180,52,v,'L')+
-      label(400,88,'الضغط')+number(400,116,p,'kPa')+
-      label(400,162,'درجة الحرارة')+number(400,188,t,'K')+
-      tag(220,230,'عدد الجسيمات ثابت، لكن حركة الجسيمات تتغير.',{size:15,c:muted});
-    return {title:'جسيمات الغاز داخل وعاء بمكبس',svg,caption:'يتغير عرض الحيّز مع الحجم، ويطول أثر حركة كل جسيم مع ارتفاع الحرارة. ضغط الغاز ناتج عن تصادم الجسيمات مع جدران الوعاء.'};
+    const p=model.calc(v,t), x=48, w=74*v, right=x+w, top=62, bottom=166;
+    const velocity=13*Math.sqrt(t/250);
+    const clamp=(n,low,high)=>Math.max(low,Math.min(high,n));
+    const particles=points(14,i=>{
+      const a=x+8+(w-16)*((i*.618033989+.36)%1), b=75+78*((i*.414213562+.12)%1);
+      const angle=i*2.4, endX=clamp(a-velocity*Math.cos(angle),x+2,right-2), endY=clamp(b-velocity*Math.sin(angle),top+2,bottom-2);
+      return group(seg(a,b,endX,endY,teal,2),.7)+dot(a,b,4,blue);
+    });
+    const bx=48, bw=382, bEnd=bx+bw*p/model.calc(.5,420);
+    const svg=label(193,27,'حيّز الغاز المغلق')+
+      rect(x,top,w,bottom-top,paper,8)+border(x,top,w,bottom-top,8)+particles+
+      seg(right,top-4,right,bottom+4,muted,4)+seg(right+3,114,right+15,114,muted,3)+
+      label(394,65,'حجم الغاز')+number(394,89,v,'L')+
+      label(394,126,'الحرارة المطلقة')+number(394,151,t,'K')+
+      label(133,195,'ضغط الغاز')+number(344,195,p,'kPa')+
+      group(rect(bx,207,bw,13,line,4),.55)+rect(bx,207,bEnd-bx,13,blue,4)+
+      seg(bEnd,203,bEnd,224,ink,1.4)+label(240,244,'كمية الغاز ثابتة في الحالات كلها');
+    return {title:'ضغط الغاز بين تغيّر الحجم والحرارة',svg,
+      caption:'يبقى عدد النقاط ثابتًا. عرض الحيّز يتناسب مع الحجم في هذا الرسم، والأثر خلف النقطة يمثّل اتجاه الحركة وسرعتها التقريبية. الشريط السفلي يقارن قيم الضغط؛ طول أثر الحركة وحده لا يحدّد الضغط.'};
   },
   'chem-spectral-energy': ({model,values:[w,n]}) => {
     const period=w*.16;

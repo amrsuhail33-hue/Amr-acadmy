@@ -130,15 +130,28 @@ function transit({model,values:[planet,star]}) {
 }
 
 function gravity({model,values:[mass,radius]}) {
-  const g=model.calc(mass,radius), r=35+48*pct(radius,2.5), tip=113-r, arrowLen=16+45*Math.log1p(g)/Math.log1p(200);
-  return {title:'اتجاه الجاذبية وقيمتها على السطح',caption:'السهمان يتجهان إلى مركز الكوكب. طول السهم يزداد مع التسارع، لكنه ليس مسطرة خطية؛ الرقم المكتوب هو القيمة المحسوبة.',
+  const g=model.calc(mass,radius), earth=model.calc(1,1), maxG=model.calc(5,.5);
+  const cx=132,cy=116,r=22+38*pct(radius,2.5), arrowLen=6+39*Math.log1p(g)/Math.log1p(maxG);
+  const measure=v=>152*Math.log1p(v)/Math.log1p(maxG);
+  const ray=(theta)=>{
+    const px=t=>cx+Math.cos(theta)*t, py=t=>cy+Math.sin(theta)*t;
+    return arrow(px(r+arrowLen+5),py(r+arrowLen+5),px(r+4),py(r+4),blue,2.6);
+  };
+  return {title:'في أي اتجاه تتسارع الأجسام عند سطح الكوكب؟',
+    caption:'تتجه أسهم التسارع نحو مركز الكوكب الكروي مع إهمال الدوران. نقارن القياس عند السطح بجاذبية سطح الأرض؛ أطوال الأسهم والشريطين مضغوطة بصريًا، فاقرأ القيم المكتوبة.',
     svg:frame(stars+
-      circle(240,127,r,blue,'opacity=".27"')+
-      `<path d="M ${240-r*.74} ${127-r*.40} q ${r*.38} ${-r*.45} ${r*.77} ${-r*.08} t ${r*.49} ${r*.2} M ${240-r*.32} ${127+r*.63} q ${r*.68} ${-r*.42} ${r*.92} ${-r*.13}" fill="none" stroke="${teal}" stroke-width="5" opacity=".85"/>`+
-      circle(240,127,r,'none',`stroke="${blue}" stroke-width="3"`)+circle(240,127,4,ink)+
-      arrow(240-r-arrowLen-7,127,240-r-6,127,blue,4)+arrow(240+r+arrowLen+7,127,240+r+6,127,blue,4)+
-      badge(113,35,`التسارع: ${num.format(g)} م/ث²`,teal)+
-      label(130,234,`نصف القطر: ${num.format(radius)} أرض`,ink,14)+label(350,234,`الكتلة: ${num.format(mass)} أرض`,ink,14))};
+      circle(cx,cy,r,teal,'opacity=".29"')+
+      circle(cx,cy,r,'none',`stroke="${teal}" stroke-width="2.5"`)+
+      segment(cx,cy,cx+r,cy,ink,1.7,'stroke-dasharray="5 4"')+circle(cx,cy,4,ink)+
+      [0,Math.PI,Math.PI*1.5].map(ray).join('')+
+      label(127,201,`نصف القطر: ${num.format(radius)} × الأرض`,ink,13)+
+      label(127,230,`الكتلة: ${num.format(mass)} × الأرض`,ink,13)+
+      label(346,53,'مقارنة تسارع السطح',ink,15)+
+      label(346,99,`الأرض: ${num.format(earth)} م/ث²`,ink,14)+
+      segment(270,119,422,119,line,8)+segment(270,119,270+measure(earth),119,muted,8)+
+      label(346,157,`الكوكب: ${num.format(g)} م/ث²`,ink,14)+
+      segment(270,178,422,178,line,8)+segment(270,178,270+measure(g),178,blue,8)+
+      label(346,223,`${num.format(g/earth)} × جاذبية سطح الأرض`,ink,13))};
 }
 
 function roofRain({model,values:[rain,area]}) {
@@ -519,6 +532,30 @@ function angularDisk({model,values:[diameter,distance]}) {
       badge(363,228,`${num.format(angle)} درجة`,teal))};
 }
 
+function tailpipeTrip({model,values:[distance,rate]}) {
+  const emissions=model.calc(distance,rate), litres=distance*rate/100;
+  const x0=53, x1=427, carX=x0+(x1-x0)*pct(distance,250);
+  const q=litres/45, e=pct(emissions,2.31*45);
+  const routeTicks=[0,50,100,150,200,250].map(d=>{
+    const x=x0+(x1-x0)*d/250;
+    return segment(x,101,x,108,muted,1.2)+label(x,124,num.format(d),muted,12);
+  }).join('');
+  return {title:'من مسافة الرحلة إلى بنزينها ثم عادمها',
+    caption:'يتحرك رمز السيارة على تدريج المسافة. الشريط الأيسر يبيّن اللترات المحترقة، والأيمن كتلة CO₂ الخارجة من العادم فقط؛ لا يحسبان تصنيع السيارة أو دورة إنتاج الوقود.',
+    svg:frame(badge(125,35,`مسافة الرحلة: ${num.format(distance)} كم`,blue)+
+      badge(356,35,`المعدّل: ${num.format(rate)} لتر/100 كم`,teal)+
+      segment(x0,99,x1,99,line,7)+segment(x0,99,carX,99,blue,6)+
+      `<path d="M ${carX-14} 91 V84 H${carX-9} L${carX-5} 75 H${carX+7} L${carX+13} 84 H${carX+16} V91 Z" fill="${blue}" stroke="${ink}" stroke-width="1.3"/>`+
+      circle(carX-8,93,3.4,ink)+circle(carX+11,93,3.4,ink)+routeTicks+
+      label(92,145,'المسافة بالكيلومتر',muted,12)+
+      rect(55,159,147,79,teal,'rx="10" opacity=".12"')+rect(278,159,147,79,blue,'rx="10" opacity=".11"')+
+      label(128,181,'البنزين المستهلك',ink,13)+label(351,181,'ثاني أكسيد الكربون',ink,13)+
+      arrow(215,198,263,198,muted,2)+
+      label(128,206,`${num.format(litres)} لتر`,ink,16)+label(351,206,`${num.format(emissions)} كغ`,ink,16)+
+      segment(69,223,188,223,line,6)+segment(69,223,69+119*q,223,teal,6)+
+      segment(292,223,411,223,line,6)+segment(292,223,292+119*e,223,blue,6))};
+}
+
 export default {
   'nat-hill-grade':hill,
   'nat-seismic-lag':seismic,
@@ -544,4 +581,5 @@ export default {
   'nat-temperature-altitude':slopeAir,
   'nat-motor-energy':applianceEnergy,
   'nat-angular-size':angularDisk,
+  'nat-emissions-mileage':tailpipeTrip,
 };

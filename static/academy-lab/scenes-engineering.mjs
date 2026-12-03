@@ -458,6 +458,31 @@ function azimuthEast({model:m,values:v}) {
     'قوس السمت يبدأ من أعلى المخطط (الشمال) ويدور مع عقارب الساعة. نسقط رأس المسار الأزرق عموديًا على المحور الأفقي لقراءة المركبة الشرقية، ويُزاح سهمها الأخضر قليلًا إذا تطابق مع المسار حتى يبقى واضحًا. المحوران لهما المقياس نفسه.',m,v);
 }
 
+function torsionRod({model:m,values:v}) {
+  const [t,d]=v, theta=m.calc(t,d), h=13+22*frac(m,1,d);
+  const left=63,right=249, cy=110,cx=365,r=30+25*frac(m,1,d);
+  const marked=1.38*Math.atan(theta/1.3), rx=cx+(r-5)*Math.sin(marked), ry=cy-(r-5)*Math.cos(marked);
+  const arcR=r*.54, ax=cx+arcR*Math.sin(marked),ay=cy-arcR*Math.cos(marked);
+  const fixed=Array.from({length:8},(_,j)=>ln(left-22,72+j*11,left-5,63+j*11,j%2?line:muted,1.2)).join('');
+  return card('قراءة الالتواء من دوران علامة الطرف',
+    tx(122,24,`عزم الليّ: ${input(m,0,t)}`,ink,15) +
+    tx(361,24,`القطر: ${input(m,1,d)}`,ink,15) +
+    rect(left,cy-h,right-left,2*h,blue,'none',2,.26) +
+    ln(left,cy-h,right,cy-h,blue,2) + ln(left,cy+h,right,cy+h,blue,2) +
+    `<ellipse cx="${right}" cy="${cy}" rx="${h*.24}" ry="${h}" fill="${paper}" stroke="${blue}" stroke-width="2"/>` +
+    ln(left,cy-h*.72,right,cy-h*.72*Math.cos(marked),teal,2,'5 4') +
+    ln(left,58,left,160,ink,3) + fixed +
+    tx(79,174,'الطرف المثبّت',muted,14) + tx(225,174,'الطرف الحر',muted,14) +
+    circ(cx,cy,r,paper,blue) +
+    ln(cx,cy,cx,cy-r+5,muted,2,'5 4') +
+    path(`M ${cx} ${cy-arcR} A ${arcR} ${arcR} 0 0 1 ${ax} ${ay}`,teal,2) +
+    ln(cx,cy,rx,ry,teal,3) + circ(rx,ry,4,teal) + circ(cx,cy,3,ink) +
+    tx(164,207,'طول القضيب ثابت: 0.50 م',muted,14) +
+    tx(364,197,'رؤية مقطع الطرف الحر',ink,14) +
+    tx(364,215,'دوران العلامة مكبَّر',teal,13),
+    'الخط المتقطع في المقطع يبيّن وضع العلامة قبل الليّ، والأخضر موضعها بعده. الرسم يضخّم الدوران لتسهيل رؤيته ولا يعطي مقياسًا يُقاس منه؛ قراءة الزاوية العددية هي نتيجة النموذج.',m,v);
+}
+
 export default {
   'eng-midspan-moment': midspan,
   'eng-beam-section': section,
@@ -480,4 +505,5 @@ export default {
   'eng-reynolds': reynoldsPipe,
   'eng-nominal-strain': nominalStrain,
   'eng-azimuth-east': azimuthEast,
+  'eng-torsion': torsionRod,
 };

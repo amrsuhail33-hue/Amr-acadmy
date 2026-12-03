@@ -286,3 +286,15 @@ test('light, divider, flow, cubic volume and angular size cases are consistent',
   const [a,b,c]=v('chem-crystal-density');assert.ok(Math.abs(a/8-b)<.00001&&Math.abs(a/4-c)<.00001);
   const [d,e,f]=v('nat-angular-size');assert.equal(d,e);assert.ok(f>d);
 });
+
+test('wave, torsion, gas, gravity and emissions investigations retain reference values',()=>{
+  const v=id=>{
+    const m=models.find(m=>m.id===id);
+    return m.lesson.investigation.cases.map(([,p])=>Number(m.calc(...p).toFixed(2)));
+  };
+  assert.deepEqual(v('phy-sound-wave'),[1,1,2]);
+  assert.deepEqual(v('eng-torsion'),[.46,.93,1.11]);
+  const [gasA,gasB,gasC]=v('chem-ideal-gas');assert.equal(gasA,gasC);assert.ok(gasB<gasA);
+  assert.deepEqual(v('nat-surface-gravity'),[9.81,2.45,9.81]);
+  assert.deepEqual(v('nat-emissions-mileage'),[18.48,13.86,20.79]);
+});

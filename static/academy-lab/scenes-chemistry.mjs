@@ -163,6 +163,25 @@ export default {
       seg(reference,145,reference,198,muted,2)+dot(reference,145,4,muted)+number(reference,222,p,'pKa');
     return {title:'كيف تتحرك علامة الحموضة؟',svg,caption:'العلامة الداكنة تبيّن pH للمحلول والعلامة السفلية تبيّن pKa للحمض. عندما يتساوى تركيز الحمض والقاعدة المرافقة تتطابق العلامتان.'};
   },
+  'chem-fusion': ({model,values:[m,l]}) => {
+    const energy=model.calc(m,l);
+    const left=53, width=374, x=q=>left+width*q/340;
+    const r=19+11*Math.sqrt(m);
+    const svg=label(108,27,'عند بدء الانصهار')+label(363,27,'بعد اكتمال الانصهار')+
+      rect(108-r,76-r,2*r,2*r,blue,6)+
+      group(points(16,i=>dot(108-r*.66+(i%4)*r*.44,76-r*.66+Math.floor(i/4)*r*.44,1.8,paper)),.9)+
+      vessel(321,51,84,54)+rect(325,100-(10+m*23),76,10+m*23,teal,3)+
+      points(9,i=>dot(331+(i*13)%65,96-(i*7)%Math.max(6,5+m*23),1.7,paper))+
+      arrow(153,77,310,77,muted)+label(233,62,'تغيّر الحالة')+
+      label(108,128,'كتلة العيّنة')+number(108,153,m,'kg')+
+      label(363,128,'طاقة الانصهار لكل كغ')+number(363,153,l,'kJ/kg')+
+      label(240,177,'الطاقة اللازمة للانصهار الكامل')+number(240,200,energy,'kJ')+
+      group(rect(left,215,width,11,line,4),.6)+rect(left,215,x(energy)-left,11,blue,3)+
+      seg(x(energy),212,x(energy),229,ink,1.5)+
+      [0,85,170,255,340].map(t=>tag(x(t),249,f(t),{size:12,c:muted,dir:'ltr'})).join('');
+    return {title:'انصهار كامل لعيّنة نقية',svg,
+      caption:'حجم الرمز تقريبي ولا يمثّل كثافة المادة أو تغيّر حجمها. الشريط يقيس الطاقة من بداية الانصهار إلى اكتماله، ولا يمثّل ارتفاع درجة حرارة العيّنة.'};
+  },
   'chem-ideal-gas': ({model,values:[v,t]}) => {
     const p=model.calc(v,t), x=69, w=104+52*v, right=x+w;
     const velocity=5+17*(t-250)/170;

@@ -477,6 +477,35 @@ function waterHeating({model,values:[mass,delta]}) {
   };
 }
 
+function thinLens({model,values:[object,focal]}) {
+  const image=model.calc(object,focal), magnification=image/object;
+  const lens=239, axis=127, x=d=>lens+d*2.12;
+  const objectX=x(-object), imageX=x(image), imageH=21*magnification;
+  const objectY=axis-21, imageY=axis+imageH;
+  const railEnd=x(30);
+  const fits=image<=30+1e-9;
+  return {
+    title:'العدسة المحدّبة: الشاشة في موضع تقاطع الشعاعين',
+    svg: ar(100,25,'بعد الجسم',C.muted,14)+ltr(100,47,`dₒ = ${num(object)} cm`,C.ink,15)+
+      ar(240,25,'عدسة محدّبة',C.muted,14)+ltr(240,47,`f = ${num(focal)} cm`,C.teal,15)+
+      ar(383,25,'بعد الصورة الحقيقية',C.muted,14)+ltr(383,47,`dᵢ = ${num(image)} cm`,C.blue,15)+
+      line(30,axis,464,axis,C.line,1.5,'5 4')+
+      path(`M ${lens} 72 Q ${lens+15} ${axis} ${lens} 182 Q ${lens-15} ${axis} ${lens} 72 Z`,C.ink,1.5,C.paper)+
+      line(imageX,88,imageX,Math.max(168,imageY+5),C.muted,1.5,'3 4')+
+      poly([[objectX,objectY],[lens,objectY],[imageX,imageY]],C.blue,2.3)+
+      poly([[objectX,objectY],[lens,axis],[imageX,imageY]],C.teal,2.3)+
+      arrow(objectX,axis,objectX,objectY,C.ink,2.8)+
+      arrow(imageX,axis,imageX,imageY,C.ink,2.8)+disk(imageX,imageY,3.5,C.blue,C.paper)+
+      disk(x(-focal),axis,3,C.ink,C.paper)+disk(x(focal),axis,3,C.ink,C.paper)+
+      ltr(x(-focal),axis+16,'F',C.muted,11)+ltr(x(focal),axis+16,'F',C.muted,11)+
+      line(objectX,axis+7,objectX,154,C.line,1,'3 4')+ar(objectX,173,'الجسم',C.muted,14)+
+      ar(98,216,fits?'الموضع ضمن مدى الشاشة':'الموضع أبعد من مدى الشاشة',C.muted,13)+
+      line(lens,226,railEnd,226,C.blue,2)+line(lens,221,lens,231,C.blue,1.5)+line(railEnd,221,railEnd,231,C.blue,1.5)+
+      ltr((lens+railEnd)/2,247,'30 cm',C.blue,13)+ltr(391,239,`|m| = ${num(magnification)}`,C.ink,16),
+    caption:`الشعاع الأزرق يصل إلى العدسة موازيًا للمحور، ثم يمر بالبؤرة F. الشعاع الأخضر يمر بمركز العدسة من دون تغيير اتجاهه. يتلاقيان عند موضع الشاشة المحسوب على بعد ${num(image)} سم، فتظهر صورة مقلوبة مقدار تكبيرها ${num(magnification)}. خط 30 سم يبيّن نهاية سكة الشاشة في المهمة. يمكن للعدسة تكوين صورة أبعد من ذلك.`
+  };
+}
+
 export default {
   'phy-pascal': pascal,
   'phy-buoyancy': buoyancy,
@@ -490,6 +519,7 @@ export default {
   'phy-string-frequency': stringFrequency,
   'phy-echo': echo,
   'phy-refraction': refraction,
+  'phy-thin-lens': thinLens,
   'phy-malus': malus,
   'phy-ohm-current': circuit,
   'phy-series-divider': divider,

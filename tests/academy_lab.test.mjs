@@ -215,3 +215,15 @@ test('echo, weighted measures, and volume-related teaching cases yield their ref
   assert.deepEqual(reads('nat-planet-density'),[5.51,.68875,11.02]);
   assert.deepEqual(reads('nat-sorting-bin'),[30,20,40]);
 });
+
+test('optics, projection, phase change and observational model decisions use verified inputs',()=>{
+  const reads=id=>{
+    const m=models.find(m=>m.id===id);
+    return m.lesson.investigation.cases.map(([,p])=>Number(m.calc(...p).toFixed(2)));
+  };
+  assert.deepEqual(reads('phy-thin-lens'),[13.33,28,37.5]);
+  assert.deepEqual(reads('eng-tape-slope'),[40,37.59,34.47]);
+  assert.deepEqual(reads('chem-fusion'),[60,120,60]);
+  assert.deepEqual(reads('nat-transit-depth'),[1,4,1]);
+  assert.deepEqual(reads('nat-geothermal-gradient'),[55,95,95]);
+});

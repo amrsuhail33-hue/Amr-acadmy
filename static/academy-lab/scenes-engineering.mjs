@@ -126,16 +126,26 @@ function grade({model:m,values:v}) {
 }
 
 function tape({model:m,values:v}) {
-  const [l,d]=v, a=d*Math.PI/180, length=(135+188*frac(m,0,l))*0.93;
-  const x=71,y=173, x2=x+length*Math.cos(a), y2=y-length*Math.sin(a)*0.52;
-  return card('من طول الشريط إلى خط أفقي على المخطط',
-    tx(240,26,`قراءة الشريط المائلة: ${input(m,0,l)}`,blue) +
-    tx(240,53,`زاوية الميل: ${input(m,1,d)}`,muted) +
-    ln(x,y,x2,y,line,3,'5 5') + ln(x2,y,x2,y2,teal,2,'5 4') +
-    ln(x,y,x2,y2,blue,6) + circ(x,y,5,ink) + circ(x2,y2,5,ink) +
-    (d>0 && path(`M ${x+32} ${y} Q ${x+31} ${y-7*d/37} ${x+30*Math.cos(a*.62)} ${y-30*Math.sin(a)*.52}`,teal,2) || '') +
-    dim(x,198,x2,198) + tx(356,216,'الإسقاط على الأفقي',muted,15),
-    'خط الشريط أزرق، والإسقاط الأفقي متقطع. زاوية الرسم مضغوطة رأسيًا لتناسب الشاشة؛ القراءة العددية مبنية على الزاوية المدخلة.',m,v);
+  const [l,d]=v, a=d*Math.PI/180, horizontal=m.calc(l,d), rise=l*Math.sin(a);
+  const rawLength=142+165*frac(m,0,l), drawingLength=Math.min(rawLength,89/Math.max(Math.sin(a),1e-6));
+  const x=64,y=148,x2=x+drawingLength*Math.cos(a),y2=y-drawingLength*Math.sin(a);
+  const arc=29, xArc=x+arc*Math.cos(a), yArc=y-arc*Math.sin(a), corner=Math.min(9,(y-y2)*.55);
+  const width=value=>280*value/m.vars[0][3];
+  const comparison=(at,label,value,color)=>
+    tx(61,at+12,label,ink,14) +
+    rect(110,at,280,14,line,'none',5,.18) +
+    rect(110,at,width(value),14,color,'none',5,.55) +
+    tx(424,at+12,measure(value,'م'),ink,14);
+  return card('من الشريط المائل إلى المسافة على المخطط',
+    tx(240,24,`زاوية الميل من الأفقي: ${input(m,1,d)}`,ink,15) +
+    tx(240,47,`فرق الارتفاع التقريبي: ${measure(rise,'م')}`,muted,14) +
+    (d>0 ? ln(x,y,x2,y,teal,2.1,'5 4')+ln(x2,y,x2,y2,line,1.8,'5 4') : '') +
+    ln(x,y,x2,y2,blue,5) + circ(x,y,4,blue) + circ(x2,y2,4,blue) +
+    (d>0 ? path(`M ${x+arc} ${y} A ${arc} ${arc} 0 0 0 ${xArc} ${yArc}`,teal,1.9)
+      + path(`M ${x2-corner} ${y} v -${corner} h ${corner}`,teal,1.35) : '') +
+    comparison(174,'طول الشريط',l,blue) +
+    comparison(199,'على المخطط',horizontal,teal),
+    'الشريط المائل هو الوتر، والإسقاط الأفقي هو ضلع المثلث المجاور للقوس. المثلث يكبَّر تلقائيًا ليظهر بوضوح؛ أما الشريطان فلهما مقياس مشترك فتستطيع مقارنة الطولين مباشرة.',m,v);
 }
 
 function sieve({model:m,values:v}) {

@@ -65,17 +65,26 @@ function seismic({model,values:[lag,vs]}) {
 }
 
 function geothermal({model,values:[depth,gradient]}) {
-  const temperature=model.calc(depth,gradient), y=76+depth/5*134;
-  const scale = (t)=>75+(t-15)/225*337;
+  const surface=15, temperature=model.calc(depth,gradient), increase=temperature-surface;
+  const at=d=>62+d*29, bore=at(depth), scale=t=>260+(t-surface)/225*169;
   const layers=['#e7c48e','#d9a673','#ba7661','#935264'];
-  return {title:'مقطع داخل القشرة الأرضية',caption:'اتبع المسبر إلى العمق المحدد ثم اقرأ الحرارة. ألوان الطبقات للتمييز البصري فقط ولا تمثّل صخورًا بعينها.',
-    svg:frame(layers.map((col,i)=>rect(48,77+i*37,190,37,col,`rx="2" opacity="${.58+i*.07}"`)).join('')+
-      `<path d="M48 77 l33 -10 l29 8 l42 -11 l40 10 l46 -6 v10 h-190z" fill="${teal}"/>`+
-      segment(102,53,102,y,ink,4)+circle(102,y,9,amber,`stroke="${ink}" stroke-width="2"`)+
-      segment(112,y,210,y,ink,1,'stroke-dasharray="4 3"')+label(174,Math.min(233,y+20),`عمق ${num.format(depth)} كم`,ink,13)+
-      label(345,91,'الحرارة المقدّرة',muted,14)+label(345,130,`${num.format(temperature)} °م`,ink,25)+
-      label(345,162,`${num.format(gradient)} °م لكل كم`,muted,13)+segment(75,238,412,238,line,7)+
-      segment(75,238,Math.max(75.01,scale(temperature)),238,amber,7)+circle(scale(temperature),238,7,amber))};
+  const depthAxis=Array.from({length:6},(_,i)=>{
+    const y=at(i);return segment(56,y,65,y,muted,1)+label(43,y+4,num.format(i),ink,11);
+  }).join('');
+  return {title:'أين تقيس الحرارة، وكم زادت عن سطح الأرض؟',
+    caption:'المحور الأيسر يحدد عمق المسبار، والشريط الأيمن يبدأ عند حرارة السطح الثابتة 15 °م. الطبقات اللونية تخطيطية ولا تحدد نوع الصخور أو حرارة باطن الأرض العميق.',
+    svg:frame(label(133,34,'عمق المسبار (كم)',ink,14)+
+      layers.map((col,i)=>rect(69,at(0)+i*36.25,155,36.25,col,`opacity="${.53+i*.073}"`)).join('')+
+      `<path d="M69 62 l25 -9 l22 8 l32 -10 l29 7 l47 -7 v11 H69 Z" fill="${teal}"/>`+
+      segment(63,at(0),63,at(5),muted,1)+depthAxis+
+      segment(118,48,118,bore,ink,4)+circle(118,bore,8,amber,`stroke="${ink}" stroke-width="2"`)+
+      segment(127,bore,213,bore,ink,1.5,'stroke-dasharray="4 3"')+
+      label(145,235,`عمق القياس: ${num.format(depth)} كم`,ink,13)+
+      label(344,49,'حرارة الصخور المقدّرة',muted,14)+label(344,81,`${num.format(temperature)} °م`,ink,24)+
+      label(346,119,`التدرّج: ${num.format(gradient)} °م/كم`,ink,13)+
+      label(346,154,`زيادة عن السطح: ${num.format(increase)} °م`,ink,13)+
+      segment(260,191,429,191,line,7)+segment(260,191,Math.max(260.001,scale(temperature)),191,amber,7)+
+      circle(scale(temperature),191,7,amber)+label(261,215,'15 °م',muted,12)+label(429,215,'240 °م',muted,12))};
 }
 
 function orbit({model,values:[axis,mass]}) {
@@ -93,18 +102,23 @@ function orbit({model,values:[axis,mass]}) {
 }
 
 function transit({model,values:[planet,star]}) {
-  const fraction=model.calc(planet,star), s=37+29*pct(star,160), pr=s*planet/star;
-  // A separate signal trace magnifies the fractional dip for legibility.
-  const dip=0.5+48*Math.sqrt(pct(fraction,25));
-  return {title:'ماذا يرى تلسكوب أثناء العبور؟',caption:'قرص الكوكب يظهر كنقطة أمام النجم. الهبوط في مخطط الضوء مكبّر بصريًا لتراه؛ قيمة النقص المئوية المكتوبة هي نتيجة النموذج.',
+  const depth=model.calc(planet,star), s=37+29*pct(star,160), pr=s*planet/star;
+  const signal=(loss)=>83+79*pct(loss,25), lowY=signal(depth);
+  return {title:'يقيس التلسكوب نسبة الضوء المحجوب',
+    caption:'دائرة التحديد المتقطعة تبرز موضع الكوكب الصغير ولا تمثّل حجمه. المحور الرأسي للضوء المتبقّي ثابت؛ منحنى العبور مبسّط ولا يقدّر مدته أو تأثير اختلاف سطوع سطح النجم.',
     svg:frame(stars+
-      circle(118,128,s+6,amber,'opacity=".16"')+circle(118,128,s,amber)+
-      segment(43,128,189,128,muted,1,'stroke-dasharray="4 6"')+
-      circle(118,128,pr,ink)+circle(118,128,Math.max(3,pr+2),'none',`stroke="${ink}" stroke-width="1" opacity=".66" stroke-dasharray="2 2"`)+
-      arrow(219,197,442,197,muted,1.5)+arrow(219,197,219,69,muted,1.5)+
-      `<path d="M228 94 H258 Q270 94 276 ${94+dip} H344 Q351 ${94+dip} 360 94 H431" fill="none" stroke="${teal}" stroke-width="4"/>`+
-      label(328,66,'ضوء النجم كما نرصده',ink,15)+label(328,226,`نقص ${smallNum.format(fraction)}٪`,ink,16)+
-      label(118,226,'قرصا النجم والكوكب',ink,14))};
+      label(116,35,'قرصا النجم والكوكب',ink,14)+label(336,35,'الضوء الذي يصل إلى التلسكوب',ink,14)+
+      circle(113,121,s+5,amber,'opacity=".12"')+circle(113,121,s,amber)+
+      circle(113,121,pr,ink)+circle(113,121,Math.max(3,pr+2),'none',`stroke="${ink}" stroke-width="1.3" opacity=".71" stroke-dasharray="2 2"`)+
+      segment(113,121,113+s,121,ink,1.3,'opacity=".46"')+
+      segment(231,83,439,83,muted,1.1,'stroke-dasharray="4 4"')+segment(231,162,439,162,line,1.4)+
+      arrow(231,171,231,64,muted,1.5)+arrow(231,162,450,162,muted,1.5)+
+      label(208,87,'100٪',ink,11)+label(208,166,'75٪',ink,11)+
+      `<path d="M237 83 H263 Q278 83 285 ${lowY} H385 Q391 ${lowY} 403 83 H436" fill="none" stroke="${teal}" stroke-width="3.5"/>`+
+      circle(334,lowY,4,teal)+label(337,191,'من قبل العبور إلى ما بعده',muted,12)+
+      label(114,206,`نصف القطر: ${num.format(planet)} للكوكب`,ink,13)+
+      label(114,226,`و${num.format(star)} للنجم (بوحدة الأرض)`,ink,12)+
+      badge(341,229,`أقصى تعتيم: ${smallNum.format(depth)}٪`,teal))};
 }
 
 function gravity({model,values:[mass,radius]}) {

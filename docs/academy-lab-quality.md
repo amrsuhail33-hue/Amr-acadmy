@@ -49,3 +49,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Individual review · choosing what a measurement means
 
 `phy-echo` tests a virtual round-trip sensor, `eng-weighted-estimate` distinguishes observation count from group count, `chem-isotope-average` uses fictional masses to explain weighted averages, `nat-planet-density` illustrates volume scaling, and `nat-sorting-bin` compares percentages with absolute amounts. All five keep the original model IDs and equations.
+
+## Individual review · interpreting hidden quantities
+
+`phy-thin-lens`, `eng-tape-slope`, `chem-fusion`, `nat-transit-depth` and `nat-geothermal-gradient` have individual contexts, interactive diagrams and assessed investigations. Passing an authored comparison now records an optional completion marker in the browser; it neither shares data nor changes the existing activity or challenge progress counters.

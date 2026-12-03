@@ -23,7 +23,12 @@ const safe=(value)=>String(value).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;'
 const icon=(branch)=>'<i aria-hidden="true" class="fa-solid fa-'+(icons[branch]||'layer-group')+'"></i>';
 const read=key=>{try{return localStorage.getItem(key)}catch{return null}};
 const write=(key,value)=>{try{localStorage.setItem(key,value)}catch{}};
-const doneKey='amr-discovery-v1', challengeDoneKey='amr-challenges-v1';
+const doneKey='amr-discovery-v1', challengeDoneKey='amr-challenges-v1', inquiryDoneKey='amr-inquiries-v1';
+let doneInquiries;
+try{
+  const records=JSON.parse(read(inquiryDoneKey)||'[]');
+  doneInquiries=new Set(records.filter(id=>typeof id==='string'&&byId.has(id)&&investigationFor(byId.get(id))));
+}catch{doneInquiries=new Set()}
 const challengeById=new Map(challenges.map(c=>['challenge-'+c.id,c]));
 let doneChallenges;
 try{
@@ -119,10 +124,10 @@ function catalog(){
   el('catalog-empty').hidden=Boolean(list.length||labs.length);
   const pages=Math.ceil(list.length/pageSize);
   page=Math.max(0,Math.min(page,pages-1));
-  txt('results',kind==='investigation'?number(list.length)+' استقصاء تطبيقي بنتائج قابلة للمقارنة':number(labs.length)+' تحدٍّ تطبيقي · '+number(list.length)+' نموذج تفاعلي');
+  txt('results',kind==='investigation'?number(list.length)+' استقصاء تطبيقي · '+number(list.filter(m=>doneInquiries.has(m.id)).length)+' أُنجزت على هذا المتصفح':number(labs.length)+' تحدٍّ تطبيقي · '+number(list.length)+' نموذج تفاعلي');
   el('model-grid').innerHTML=list.slice(page*pageSize,(page+1)*pageSize).map(m=>{
     const complete=Array.from({length:count},(_,i)=>finished.has(m.id+':'+i)).filter(Boolean).length;
-    return '<a class="al-model" href="#'+safe(m.id)+'"><div class="al-model-meta"><span class="al-icon">'+icon(m.branch)+'</span><span>'+safe(m.topic)+' · '+labelFor(m)+'</span></div><h3>'+safe(m.title)+'</h3><p>'+safe(m.goal)+'</p><div class="al-model-bottom"><span>افتح التجربة <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span><small>'+ (complete?number(complete)+' / '+number(count)+' مكتملة':number(count)+' أنشطة')+'</small></div></a>';
+    return '<a class="al-model" href="#'+safe(m.id)+'"><div class="al-model-meta"><span class="al-icon">'+icon(m.branch)+'</span><span>'+safe(m.topic)+' · '+labelFor(m)+(doneInquiries.has(m.id)?' · ✓ أُنجز':'')+'</span></div><h3>'+safe(m.title)+'</h3><p>'+safe(m.goal)+'</p><div class="al-model-bottom"><span>افتح التجربة <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span><small>'+ (complete?number(complete)+' / '+number(count)+' مكتملة':number(count)+' أنشطة')+'</small></div></a>';
   }).join('');
   el('pagination').hidden=pages<=1;
   el('pagination').innerHTML='<button type="button" class="al-action" data-page="-1" '+(page?'':'disabled')+'>السابق</button><span>'+number(page+1)+' / '+number(pages)+'</span><button type="button" class="al-action" data-page="1" '+(page+1<pages?'':'disabled')+'>التالي</button>';
@@ -136,6 +141,7 @@ function resetComparison(){
   el('comparison').hidden=!comparison;
   if(!comparison)return;
   txt('compare-title',comparison.title);
+  el('compare-done').hidden=!doneInquiries.has(model.id);
   txt('compare-instructions',comparison.instruction||'جرّب الإعدادين، قارن القراءتين، ثم اختر تفسيرك.');
   el('compare-readings').replaceChildren();txt('compare-feedback','');
   txt('compare-progress','0 / '+comparison.cases.length+' قراءات');
@@ -314,6 +320,11 @@ el('compare-choices').addEventListener('click',e=>{
   const button=e.target.closest('[data-choice]');if(!button||!comparison)return;
   for(const node of el('compare-choices').children)node.setAttribute('aria-pressed',String(node===button));
   const ok=Number(button.dataset.choice)===comparison.correct;
+  if(ok){
+    doneInquiries.add(model.id);
+    write(inquiryDoneKey,JSON.stringify([...doneInquiries]));
+    el('compare-done').hidden=false;
+  }
   txt('compare-feedback',(ok?'صحيح. ':'راجع القراءات وجرّب مرة ثانية. ')+comparison.why);
 });
 el('controls').addEventListener('input',e=>{if(e.target.dataset.slider!==undefined)commitValue(Number(e.target.dataset.slider),Number(e.target.value))});

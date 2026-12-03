@@ -1,6 +1,7 @@
 import challenges from './challenge-index.mjs';
 import {challengeGoals} from './lesson-guides.mjs';
 import {comparisons} from './compare-cases.mjs';
+import {measurementChecks,parseMeasurement,acceptsMeasurement} from './measurement-checks.mjs';
 import physics from './physics.mjs';
 import chemistry from './chemistry.mjs';
 import natural from './natural.mjs';
@@ -134,13 +135,23 @@ function catalog(){
   updateProgress();
   drawChallenges(labs);
 }
-let comparison, seenCases;
+let comparison, seenCases, measurementCheck, comparisonCorrect;
 function resetComparison(){
   comparison=investigationFor(model);
   seenCases=new Set();
+  measurementCheck=measurementChecks[model.id];
+  comparisonCorrect=false;
   el('comparison').hidden=!comparison;
   if(!comparison)return;
   txt('compare-title',comparison.title);
+  el('compare-measure').hidden=true;
+  el('compare-measure-value').value='';
+  el('compare-measure-value').removeAttribute('aria-invalid');
+  txt('compare-measure-feedback','');
+  if(measurementCheck){
+    txt('compare-measure-prompt',measurementCheck.prompt);
+    txt('compare-measure-unit',measurementCheck.unit);
+  }
   el('compare-done').hidden=!doneInquiries.has(model.id);
   txt('compare-instructions',comparison.instruction||'جرّب الإعدادين، قارن القراءتين، ثم اختر تفسيرك.');
   el('compare-readings').replaceChildren();txt('compare-feedback','');
@@ -320,12 +331,24 @@ el('compare-choices').addEventListener('click',e=>{
   const button=e.target.closest('[data-choice]');if(!button||!comparison)return;
   for(const node of el('compare-choices').children)node.setAttribute('aria-pressed',String(node===button));
   const ok=Number(button.dataset.choice)===comparison.correct;
-  if(ok){
-    doneInquiries.add(model.id);
-    write(inquiryDoneKey,JSON.stringify([...doneInquiries]));
-    el('compare-done').hidden=false;
-  }
+  comparisonCorrect=ok;
+  if(measurementCheck)el('compare-measure').hidden=!ok;
+  if(ok&&!measurementCheck)completeInvestigation();
   txt('compare-feedback',(ok?'صحيح. ':'راجع القراءات وجرّب مرة ثانية. ')+comparison.why);
+});
+function completeInvestigation(){
+  doneInquiries.add(model.id);
+  write(inquiryDoneKey,JSON.stringify([...doneInquiries]));
+  el('compare-done').hidden=false;
+}
+el('compare-measure').addEventListener('submit',event=>{
+  event.preventDefault();
+  if(!measurementCheck||!comparisonCorrect)return;
+  const input=el('compare-measure-value'), value=parseMeasurement(input.value);
+  const valid=acceptsMeasurement(measurementCheck,value);
+  if(valid){input.removeAttribute('aria-invalid');completeInvestigation();}
+  else {input.setAttribute('aria-invalid','true');input.focus();}
+  txt('compare-measure-feedback',valid?measurementCheck.why:Number.isFinite(value)?measurementCheck.hint:'اكتب الرقم فقط، بدون رمز الوحدة.');
 });
 el('controls').addEventListener('input',e=>{if(e.target.dataset.slider!==undefined)commitValue(Number(e.target.dataset.slider),Number(e.target.value))});
 el('controls').addEventListener('change',e=>{if(e.target.dataset.entry!==undefined)commitValue(Number(e.target.dataset.entry),e.target.valueAsNumber)});

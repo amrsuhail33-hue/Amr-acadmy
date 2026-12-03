@@ -159,3 +159,8 @@
 .al-comparison #compare-readings li strong{color:var(--primary)}
 .al-comparison #compare-reset{min-height:40px;margin-block-start:5px}
 .al-comparison #compare-done{margin-block:4px 5px}
+.al-comparison #compare-measure{margin-block-start:10px;padding-block-start:8px;border-block-start:1px solid var(--border)}
+.al-comparison #compare-measure .al-prediction{align-items:center}
+.al-comparison #compare-measure-value{width:6rem;min-height:42px;padding:5px 9px;border:1px solid var(--border);border-radius:10px;background:var(--bg-card)}
+.al-comparison #compare-measure-value[aria-invalid=true]{outline:2px solid var(--primary)}
+.al-comparison #compare-measure-feedback:not(:empty){margin-block:6px}

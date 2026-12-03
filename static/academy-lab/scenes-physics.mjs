@@ -218,19 +218,33 @@ function refraction({model, values:[inc,nIndex]}) {
 
 function malus({model, values:[input,angle]}) {
   const output=model.calc(input,angle);
-  const x=235,y=130;
-  const beam=(x1,x2,intensity)=>rect(x1,y-7,x2-x1,14,C.teal,'none',2,Math.min(1,intensity/110));
+  const percent=100*output/input;
+  const sensorMinimum=20, fractionMaximum=30;
+  const x=240,y=103, radius=28;
+  const stripX=53, stripW=374;
+  const axis=(cx,color,deg)=>`<g transform="rotate(${r(deg)} ${cx} ${y})">${line(cx,y-22,cx,y+22,color,3.5)}</g>`;
+  const grid=`<g transform="rotate(${r(angle)} ${x} ${y})">${[-15,-8,0,8,15].map(offset=>
+    line(x+offset,y-(offset===0?22:17),x+offset,y+(offset===0?22:17),C.blue,offset===0?3.2:1.2)).join('')}</g>`;
   return {
-    title:'مرشح الضوء: دوران المحور يغيّر الضوء المار',
-    svg: ar(100,36,'الضوء الداخل')+ltr(100,59,`${num(input)} W/m²`,C.teal,15)+
-      ar(373,36,'الضوء المار')+ltr(373,59,`${num(output)} W/m²`,C.blue,15)+
-      line(42,y,438,y,C.line,2,'4 6')+beam(42,207,input)+beam(264,438,output)+
-      disk(x,y,33,C.paper,C.muted)+
-      `<g transform="rotate(${r(angle)} ${x} ${y})">${[-20,-10,0,10,20].map(offset=>line(x+offset,y-18,x+offset,y+18,C.blue,2)).join('')}</g>`+
-      line(180,y-27,180,y+27,C.teal,3)+
-      ar(x,195,'محور نفاذ المرشح',C.muted)+ltr(x,221,`${num(angle)}°`,C.blue)+
-      (output===0 ? ar(382,164,'لا ضوء مار',C.muted,12) : ''),
-    caption:'الخط الأخضر قبل المرشح يبين اتجاه استقطاب الضوء الساقط. الخطوط الزرقاء تمثّل اتجاه محور المرشح. تزداد شفافية الشعاع الخارج أو تقل بحسب شدّته، ويختفي عند التعامد في المرشح المثالي.'
+    title:'قانون مالوس: الزاوية تحدد نسبة الضوء المار',
+    svg: ar(108,24,'ضوء مستقطَب داخل',C.muted,14)+ltr(108,47,`I₁ = ${num(input)} W/m²`,C.ink,14)+
+      ar(x,24,'زاوية محور المرشح',C.muted,14)+ltr(x,47,`${num(angle)}°`,C.blue,15)+
+      ar(373,24,'ضوء خارج',C.muted,14)+ltr(373,47,`I₂ = ${num(output)} W/m²`,C.teal,14)+
+      arrow(149,y,194,y,C.muted,1.8)+arrow(284,y,331,y,C.muted,1.8)+
+      disk(108,y,radius,C.paper,C.line)+axis(108,C.teal,0)+
+      disk(x,y,radius,C.paper,C.ink)+line(x,y-24,x,y+24,C.muted,1,'4 4')+grid+
+      disk(373,y,radius,C.paper,C.line)+(output>0?axis(373,C.blue,angle):ar(373,107,'لا نفاذ',C.muted,12))+
+      ar(240,149,'محاور الاستقطاب مرئية من الأمام',C.muted,13)+
+      ar(92,176,'نسبة النفاذ',C.muted,13)+ltr(290,177,`${num(percent)}%`,C.teal,16)+
+      rect(stripX,190,stripW,12,C.line,'none',5)+
+      (percent>0?rect(stripX,190,stripW*percent/100,12,C.teal,'none',5):'')+
+      line(stripX+stripW*.30,186,stripX+stripW*.30,208,C.ink,1.5,'3 3')+
+      ltr(stripX,222,'0%',C.muted,11)+ltr(stripX+stripW*.30,222,'30%',C.ink,12)+ltr(stripX+stripW,222,'100%',C.muted,11)+
+      ar(193,249,'حدّ النفاذ في المهمة',C.muted,12)+
+      ltr(356,249,`I₂ ≥ ${sensorMinimum} W/m²`,C.ink,13),
+    caption:output===0?
+      'المحوران متعامدان. لا ينفذ الضوء في هذا النموذج المثالي، لذلك لا يصل ضوء إلى الحساس ولا نرسم محورًا للضوء الخارج. الأسهم بين الدوائر تبيّن ترتيب المراحل فقط.':
+      `الخط في كل دائرة يبيّن محور الاستقطاب من الأمام، والأسهم بين الدوائر تبيّن ترتيب المراحل. ينفذ ${num(percent)}%؛ ${percent<=fractionMaximum+1e-9?'هذا ضمن الحد النسبي في المهمة.':'هذه النسبة أعلى من الحد المطلوب.'} الشدة المقاسة ${num(output)} واط/م²، ${output>=sensorMinimum?'وهي تكفي الحساس.':'وهي أقل من احتياج الحساس.'}`
   };
 }
 

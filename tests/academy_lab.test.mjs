@@ -227,3 +227,26 @@ test('optics, projection, phase change and observational model decisions use ver
   assert.deepEqual(reads('nat-transit-depth'),[1,4,1]);
   assert.deepEqual(reads('nat-geothermal-gradient'),[55,95,95]);
 });
+
+test('radiation, expansion, boiling and orbital scenarios have validated reference readings',()=>{
+  const reads=id=>{
+    const m=models.find(m=>m.id===id);
+    return m.lesson.investigation.cases.map(([,p])=>Number(m.calc(...p).toFixed(6)));
+  };
+  assert.deepEqual(reads('phy-malus'),[40,15,25]);
+  assert.deepEqual(reads('eng-thermal-expansion'),[.96,.96,1.92]);
+  const [below,lowerPressure,higherTemp]=reads('chem-boiling-altitude');
+  assert.ok(below<-27&&lowerPressure>0&&higherTemp>lowerPressure);
+  const [a,b,c]=reads('nat-kepler-year');assert.ok(Math.abs(8*a-b)<.00001&&Math.abs(b/2-c)<.00001);
+  assert.deepEqual(reads('nat-solar-roof'),[10,16,16]);
+});
+
+test('measurement transfer accepts local numerals and rejects invalid or unrelated units',async()=>{
+  const {parseMeasurement,acceptsMeasurement,measurementChecks}=await import('../static/academy-lab/measurement-checks.mjs');
+  assert.equal(parseMeasurement('٩٦٠'),960);
+  assert.equal(parseMeasurement('٧٥٫٠'),75);
+  assert.ok(Number.isNaN(parseMeasurement('75 %')));
+  assert.ok(Number.isNaN(parseMeasurement('')));
+  assert.ok(acceptsMeasurement(measurementChecks['phy-malus'],75));
+  assert.ok(!acceptsMeasurement(measurementChecks['eng-thermal-expansion'],.96));
+});

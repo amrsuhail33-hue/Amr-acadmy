@@ -88,17 +88,25 @@ function geothermal({model,values:[depth,gradient]}) {
 }
 
 function orbit({model,values:[axis,mass]}) {
-  const year=model.calc(axis,mass), r=40+56*Math.log(1+axis)/Math.log(11), sr=13+17*Math.sqrt(mass/3);
-  const angle=-.58, px=240+r*Math.cos(angle), py=129+r*Math.sin(angle);
-  return {title:'كوكب على مدار حول نجمه',caption:'رسم تخطيطي دائري: اتّساع المدار يتبع البعد المختار، وكبر رمز النجم يرمز إلى كتلته ولا يمثّل قطره الفعلي. الرقم أعلى الرسم مدة دورة كاملة.',
+  const year=model.calc(axis,mass), cx=129, cy=125;
+  const r=27+54*Math.log1p(axis)/Math.log(11), sr=8+14*Math.sqrt(mass/3);
+  const theta=-0.6, px=cx+r*Math.cos(theta), py=cy+r*Math.sin(theta);
+  const turn=145*Math.sqrt(pct(year,50)), a=1.12, b=1.48;
+  return {title:'ساعة المدار: سنة واحدة تعني دورة كاملة',
+    caption:'نموذج مدار دائري للتوضيح؛ رمز النجم يكبر مع الكتلة لا مع قطره الحقيقي. حجم المدار وطول مؤشر المدة مضغوطان بصريًا، فلا تستخدمهما بدل الأرقام المكتوبة.',
     svg:frame(stars+
-      circle(240,129,r,'none',`stroke="${blue}" stroke-width="2" stroke-dasharray="6 6"`)+
-      segment(240,129,px,py,muted,1,'stroke-dasharray="3 4"')+
-      circle(240,129,sr+6,amber,'opacity=".22"')+circle(240,129,sr,amber)+
-      circle(px,py,10,teal,`stroke="${paper}" stroke-width="2"`)+
-      badge(116,36,`السنة: ${num.format(year)} سنة أرضية`,teal)+
-      label(105,238,`البعد: ${num.format(axis)} وحدة فلكية`,ink,13)+
-      label(368,238,`كتلة النجم: ${num.format(mass)} شمس`,ink,13))};
+      label(cx,32,'المدار المشاهد من أعلى',ink,14)+
+      circle(cx,cy,r,'none',`stroke="${blue}" stroke-width="2.2" stroke-dasharray="6 5"`)+
+      segment(cx,cy,px,py,muted,1.6,'stroke-dasharray="3 4"')+
+      circle(cx,cy,sr+5,amber,'opacity=".2"')+circle(cx,cy,sr,amber)+
+      arrow(cx+r*Math.cos(a),cy+r*Math.sin(a),cx+r*Math.cos(b),cy+r*Math.sin(b),blue,2)+
+      circle(px,py,8,teal,`stroke="${paper}" stroke-width="2"`)+
+      label(cx,229,`نصف المحور: ${num.format(axis)} وحدة فلكية`,ink,13)+
+      label(343,55,`كتلة النجم: ${num.format(mass)} × الشمس`,ink,14)+
+      label(343,101,'مدة دورة واحدة',muted,14)+
+      label(343,130,`${num.format(year)} سنة أرضية`,ink,21)+
+      segment(271,164,416,164,line,8)+segment(271,164,271+turn,164,teal,8)+
+      label(342,198,'من موضع إلى الموضع نفسه',muted,12))};
 }
 
 function transit({model,values:[planet,star]}) {
@@ -177,19 +185,29 @@ function lake({model,values:[rain,evap]}) {
 }
 
 function solar({model,values:[area,sun]}) {
-  const output=model.calc(area,sun), n=Math.ceil(area/5), intensity=sun/8;
-  const rays=Array.from({length:5},(_,i)=>{ const a=-.94+i*.32; return segment(85+33*Math.cos(a),85+33*Math.sin(a),85+(48+18*intensity)*Math.cos(a),85+(48+18*intensity)*Math.sin(a),amber,2.6,`opacity="${.23+intensity*.77}"`); }).join('');
-  const panels=Array.from({length:n},(_,i)=>{
-    const x=153+(i%4)*66, y=99+Math.floor(i/4)*50;
-    const fullness=clamp((area-i*5)/5,.12,1), w=57*fullness;
-    return `<path d="M${x+8} ${y} h${w} l-8 32 h-${w} Z" fill="${blue}" opacity="${.48+intensity*.34}" stroke="${ink}" stroke-width="1.2"/>`+
-      (w>17?segment(x+4,y+16,x+w+4,y+16,paper,1):'')+
-      (w>30?segment(x+8+w/2,y,x+w/2,y+32,paper,1):'');
+  const output=model.calc(area,sun), incident=area*sun, blocks=Math.ceil(area/5), intensity=pct(sun,8);
+  const usedW=354*pct(output,320), receivedW=354*pct(incident,320);
+  const rays=Array.from({length:5},(_,i)=>{
+    const a=-.7+i*.32, x=81,y=87;
+    return segment(x+24*Math.cos(a),y+24*Math.sin(a),x+(37+15*intensity)*Math.cos(a),
+      y+(37+15*intensity)*Math.sin(a),amber,2.8,`opacity="${.24+intensity*.76}"`);
   }).join('');
-  return {title:'من طاقة الشمس إلى كهرباء في البيت',caption:'المساحة الأكبر تزيد مساحة الألواح الظاهرة، والأشعة الأقوى تزيد الإشعاع الداخل. يفترض النموذج أن 20٪ من الطاقة الشمسية الساقطة تتحول إلى كهرباء.',
-    svg:frame(circle(85,85,27,amber,`opacity="${.46+intensity*.54}"`)+rays+panels+
-      label(309,45,`مساحة الألواح: ${num.format(area)} م²`,ink,15)+label(109,183,`${num.format(sun)} ك.و.س/م²`,ink,13)+
-      arrow(292,185,292,207,teal)+badge(292,229,`${num.format(output)} ك.و.س يوميًا`,teal))};
+  const panels=Array.from({length:blocks},(_,i)=>{
+    const x=152+(i%4)*69,y=80+Math.floor(i/4)*39, w=54*(area-i*5>=5?1:(area-i*5)/5);
+    return `<path d="M${x+8} ${y} h${w} l-8 29 h-${w} Z" fill="${blue}" opacity="${.53+.29*intensity}" stroke="${ink}" stroke-width="1.2"/>`+
+      (w>15?segment(x+4,y+14.5,x+w+4,y+14.5,paper,1):'')+
+      (w>26?segment(x+8+w/2,y,x+w/2,y+29,paper,1):'');
+  }).join('');
+  return {title:'كم من ضوء يوم كامل يصبح كهرباء؟',
+    caption:'تشير مساحة الألواح المرسومة إلى المساحة المختارة. الشريط يجمع الطاقة اليومية الساقطة، ويظهر الجزء المتحوّل إلى كهرباء باللون الأخضر. النموذج ثابت الكفاءة ولا يقدّر إنتاج اللحظة أو أثر الظل.',
+    svg:frame(badge(124,31,`مساحة الألواح: ${num.format(area)} م²`,teal)+
+      badge(356,31,`إشعاع يومي: ${num.format(sun)} ك.و.س/م²`,blue)+
+      circle(81,87,22,amber,`opacity="${.49+.51*intensity}"`)+rays+panels+
+      label(240,175,`الطاقة الساقطة على الألواح: ${num.format(incident)} ك.و.س في اليوم`,ink,14)+
+      rect(63,190,354,17,line,'rx="4" opacity=".24"')+rect(63,190,receivedW,17,amber,'opacity=".47"')+
+      rect(63,190,usedW,17,teal)+circle(92,237,5,teal)+
+      label(189,242,`كهرباء: ${num.format(output)} ك.و.س/يوم`,ink,14)+
+      label(368,242,'كفاءة التحويل: 20٪',ink,13))};
 }
 
 function reflect({model,values:[sun,reflected]}) {

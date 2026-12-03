@@ -359,6 +359,29 @@ function weightedEstimate({model:m,values:v}) {
     'الشريط يبيّن حصة كل فريق من عدد القراءات. موضع المتوسط المجمّع يقترب من علامة الفريق صاحب الحصة الأكبر، إلا إذا تطابق المتوسطان أصلًا. الرسم لا يعرض توزيع القراءات داخل الفريقين.',m,v);
 }
 
+function thermalExpansion({model:m,values:v}) {
+  const [length,heat]=v, change=m.calc(...v);
+  const start=49, end=start+102+204*frac(m,0,length);
+  const max=m.calc(m.vars[0][3],m.vars[1][3]), extra=65*change/max, hotEnd=end+extra;
+  const delta=change===0
+    ? tx(240,204,'لا تغيّر في الطول عند ثبات درجة الحرارة',muted,14)
+    : dim(end,176,hotEnd,176,teal) + tx(240,204,'الجزء المضاف مكبَّر في الرسم لتراه',muted,14);
+  return card('قبل التسخين وبعده عند المرجع نفسه',
+    tx(240,24,`الطول الأصلي: ${input(m,0,length)} · ارتفاع الحرارة: ${input(m,1,heat)}`,ink,15) +
+    ln(start,61,start,155,line,1.5,'5 4') +
+    tx(123,67,'قبل التسخين',ink,15) +
+    rect(start,77,end-start,17,blue,'none',7,.55) +
+    circ(end,85,4,blue) +
+    ln(end,85,end,181,muted,1.6,'4 4') +
+    tx(123,122,'بعد التسخين',ink,15) +
+    rect(start,133,end-start,17,teal,'none',7,.52) +
+    (change>0?rect(end,133,extra,17,teal,'none',2,.94):'') +
+    circ(hotEnd,141,4,teal) +
+    (change>0?ln(hotEnd,141,hotEnd,181,teal,1.6,'4 4'):'') +
+    delta,
+    'نحاذي الطرف الأيسر على خط مرجعي للمقارنة فقط؛ ليس مثبتًا بمشبك. موضع الطرف الآخر يبيّن الزيادة الحرة. الاستطالة مكبّرة على نحو مختلف عن الطول الأصلي، فلا تقسها من الرسم.',m,v);
+}
+
 export default {
   'eng-midspan-moment': midspan,
   'eng-beam-section': section,
@@ -377,4 +400,5 @@ export default {
   'eng-darcy-head': darcyFriction,
   'eng-trapezoid-area': trapezoidArea,
   'eng-weighted-estimate': weightedEstimate,
+  'eng-thermal-expansion': thermalExpansion,
 };

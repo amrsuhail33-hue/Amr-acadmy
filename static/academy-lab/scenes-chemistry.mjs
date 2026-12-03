@@ -153,6 +153,23 @@ export default {
     return {title:'غازان يشتركان في الضغط الكلّي',svg,
       caption:'النقاط تمثّل تركيب الخليط تقريبًا، لا عدد الجزيئات الحقيقي. شريطا اللون يبيّنان حصة كل غاز من الضغط، ولا يعنيان أنّ الغازين يحتلّان منطقتين منفصلتين.'};
   },
+  'chem-boiling-altitude': ({model,values:[t,p]}) => {
+    const gap=model.calc(t,p), vapor=p+gap;
+    const left=50, rail=375, x=value=>left+rail*value/105;
+    const near=Math.abs(gap)<=.5;
+    const status=near?'الضغطان متقاربان: قرب بداية الغليان':gap<0?'ضغط البخار أقلّ: دون عتبة الغليان':'ضغط البخار أعلى من ضغط الجو عند هذه الحرارة';
+    const bar=(y,value,color)=>group(rect(left,y,rail,15,line,4),.52)+rect(left,y,x(value)-left,15,color,3)+
+      seg(x(value),y-6,x(value),y+20,ink,1.4);
+    const axis=[0,25,50,75,100].map(n=>seg(x(n),163,x(n),169,muted,1.3)+tag(x(n),186,f(n),{size:12,c:muted,dir:'ltr'})).join('');
+    const svg=label(98,29,'حرارة الماء')+number(98,51,t,'°C')+
+      label(356,29,'الفرق: بخار − جو')+number(356,51,gap,'kPa')+
+      label(115,83,'ضغط بخار الماء')+number(372,81,vapor,'kPa')+bar(91,vapor,blue)+
+      label(115,134,'ضغط الجو الخارجي')+number(372,132,p,'kPa')+bar(142,p,teal)+
+      axis+label(240,208,'مقياس الضغط المشترك (kPa)')+
+      tag(240,241,status,{size:14,c:ink});
+    return {title:'مقارنة ضغط البخار بضغط الجو',svg,
+      caption:'الشريطان يستخدمان مقياس الضغط نفسه. عند ٩٠°م مثلًا، خفض ضغط الجو يقصّر الشريط الأخضر من غير أن يغيّر ضغط البخار الأزرق. تقارب الطولين يبيّن قرب البداية التقريبية للغليان.'};
+  },
   'chem-buffer': ({model,values:[p,r]}) => {
     const ph=model.calc(p,r), left=44, width=392, at=x=>left+width*x/14, marker=at(ph), reference=at(p);
     let svg=tag(240,30,'مقياس الرقم الهيدروجيني')+

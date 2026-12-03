@@ -53,3 +53,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Individual review · interpreting hidden quantities
 
 `phy-thin-lens`, `eng-tape-slope`, `chem-fusion`, `nat-transit-depth` and `nat-geothermal-gradient` have individual contexts, interactive diagrams and assessed investigations. Passing an authored comparison now records an optional completion marker in the browser; it neither shares data nor changes the existing activity or challenge progress counters.
+
+## Individual review · light, expansion, phase behavior, orbits and energy
+
+`phy-malus`, `eng-thermal-expansion`, `chem-boiling-altitude`, `nat-kepler-year` and `nat-solar-roof` have model-specific Arabic scenarios, responsive measurements and assessed comparisons. The light/expansion investigations add a numerical transfer check for percentage and unit conversion. Progress is recorded only after both required steps, without modifying notebook readings.

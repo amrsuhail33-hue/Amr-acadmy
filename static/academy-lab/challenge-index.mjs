@@ -9,5 +9,19 @@ import flow from './challenges/flow.mjs';
 import circuit from './challenges/circuit.mjs';
 import chromatography from './challenges/chromatography.mjs';
 
-// Keep the running set explicit so future batches preserve stable challenge URLs.
-export default [pascal,manometer,beam,sieve,optics,leveling,tensile,flow,circuit,chromatography];
+// Stable URLs; branch/topic labels match the existing model catalogue.
+const phy='الفيزياء', civil='الهندسة المدنية', chem='الكيمياء';
+const inTopic=(module,branch,topic,keywords='')=>({...module,branch,topic,keywords});
+
+export default [
+  inTopic(pascal,phy,'الموائع','الضغط هيدروليك رافعة'),
+  inTopic(manometer,civil,'ميكانيكا الموائع','مانومتر ضغط قياس منسوب'),
+  inTopic(beam,civil,'مقاومة المواد','عزم الانحناء عارضة'),
+  inTopic(sieve,civil,'ميكانيكا التربة','مناخل منخل فرز تدرج الحبيبات'),
+  inTopic(optics,phy,'الضوء','انكسار انعكاس سنل'),
+  inTopic(leveling,civil,'المساحة','تسوية مناسيب منسوب BS IS FS HI RL'),
+  inTopic(tensile,civil,'مقاومة المواد','شد إجهاد انفعال كسر'),
+  inTopic(flow,civil,'ميكانيكا الموائع','تدفق تصرف تسرب استمرارية'),
+  inTopic(circuit,phy,'الكهرباء','دائرة مقاومة توالي توازي'),
+  inTopic(chromatography,chem,'التحليل الكيميائي','كروماتوغرافيا كروماتوجرافيا فصل اصباغ Rf'),
+];

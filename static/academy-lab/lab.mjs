@@ -13,7 +13,6 @@ const models=[...physics,...chemistry,...engineering,...natural];
 const scenes={...physicsScenes,...chemistryScenes,...naturalScenes,...engineeringScenes};
 const byId=new Map(models.map(m=>[m.id,m]));
 const icons={'الفيزياء':'wave-square','الكيمياء':'flask','الهندسة المدنية':'bridge','الرياضيات التطبيقية':'chart-line','علوم الأرض':'mountain','الفلك':'moon','علوم البيئة':'leaf'};
-const priorities=['phy-pascal', 'chem-absorbance', 'eng-midspan-moment'];
 const labelFor=m=>scenes[m.id]?'مشهد تفاعلي':'تحليل بياني';
 const el=id=>document.getElementById(id);
 const txt=(id,value)=>{el(id).textContent=value};
@@ -30,15 +29,16 @@ try{
 }catch{doneChallenges=new Set()}
 let activeChallenge, disposeChallenge, challengePage=0;
 
-function drawChallenges(){
-  const size=5, pages=Math.ceil(challenges.length/size);
+function drawChallenges(list){
+  const size=6, pages=Math.ceil(list.length/size);
   challengePage=Math.max(0,Math.min(challengePage,pages-1));
   txt('challenge-progress',number(doneChallenges.size)+' / '+number(challenges.length)+' مكتملة');
-  el('challenge-cards').innerHTML=challenges.slice(challengePage*size,(challengePage+1)*size).map(c=>
-    '<a class="acx-card" href="#challenge-'+safe(c.id)+'"><span class="acx-card-meta"><span class="al-icon"><i aria-hidden="true" class="fa-solid fa-'+safe(c.icon)+'"></i></span><span>'+safe(c.tag)+'</span></span><strong>'+safe(c.title)+'</strong><span class="acx-card-description">'+safe(c.description)+'</span><span class="acx-card-open">'+(doneChallenges.has(c.id)?'✓ مكتمل': 'ابدأ التحدي ←')+'</span></a>'
+  el('challenge-shelf').hidden=list.length===0;
+  el('challenge-cards').innerHTML=list.slice(challengePage*size,(challengePage+1)*size).map(c=>
+    '<a class="acx-card" href="#challenge-'+safe(c.id)+'"><span class="acx-card-meta"><span class="al-icon"><i aria-hidden="true" class="fa-solid fa-'+safe(c.icon)+'"></i></span><span>'+safe(c.tag)+' · '+safe(c.topic||c.branch||'تطبيق عملي')+'</span></span><strong>'+safe(c.title)+'</strong><span class="acx-card-description">'+safe(c.description)+'</span><span class="acx-card-open">'+(doneChallenges.has(c.id)?'✓ مكتمل': 'ابدأ التحدي ←')+'</span></a>'
   ).join('');
   el('challenge-pagination').hidden=pages<=1;
-  el('challenge-pagination').innerHTML='<button type="button" class="al-action" data-batch="-1" '+(challengePage?'':'disabled')+'>الدفعة السابقة</button><span>'+number(challengePage+1)+' / '+number(pages)+'</span><button type="button" class="al-action" data-batch="1" '+(challengePage+1<pages?'':'disabled')+'>الدفعة التالية</button>';
+  el('challenge-pagination').innerHTML='<button type="button" class="al-action" data-batch="-1" '+(challengePage?'':'disabled')+'>تحديات سابقة</button><span>'+number(challengePage+1)+' / '+number(pages)+'</span><button type="button" class="al-action" data-batch="1" '+(challengePage+1<pages?'':'disabled')+'>تحديات تالية</button>';
 }
 
 function drawChallengeCompletion(c){
@@ -63,7 +63,7 @@ function openChallenge(c){
   model=undefined;activeChallenge=c;
   if(typeof window.switchTab==='function')window.switchTab('discovery');
   el('library').hidden=true;el('experiment').hidden=true;el('challenge-view').hidden=false;
-  txt('challenge-method',c.tag+' · مختبر تطبيقي');
+  txt('challenge-method',[c.branch,c.topic,c.tag].filter(Boolean).join(' · '));
   txt('challenge-title',c.title);txt('challenge-description',c.description);
   drawChallengeCompletion(c);
   const host=document.createElement('div');
@@ -85,40 +85,43 @@ try{
   finished=new Set(records.filter(k=>typeof k==='string'&&byId.has(k.split(':')[0])&&/:[0-9]$/.test(k)));
 }catch{finished=new Set()}
 const arabic=s=>String(s).normalize('NFKC').replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase().trim();
-const branches=[...new Set(models.map(m=>m.branch))], pageSize=12;
-let branch='',topic='',page=0,model,missionIndex,task,values,baseline,saved,prediction;
+const branches=[...new Set([...models,...challenges].map(m=>m.branch).filter(Boolean))], pageSize=9;
+let branch='',topic='',kind='all',page=0,model,missionIndex,task,values,baseline,saved,prediction;
 function updateProgress(){txt('progress',finished.size?number(finished.size)+' مكتملة':'')}
 function drawBranches(){
-  el('branches').innerHTML=['',...branches].map(b=>'<button type="button" data-branch="'+safe(b)+'" aria-pressed="'+(b===branch)+'">'+icon(b)+safe(b||'كل الفروع')+'<small>'+number(b?models.filter(m=>m.branch===b).length:models.length)+'</small></button>').join('');
+  el('branches').innerHTML=['',...branches].map(b=>'<button type="button" data-branch="'+safe(b)+'" aria-pressed="'+(b===branch)+'">'+icon(b)+safe(b||'كل الفروع')+'</button>').join('');
+  el('lab-branch-select').innerHTML='<option value="">كل الفروع</option>'+branches.map(b=>'<option value="'+safe(b)+'">'+safe(b)+'</option>').join('');
+  el('lab-branch-select').value=branch;
 }
+function inKind(type){return kind==='all'||kind===type}
 function drawTopics(){
-  const list=[...new Set(models.filter(m=>!branch||m.branch===branch).map(m=>m.topic))].sort((a,b)=>a.localeCompare(b,'ar'));
+  const pool=[...(inKind('model')?models:[]),...(inKind('challenge')?challenges:[])];
+  const list=[...new Set(pool.filter(m=>!branch||m.branch===branch).map(m=>m.topic).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+  if(topic&&!list.includes(topic))topic='';
   el('lab-topic').innerHTML='<option value="">كل المواضيع</option>'+list.map(t=>'<option value="'+safe(t)+'">'+safe(t)+'</option>').join('');
   el('lab-topic').value=topic;
 }
-function drawFeatured(){
-  const featured=priorities.map(id=>byId.get(id)).filter(Boolean);
-  for(const m of models)if(featured.length<3&&scenes[m.id]&&!featured.some(x=>x.branch===m.branch))featured.push(m);
-  el('featured').innerHTML=featured.map(m=>'<a href="#'+safe(m.id)+'"><span class="al-icon">'+icon(m.branch)+'</span><span><small>'+safe(m.branch)+' · تجربة مقترحة</small><strong>'+safe(m.title)+'</strong></span><i class="fa-solid fa-arrow-left al-arrow" aria-hidden="true"></i></a>').join('');
-}
 function catalog(){
   const query=arabic(el('search').value).split(/\s+/).filter(Boolean);
-  const filter=Boolean(branch||topic||query.length);
+  const filter=Boolean(branch||topic||kind!=='all'||query.length);
   el('clear-filters').hidden=!filter;
-  el('featured').hidden=filter;
-  el('challenge-shelf').hidden=filter;
-  const list=models.filter(m=>(!branch||m.branch===branch)&&(!topic||m.topic===topic)&&query.every(s=>arabic([m.title,m.branch,m.topic,m.goal,m.id].join(' ')).includes(s)));
+  for(const button of el('lab-kind').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.kind===kind));
+  const matches=m=>(!branch||m.branch===branch)&&(!topic||m.topic===topic)&&query.every(q=>arabic([m.title,m.tag,m.branch,m.topic,m.goal,m.description,m.keywords,m.id].filter(Boolean).join(' ')).includes(q));
+  const list=inKind('model')?models.filter(matches):[];
+  const labs=inKind('challenge')?challenges.filter(matches):[];
+  el('model-section').hidden=list.length===0;
+  el('catalog-empty').hidden=Boolean(list.length||labs.length);
   const pages=Math.ceil(list.length/pageSize);
   page=Math.max(0,Math.min(page,pages-1));
-  txt('results',number(list.length)+' نموذج · '+number(list.length*count)+' تجربة');
+  txt('results',number(labs.length)+' تحدٍّ تطبيقي · '+number(list.length)+' نموذج تفاعلي');
   el('model-grid').innerHTML=list.slice(page*pageSize,(page+1)*pageSize).map(m=>{
     const complete=Array.from({length:count},(_,i)=>finished.has(m.id+':'+i)).filter(Boolean).length;
     return '<a class="al-model" href="#'+safe(m.id)+'"><div class="al-model-meta"><span class="al-icon">'+icon(m.branch)+'</span><span>'+safe(m.topic)+' · '+labelFor(m)+'</span></div><h3>'+safe(m.title)+'</h3><p>'+safe(m.goal)+'</p><div class="al-model-bottom"><span>افتح التجربة <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span><small>'+ (complete?number(complete)+' / '+number(count)+' مكتملة':number(count)+' أنشطة')+'</small></div></a>';
-  }).join('')||'<p>ما لقينا نموذجًا مطابقًا. امسح التصفية أو جرّب كلمة ثانية.</p>';
+  }).join('');
   el('pagination').hidden=pages<=1;
   el('pagination').innerHTML='<button type="button" class="al-action" data-page="-1" '+(page?'':'disabled')+'>السابق</button><span>'+number(page+1)+' / '+number(pages)+'</span><button type="button" class="al-action" data-page="1" '+(page+1<pages?'':'disabled')+'>التالي</button>';
   updateProgress();
-  drawChallenges();
+  drawChallenges(labs);
 }
 function selectOptions(){
   el('missions').innerHTML=Array.from({length:count},(_,i)=>'<option '+(i===missionIndex?'selected ':'')+'value="'+i+'">'+(finished.has(model.id+':'+i)?'✓ ':'')+number(i+1)+'. '+safe(getTask(model,i).title)+'</option>').join('');
@@ -214,13 +217,22 @@ function renderRun(){
   txt('prediction-result',ready&&prediction!==undefined?(actual===prediction?'القياس وافق توقعك.':'القياس اختلف عن توقعك. راجع التفسير لترى السبب.'):'سُجّل توقعك. أكمل القياسين لتتحقق منه.');
   drawScene();drawPlot();drawReadings();
 }
+function resetCatalog(){page=0;challengePage=0}
 function clearFilters(){
-  page=0;branch='';topic='';el('search').value='';drawBranches();drawTopics();catalog();
+  resetCatalog();branch='';topic='';kind='all';el('search').value='';drawBranches();drawTopics();catalog();
 }
-el('search').addEventListener('input',()=>{page=0;catalog()});
-el('lab-topic').addEventListener('change',e=>{topic=e.target.value;page=0;catalog()});
+function chooseBranch(next){
+  branch=next;topic='';resetCatalog();drawBranches();drawTopics();catalog();
+}
+el('search').addEventListener('input',()=>{resetCatalog();catalog()});
+el('lab-topic').addEventListener('change',e=>{topic=e.target.value;resetCatalog();catalog()});
+el('lab-branch-select').addEventListener('change',e=>{chooseBranch(e.target.value);el('lab-branch-select').focus({preventScroll:true})});
+el('lab-kind').addEventListener('click',e=>{
+  const button=e.target.closest('button[data-kind]');if(!button)return;
+  kind=button.dataset.kind;resetCatalog();drawTopics();catalog();
+});
 el('clear-filters').addEventListener('click',()=>{clearFilters();el('search').focus()});
-el('branches').addEventListener('click',e=>{const b=e.target.closest('button[data-branch]');if(!b)return;branch=b.dataset.branch;topic='';page=0;drawBranches();drawTopics();catalog();[...el('branches').querySelectorAll('button')].find(x=>x.dataset.branch===branch)?.focus()});
+el('branches').addEventListener('click',e=>{const b=e.target.closest('button[data-branch]');if(!b)return;chooseBranch(b.dataset.branch);[...el('branches').querySelectorAll('button')].find(x=>x.dataset.branch===branch)?.focus()});
 el('pagination').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(!b)return;page+=Number(b.dataset.page);catalog();el('model-grid').querySelector('a')?.focus()});
 el('missions').addEventListener('change',e=>openMission(Number(e.target.value)));
 el('next-mission').addEventListener('click',()=>{if(missionIndex<count-1){openMission(missionIndex+1);el('missions').focus()}});
@@ -250,7 +262,7 @@ el('finish').addEventListener('click',()=>{if(!isReady())return;finished.add(mod
 el('challenge-pagination').addEventListener('click',event=>{
   const button=event.target.closest('button[data-batch]');
   if(!button)return;
-  challengePage+=Number(button.dataset.batch);drawChallenges();el('challenge-cards').querySelector('a')?.focus();
+  challengePage+=Number(button.dataset.batch);catalog();el('challenge-cards').querySelector('a')?.focus();
 });
 for(const id of ['back-to-library','challenge-back'])el(id).addEventListener('click',event=>{
   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
@@ -260,4 +272,4 @@ for(const id of ['back-to-library','challenge-back'])el(id).addEventListener('cl
 });
 window.addEventListener('hashchange',route);
 txt('model-total',number(models.length));txt('experiment-total',number(models.length*count));
-drawBranches();drawTopics();drawFeatured();route();
+drawBranches();drawTopics();route();

@@ -4,12 +4,6 @@
       <div><p class="al-kicker"><i class="fa-solid fa-compass" aria-hidden="true"></i> استكشف · قِس · فسّر</p><h2 id="catalog-title">التجارب العلمية</h2><p>اختر ظاهرة، جرّبها، وقارن القياسات بنفسك.</p></div>
       <div class="al-metrics" aria-label="حجم المكتبة"><span><strong id="model-total">…</strong> نموذج</span><span><strong id="experiment-total">…</strong> تجربة موجّهة</span><span id="progress" aria-live="polite"></span></div>
     </div>
-    <section class="acx-shelf" id="challenge-shelf" aria-labelledby="challenge-shelf-title">
-      <div class="acx-shelf-head"><div><p class="al-kicker"><i class="fa-solid fa-flask-vial" aria-hidden="true"></i> مختبر تطبيقي</p><h3 id="challenge-shelf-title">جرّبها بنفسك</h3><p>مهمات علمية مختلفة: صمّم، قِس، حقّق، افرز، وتتبع.</p></div><p id="challenge-progress" class="acx-chip" aria-live="polite"></p></div>
-      <div class="acx-card-list" id="challenge-cards"></div>
-      <nav id="challenge-pagination" class="al-pagination" aria-label="دفعات التحديات" hidden></nav>
-    </section>
-    <section id="featured" class="al-featured" aria-label="تجارب مقترحة"></section>
     <div class="al-catalog">
       <aside class="al-sidebar" aria-label="اختيار الفرع">
         <h3>الفروع العلمية</h3>
@@ -18,11 +12,26 @@
       <div class="al-collection">
         <div class="al-filters">
           <div><label for="search">ابحث في التجارب</label><div class="al-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input id="search" type="search" placeholder="الضوء، المحاليل، ضغط الماء…"></div></div>
+          <div><label for="lab-branch-select">الفرع</label><select id="lab-branch-select"><option value="">كل الفروع</option></select></div>
           <div><label for="lab-topic">الموضوع</label><select id="lab-topic"><option value="">كل المواضيع</option></select></div>
         </div>
-        <div class="al-results"><p id="results" aria-live="polite">جاري تحميل النماذج…</p><button class="al-link" id="clear-filters" type="button" hidden>مسح التصفية</button></div>
-        <div class="al-grid" id="model-grid"></div>
-        <nav id="pagination" class="al-pagination" aria-label="صفحات النماذج" hidden></nav>
+        <div class="al-kind" id="lab-kind" role="group" aria-label="نوع التجربة">
+          <button type="button" class="al-action" data-kind="all" aria-pressed="true">الكل</button>
+          <button type="button" class="al-action" data-kind="challenge" aria-pressed="false">تحديات تطبيقية</button>
+          <button type="button" class="al-action" data-kind="model" aria-pressed="false">نماذج تفاعلية</button>
+        </div>
+        <div class="al-results"><p id="results" aria-live="polite">جاري تحميل التجارب…</p><button class="al-link" id="clear-filters" type="button" hidden>مسح التصفية</button></div>
+        <p id="catalog-empty" class="acx-note" hidden>ما لقينا تجربة مطابقة. جرّب كلمة أقصر أو امسح التصفية.</p>
+        <section class="acx-shelf" id="challenge-shelf" aria-labelledby="challenge-shelf-title">
+          <div class="acx-shelf-head"><div><p class="al-kicker"><i class="fa-solid fa-flask-vial" aria-hidden="true"></i> مختبر تطبيقي</p><h3 id="challenge-shelf-title">جرّبها بنفسك</h3><p>كل تحدٍّ له مهمة عملية وطريقة تفاعل مختلفة.</p></div><p id="challenge-progress" class="acx-chip" aria-live="polite"></p></div>
+          <div class="acx-card-list" id="challenge-cards"></div>
+          <nav id="challenge-pagination" class="al-pagination" aria-label="دفعات التحديات" hidden></nav>
+        </section>
+        <section id="model-section" class="al-model-section" aria-labelledby="model-shelf-title">
+          <h3 id="model-shelf-title">النماذج التفاعلية</h3>
+          <div class="al-grid" id="model-grid"></div>
+          <nav id="pagination" class="al-pagination" aria-label="صفحات النماذج" hidden></nav>
+        </section>
       </div>
     </div>
   </section>

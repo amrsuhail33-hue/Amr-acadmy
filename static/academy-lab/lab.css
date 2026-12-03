@@ -103,3 +103,22 @@
 .al-stage-tools{display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:end}.al-stage-tools #jump-to-mission{display:none}@media(max-width:760px){.al-stage-tools #jump-to-mission{display:inline-flex}}
 
 #experiment-title,#discovery #search{scroll-margin-top:90px}
+
+/* One catalogue: the same branch, topic and search govern both challenge and model cards. */
+.al-filters{grid-template-columns:minmax(0,2fr) minmax(125px,1fr)}
+.al-filters>div:nth-child(2){display:none}
+.al-kind{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.al-kind .al-action[aria-pressed=true]{border-color:var(--primary);color:var(--primary);background:var(--primary-light)}
+.al-model-section>h3{font-size:1.07rem;margin:15px 0 8px}
+.al-collection>.acx-shelf{margin:7px 0 13px;box-shadow:none}
+.al-collection .acx-card-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+.al-collection .acx-card-meta{align-items:flex-start}
+.al-collection .acx-card-meta>span:nth-child(2){text-align:end;line-height:1.25}
+@media(max-width:760px){
+ .al-catalog>.al-sidebar{display:none}
+ .al-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .al-filters>div:first-child{grid-column:1/-1}
+ .al-filters>div:nth-child(2){display:block}
+ .al-collection .acx-card-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:330px){.al-collection .acx-card-list{grid-template-columns:1fr}}

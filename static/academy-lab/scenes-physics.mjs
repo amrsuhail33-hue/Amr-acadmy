@@ -249,21 +249,32 @@ function malus({model, values:[input,angle]}) {
 }
 
 function circuit({model,values:[v,resistance]}) {
-  const current=model.calc(v,resistance);
-  const dots=Math.round(clamp(current / 60 * 14,0,14));
+  const current=model.calc(v,resistance), power=v*current, target=5;
+  const top=Math.max(20,20*Math.ceil(model.calc(6,resistance)/20));
+  const X=voltage=>225+35*voltage, Y=mA=>187-mA*114/top;
   return {
-    title:'صنع دائرة: البطارية والمقاومة والتيار',
-    svg: ar(106,39,'جهد البطارية')+ltr(106,63,`${num(v)} V`,C.blue)+
-      ar(375,39,'المقاومة')+ltr(375,63,`${num(resistance)} Ω`,C.ink)+
-      line(82,104,82,128,C.ink)+line(82,158,82,196,C.ink)+
-      line(66,128,98,128,C.ink,3)+line(73,155,91,155,C.ink,3)+
-      line(82,104,380,104,C.ink)+line(82,196,380,196,C.ink)+
-      line(380,104,380,130,C.ink)+line(380,172,380,196,C.ink)+
-      `<g transform="rotate(90 380 151)">${zigzag(359,151,401)}</g>`+
-      (current > 0 ? arrow(197,104,283,104,C.teal,2):'')+
-      Array.from({length:dots},(_,i)=>disk(107+i*18,196,4,C.teal)).join('')+
-      ltr(236,161,`I = ${num(current)} mA`,C.teal,19)+ar(233,235,'السهم يوضح اتجاه التيار الاصطلاحي',C.muted,13),
-    caption:'يمثّل السهم اتجاه التيار الاصطلاحي من القطب الموجب في الدائرة الخارجية. كثرة النقاط تزيد مع التيار للتوضيح؛ ليست عدداً حقيقياً للإلكترونات. عند جهد صفر لا يوجد تيار في النموذج.'
+    title:'قانون أوم: اختر جهدًا ومقاومة معًا لتثبيت التيار',
+    svg: ar(103,29,'دائرة تعليمية منخفضة الجهد',C.muted,14)+
+      ar(113,53,'الأميتر على التوالي',C.muted,12)+
+      path('M44 116V80H91 M123 80H174V109 M174 148V176H44V137',C.ink,2.2)+
+      line(30,116,58,116,C.ink,3)+line(36,137,52,137,C.ink,3)+
+      disk(107,80,16,C.paper,C.muted)+ltr(107,85,'A',C.ink,15)+
+      `<g transform="rotate(90 174 128.5)">${zigzag(154.5,128.5,193.5,C.blue)}</g>`+
+      ltr(72,137,`${num(v)} V`,C.ink,13)+ltr(127,137,`${num(resistance)} Ω`,C.blue,13)+
+      (current>0?arrow(135,176,83,176,C.teal,2.8):ar(104,163,'لا تيار',C.muted,12))+
+      ar(324,29,'التيار مع تغيّر الجهد',C.muted,14)+
+      line(X(0),Y(0),X(6),Y(0),C.ink,1.3)+line(X(0),Y(0),X(0),Y(top),C.ink,1.3)+
+      ltr(217,Y(top)+4,num(top),C.muted,11,'end')+ltr(217,Y(0)+4,'0',C.muted,11,'end')+
+      ltr(221,62,'mA',C.muted,11)+ltr(451,204,'V',C.muted,11)+
+      Array.from({length:7},(_,i)=>line(X(i),Y(0),X(i),Y(0)+5,C.muted,1)+ltr(X(i),205,num(i),C.muted,11)).join('')+
+      line(X(0),Y(target),X(6),Y(target),C.teal,1.2,'4 4')+ar(358,51,'هدف المهمة',C.muted,11)+ltr(411,51,'5 mA',C.teal,12)+
+      line(X(0),Y(0),X(6),Y(model.calc(6,resistance)),C.blue,2.8)+
+      line(X(v),Y(current),X(v),Y(0),C.muted,1.3,'3 4')+disk(X(v),Y(current),4.6,C.teal,C.paper)+
+      ar(102,224,'قراءة التيار',C.muted,13)+ltr(102,247,`I = ${num(current)} mA`,C.teal,16)+
+      ar(348,224,'قدرة المقاومة',C.muted,13)+ltr(348,247,`P = ${num(power)} mW`,C.ink,16),
+    caption:current===0?
+      'الجهد الآن صفر، لذلك لا يمر تيار. الخط الأزرق يبيّن التيار المتوقع لو تغيّر الجهد مع ثبات المقاومة، والخط المتقطع يبيّن هدف المهمة: 5 ملّيامبير.':
+      `الأميتر يقرأ ${num(current)} ملّيامبير، والنقطة تمثّل الإعداد الحالي. ميل الخط يزداد عندما تصغر المقاومة. الخط المتقطع هو هدف 5 ملّيامبير، وقدرة المقاومة الآن ${num(power)} ملّيواط؛ تيار متساوٍ لا يعني بالضرورة قدرة متساوية.`
   };
 }
 

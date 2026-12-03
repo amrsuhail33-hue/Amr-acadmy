@@ -35,32 +35,45 @@ const card = (title, svg, caption, model, values) =>
 const input = (m,i,n) => measure(n,m.vars[i][1]);
 
 function midspan({model:m,values:v}) {
-  const [p,l]=v, half=96+58*frac(m,1,l), left=240-half, right=240+half, y=103;
-  const height=18+41*clamp(m.calc(p,l)/60,0,1);
-  return card('القوة والعزم على عارضة بسيطة',
-    tx(240,22,`حمل في المنتصف: ${input(m,0,p)}`,blue) +
-    arrow(240,76-28*frac(m,0,p),240,y-5,blue,3) +
-    ln(left,y,right,y,ink,7) + base(left,y+4) + base(right,y+4) +
-    tx(240,128,`البحر: ${input(m,1,l)}`,muted,15) +
-    tx(240,152,'مخطط عزم الانحناء',ink,15) +
-    ln(left,165,right,165,line,1.5) +
-    path(`M ${left} 165 L 240 ${165+height} L ${right} 165 Z`,teal,0,teal,.20) +
-    path(`M ${left} 165 L 240 ${165+height} L ${right} 165`,teal,3) +
-    ln(240,166,240,165+height,muted,1.5,'4 4'),
-    'المثلث يرسم مقدار العزم: صفر عند المسندين وأكبر قيمة أسفل الحمل. الرسم تخطيطي ولا يبيّن ترخيم العارضة.',m,v);
+  const [p,l]=v, half=78+61*frac(m,1,l), left=240-half, right=240+half, y=77;
+  const R=p/2, moment=m.calc(p,l), graphY=167, max=m.calc(m.vars[0][3],m.vars[1][3]);
+  const height=48*moment/max, arrowLen=15+19*frac(m,0,p), reactionLen=arrowLen/2;
+  return card('القوة ثابتة أحيانًا، لكن ذراع العزم يتغيّر',
+    tx(240,23,`حمل المنتصف: ${input(m,0,p)}`,blue,15) +
+    arrow(240,72-arrowLen,240,72,blue,2.8) +
+    ln(left,y,right,y,ink,6) + base(left,y+4) + base(right,y+4) +
+    arrow(left-22,106,left-22,106-reactionLen,teal,2.6) + arrow(right+22,106,right+22,106-reactionLen,teal,2.6) +
+    tx(left-19,57,measure(R,'كيلونيوتن'),teal,13) + tx(right+19,57,measure(R,'كيلونيوتن'),teal,13) +
+    ln(left,112,left,132,line,1,'4 3') + ln(240,82,240,132,line,1,'4 3') +
+    dim(left,130,240,130,muted) +
+    tx((left+240)/2,150,`نصف البحر: ${measure(l/2,'م')}`,muted,14) +
+    tx((right+240)/2,134,`البحر الكامل: ${input(m,1,l)}`,muted,14) +
+    ln(left,graphY,right,graphY,line,1.5) +
+    path(`M ${left} ${graphY} L 240 ${graphY+height} L ${right} ${graphY} Z`,teal,0,teal,.20) +
+    path(`M ${left} ${graphY} L 240 ${graphY+height} L ${right} ${graphY}`,teal,2.65) +
+    ln(240,graphY,240,graphY+height,muted,1.2,'4 3') + circ(240,graphY+height,3.5,teal,paper) +
+    tx(408,211,'مقدار العزم',teal,13),
+    'السهمان الأخضران ردّا المسندين، وينقسم الحمل بينهما بالتساوي. السهم الأفقي يبيّن ذراع رد المسند إلى المنتصف. المثلث يبيّن مقدار العزم، لا شكل انحناء العارضة أو ترخيمها.',m,v);
 }
 
 function section({model:m,values:v}) {
-  const [b,h]=v, scale=Math.min(5.4,245/b,147/h), w=b*scale, hh=h*scale, x=215-w/2, y=102-hh/2;
-  return card('المقطع حول محوره الأفقي',
-    rect(x,y,w,hh,blue,blue,3,.20) + rect(x,y,w,hh,'none',blue,3) +
-    ln(x-14,102,x+w+14,102,teal,2,'5 4') +
-    ln(x,y+hh,x,183,line,1) + ln(x+w,y+hh,x+w,183,line,1) +
-    dim(x,183,x+w,183) + tx(215,207,`العرض: ${input(m,0,b)}`,muted) +
-    ln(x+w,y,371,y,line,1) + ln(x+w,y+hh,371,y+hh,line,1) +
-    dim(371,y,371,y+hh) + tx(425,107,input(m,1,h),muted,15) +
-    tx(400,219,'المتقطع: محور المقطع',teal,13),
-    'الخط المتقطع هو المحور الأفقي المار بالمركز. العرض يغيّر عزم المساحة خطيًا، والارتفاع يغيّره تكعيبيًا.',m,v);
+  const [b,h]=v, scale=4.1, w=b*scale,hh=h*scale,center=143,mid=106,x=center-w/2,y=mid-hh/2;
+  const edge=hh*.18, area=b*h;
+  return card('المساحة نفسها قد تتوزع على ارتفاع مختلف',
+    rect(x,y,w,hh,blue,'none',1,.20) +
+    rect(x,y,w,edge,teal,'none',0,.36) + rect(x,y+hh-edge,w,edge,teal,'none',0,.36) +
+    rect(x,y,w,hh,'none',ink,1) +
+    ln(x-14,mid,x+w+31,mid,blue,1.9,'5 4') +
+    ln(x,y+hh,x,195,line,1,'4 3') + ln(x+w,y+hh,x+w,195,line,1,'4 3') +
+    dim(x,195,x+w,195) + tx(center,217,`العرض: ${input(m,0,b)}`,muted,14) +
+    ln(x+w,y,230,y,line,1,'4 3') + ln(x+w,y+hh,230,y+hh,line,1,'4 3') +
+    dim(230,y,230,y+hh) +
+    tx(348,55,`الارتفاع: ${input(m,1,h)}`,muted,15) +
+    tx(348,82,`مساحة المقطع: ${measure(area,'سم²')}`,ink,15) +
+    tx(348,121,'المتقطع: المحور الأفقي',blue,14) +
+    tx(348,151,'التظليل يبرز البعد عن المحور',teal,14) +
+    tx(348,203,'عزم المساحة خاصية هندسية',muted,14),
+    'نرسم جميع المقاطع بالمقياس البصري نفسه. سم⁴ ليست وحدة قوة أو عزم انحناء. منطقتا التظليل قرب الحافتين تُبرزان فكرة بُعد المساحة عن المحور ولا تمثّلان توزيع إجهاد أو حملًا على المقطع.',m,v);
 }
 
 function tensile({model:m,values:v}) {

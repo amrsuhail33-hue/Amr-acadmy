@@ -86,6 +86,37 @@ export default {
     return {title:'المحلول المشبع لا يحتاج إلى راسب ظاهر',svg,
       caption:'النقاط تمثّل السكّر الذائب تقريبًا. الشريط الأخضر يمثّل الزائد غير الذائب في القاع. سعة الذوبان تخص كمية الماء عند درجة الحرارة المفترضة ولا ترتفع بمجرد إضافة المزيد من السكّر.'};
   },
+  'chem-raoult': ({model,values:[x,p]}) => {
+    const lower=model.calc(x,p), maxPressure=24;
+    const sensor=(cx,y,value)=>{
+      const left=cx-60,w=120;
+      return group(rect(left,y,w,10,line,4),.6)+rect(left,y,w*value/maxPressure,blue,4)+
+        seg(left,y+13,left,y+18,muted,1)+seg(left+w,y+13,left+w,y+18,muted,1)+
+        tag(left,y+31,'0',{size:11,c:muted,dir:'ltr'})+tag(left+w,y+31,'24',{size:11,c:muted,dir:'ltr'});
+    };
+    const tank=(cx,fraction,pressure)=>{
+      const lx=cx-79,ly=54,ww=158,hh=119;
+      const vaporCount=Math.max(pressure>0?1:0,Math.round(pressure*0.65));
+      const liquid=points(18,i=>{
+        const row=Math.floor(i/9), col=i%9, position=(i*7+3)%18;
+        return dot(lx+15+15.9*col+row*3,ly+87+row*14,3.7,position<Math.round(fraction*18)?blue:teal);
+      });
+      return rect(lx,ly,ww,hh,paper,13)+border(lx,ly,ww,hh,13)+
+        group(rect(lx+3,ly+66,ww-6,hh-69,blue,8),.17)+
+        seg(lx+3,ly+66,lx+ww-3,ly+66,blue,1.4)+
+        cloud(vaporCount,lx+13,ly+9,ww-27,47,blue)+liquid+
+        number(cx,195,pressure,'kPa')+sensor(cx,204,pressure);
+    };
+    const same=Math.abs(x-1)<1e-9;
+    const status=same?'الوعاءان يحتويان ماءً نقيًا':'حرارة واحدة للمقارنة';
+    const svg=tag(240,23,status,{size:14,c:muted})+
+      label(124,46,'مرجع: ماء نقي')+label(356,46,same?'الحالة: ماء نقي':'الحالة: محلول افتراضي')+
+      tank(124,1,p)+tank(356,x,lower)+
+      seg(240,55,240,233,line,1)+
+      key(124,251,blue,'ماء: سائل وبخار')+key(353,251,teal,'مذاب غير متطاير');
+    return {title:'ضغط البخار عند اتزان السائل والبخار',svg,
+      caption:'نقارن هنا الوعاءين عند نفس الحرارة وعلى مقياس ضغط واحد (0–24 kPa). النقاط رموز نوعية: الأزرق ماء في السائل أو البخار، والأخضر مذاب يبقى في السائل. لا يمثّل عددها قياسًا مباشرًا لعدد الجزيئات.'};
+  },
   'chem-absorbance': ({model,values:[c,l]}) => {
     const A=model.calc(c,l), transmitted=10**(-A), w=54+l*37, x=157, right=x+w;
     const bar={x:45,y:224,w:390,h:16};
@@ -335,17 +366,26 @@ export default {
       caption:'النموذج يحتوي على أربع وحدات صيغة لكل خلية دائمًا. طول حافة المكعّب المرسومة يتغيّر مع الضلع؛ حجم الخلية الذي نقسم عليه الكتلة هو مكعّب هذا الطول، لا الطول نفسه.'};
   },
   'chem-first-order': ({model,values:[t,k]}) => {
-    const x0=64, y0=205, w=365, h=146, x=s=>x0+w*s/24, y=c=>y0-h*c/100;
-    const tC=model.calc(t,k), coords=points(49,i=>`${x(i/2)},${y(model.calc(i/2,k))} `);
-    let svg=points(5,i=>{
-      const a=i*25, Y=y(a);
-      return seg(x0,Y,x0+w,Y,line,1)+tag(x0-17,Y+5,f(a),{size:13,c:muted,dir:'ltr'});
-    })+seg(x0,y0,x0+w,y0,muted,1.5)+seg(x0,y0-h,x0,y0,muted,1.5)+
-      points(5,i=>tag(x(i*6),226,f(i*6),{size:13,c:muted,dir:'ltr'}))+
-      `<polyline points="${coords}" fill="none" stroke="${blue}" stroke-width="3" stroke-linejoin="round"/>`+
-      seg(x(t),y0,x(t),y(tC),teal,2)+dot(x(t),y(tC),6,teal)+
-      label(242,247,'الزمن بالدقائق')+label(84,35,'التركيز المتبقي')+number(380,35,tC,'mmol/L');
-    return {title:'منحنى تناقص التركيز',svg,caption:'المنحنى يتغير عند تعديل ثابت السرعة، والنقطة تتحرك على المنحنى عند تعديل الزمن. انخفاض الميل لاحقًا يعني أن الكمية التي تزول في الدقيقة أصبحت أصغر.'};
+    const current=model.calc(t,k), half=Math.log(2)/k;
+    const x0=214,y0=199,w=226,h=130, x=s=>x0+w*s/24, y=c=>y0-h*c/100;
+    const trace=points(49,i=>`${x(i/2)},${y(model.calc(i/2,k))} `);
+    const remains=Math.round(15*current/100);
+    const guides=[0,50,100].map(c=>seg(x0,y(c),x0+w,y(c),line,1)+
+      tag(x0-17,y(c)+4,f(c),{size:12,c:muted,dir:'ltr'})).join('');
+    const halfMark=half<=24 ? seg(x(half),y(50),x(half),y0,muted,1.4)
+      +dot(x(half),y(50),5,paper)+dot(x(half),y(50),3,muted) : '';
+    return {title:'نصف التركيز، لا نقص ثابت في كل دقيقة',
+      caption:'لون المؤشّر تخطيطي. المنحنى يرسم التركيز المتبقّي، والنقطة الخضراء هي قراءتك. النقطة الرمادية تحدد أول وصول إلى النصف إن كان نصف العمر داخل 24 دقيقة؛ وإلا تظل قيمته مكتوبة أسفل الوعاء.',
+      svg:label(95,35,'المؤشّر المتبقّي')+
+        group(rect(59,90,72,99,blue,5),0.10+current/100*.55)+
+        cloud(remains,64,99,61,81,blue)+vessel(56,75,78,115)+
+        number(95,216,current,'mmol/L')+tag(108,247,`نصف العمر: ${f(half)} دقيقة`,{size:13,c:muted})+
+        label(324,29,'التركيز (mmol/L)')+guides+
+        seg(x0,y0,x0+w,y0,muted,1.5)+seg(x0,y0-h,x0,y0,muted,1.5)+
+        points(5,i=>tag(x(i*6),220,f(i*6),{size:12,c:muted,dir:'ltr'}))+
+        `<polyline points="${trace}" fill="none" stroke="${blue}" stroke-width="3" stroke-linejoin="round"/>`+
+        halfMark+seg(x(t),y0,x(t),y(current),teal,2)+dot(x(t),y(current),5.5,teal)+
+        label(328,247,'الزمن بالدقائق')};
   },
   'chem-equilibrium': ({model,values:[q,k]}) => {
     const indicator=model.calc(q,k), x=240+150*Math.log(indicator)/Math.log(40);

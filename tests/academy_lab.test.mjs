@@ -336,3 +336,15 @@ test('Pascal work, angle references, shear, stress and heating decisions have ex
   assert.deepEqual(v('eng-tensile-section'),[79.58,39.79,79.58]);
   assert.deepEqual(v('chem-heat-capacity'),[20.92,20.92,41.84]);
 });
+
+test('Ohm, span, section, ideal vapor and first-order comparisons have verified reference values',()=>{
+  const v=id=>{
+    const m=models.find(m=>m.id===id);
+    return m.lesson.investigation.cases.map(([,p])=>Number(m.calc(...p).toFixed(2)));
+  };
+  assert.deepEqual(v('phy-ohm-current'),[5,5,10]);
+  assert.deepEqual(v('eng-midspan-moment'),[10,20,20]);
+  assert.deepEqual(v('eng-beam-section'),[1000,2250,1440]);
+  assert.deepEqual(v('chem-raoult'),[8,4,8]);
+  assert.deepEqual(v('chem-first-order'),[100,49.66,24.66]);
+});

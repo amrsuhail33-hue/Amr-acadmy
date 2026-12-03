@@ -85,3 +85,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Individual review · different angles, stresses and heat responses
 
 `phy-pascal` and `phy-refraction` complement the flagship challenges by focusing on ideal work and the angle reference, not repeating the challenge. `eng-beam-shear`, `eng-tensile-section` and `chem-heat-capacity` address signed shear, original cross-sectional area, and the distinction between heating energy and temperature rise; all are model-specific investigations.
+
+## Individual review · distinguishing ratios, forces and rates of change
+
+`phy-ohm-current`, `eng-midspan-moment`, `eng-beam-section`, `chem-raoult` and `chem-first-order` have bespoke Arabic cases and visual feedback. The activities distinguish matched current from matched power, support force from moment and section properties, and equal fractions from equal amounts in a fictional fading marker.

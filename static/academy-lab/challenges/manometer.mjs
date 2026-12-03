@@ -1,23 +1,26 @@
 // All heights are simulated. The same datum is used on both sides of the U-tube.
 const cases = [
-  { name:'١ · ماء / خزان أزرق', fluid:'ماء', rho:1000, tank:5, air:13, color:'#2298e3' },
-  { name:'٢ · زيت / خزان ذهبي', fluid:'زيت', rho:800, tank:12, air:6, color:'#d89126' },
-  { name:'٣ · ماء / خزان أخضر', fluid:'ماء', rho:1000, tank:11, air:7, color:'#2298e3' },
-  { name:'٤ · زيت / خزان بنفسجي', fluid:'زيت', rho:800, tank:4, air:14, color:'#d89126' },
-  { name:'٥ · ماء / خزان رمادي', fluid:'ماء', rho:1000, tank:9, air:9, color:'#2298e3' }
+  { name:'1 · ماء / خزان أزرق', fluid:'ماء', rho:1000, tank:5, air:13, color:'#2298e3' },
+  { name:'2 · زيت / خزان ذهبي', fluid:'زيت', rho:800, tank:12, air:6, color:'#d89126' },
+  { name:'3 · ماء / خزان أخضر', fluid:'ماء', rho:1000, tank:11, air:7, color:'#2298e3' },
+  { name:'4 · زيت / خزان بنفسجي', fluid:'زيت', rho:800, tank:4, air:14, color:'#d89126' },
+  { name:'5 · ماء / خزان رمادي', fluid:'ماء', rho:1000, tank:9, air:9, color:'#2298e3' }
 ];
 
 const g = 9.81;
 const y0 = 226;
 const y = h => y0 - h * 10;
-const nf = new Intl.NumberFormat('ar', { maximumFractionDigits: 2, numberingSystem: 'arab' });
+const nf = new Intl.NumberFormat('ar', { maximumFractionDigits: 2, numberingSystem: 'latn' });
 const fmt = n => nf.format(n);
 const signed = n => n > 0 ? '+' + fmt(n) : n < 0 ? '−' + fmt(-n) : fmt(0);
 const close = (n, factor=1) => Math.round(n*factor*100)/100;
 const LTR = 'dir="ltr"';
 const formula = '<bdi dir="ltr">p<sub>g</sub> = ρg(h<sub>open</sub> − h<sub>connected</sub>)</bdi>';
 const sr = 'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0';
-const stepNo = ['١','٢','٣'];
+const stepNo = ['1','2','3'];
+const stepNames = ['اقرأ المسطرة','قارن الضغطين','احسب الفرق'];
+const arrowRule = 'ضغط الغاز الأعلى يخفض سطح السائل في طرفه ويرفع السطح في الطرف الآخر.';
+const zeroRule = 'الضغط المقاس نسبةً للجو يساوي صفرًا عند تساوي الضغطين؛ الضغط المطلق للخزان عندها يساوي الضغط الجوي، وليس صفرًا.';
 
 function drawing(s) {
   const t = y(s.tank), a = y(s.air);
@@ -82,11 +85,14 @@ function mount(root, {complete, saved} = {}) {
         <button type="button" class="acx-btn" data-mano-reset>إعادة الحالة</button>
         <span class="acx-chip" data-mano-counter>${fmt(solved.size)} / ${fmt(cases.length)} حالات في هذه الجولة</span>
       </div>
+      <div class="acx-actions" aria-label="خطوات استخدام المانومتر" style="margin-block-end:.55rem">
+        ${stepNames.map((name,i)=>`<span class="${i===0?'acx-chip':'acx-note'}" data-mano-step="${i}"${i===0?' aria-current="step"':''}>${stepNo[i]}. ${name}</span>`).join('')}
+      </div>
       <div class="acx-layout">
         <div class="acx-stage">
           ${drawing(s)}
           <div class="acx-actions"><span class="acx-chip">السائل: ${s.fluid}</span><span class="acx-chip">الكثافة: ${fmt(s.rho)} كغ/م³</span></div>
-          <p class="acx-note">كل تدريجة صغيرة تساوي ١ سم. مدّ بصرك أفقيًا من سطح كل طرف إلى المسطرة. القراءتان مقاستـان من المرجع نفسه.</p>
+          <p class="acx-note">اقرأ أسفل التقعّر الطفيف عند سطح كل عمود، ثم اتبع خطه الأفقي المتقطّع إلى المسطرة. كل تدريجة قصيرة = 1 سم. الخط الرمادي عند الأسفل هو صفر الارتفاع المشترك، وليس قراءة أحد الطرفين.</p>
         </div>
         <div class="acx-controls">
           <div data-mano-panel="0">
@@ -99,21 +105,21 @@ function mount(root, {complete, saved} = {}) {
           <div data-mano-panel="1" hidden>
             <strong>${stepNo[1]}. توقّع إشارة الضغط</strong>
             <p data-mano-record></p>
-            <p>الطرف المفتوح عند الضغط الجوي. هل ضغط الخزان أعلى أم أقل أم مساوٍ له؟</p>
+            <p>الهواء يضغط على الطرف المفتوح. قارِن سطحه بسطح السائل في الطرف المتصل بالخزان: أيُّ الضغطين دفع السائل إلى مستوى أخفض؟</p>
             <div style="display:grid;gap:.45rem" data-mano-signs>
               ${[1,-1,0].map(n=>`<button type="button" class="acx-btn" data-mano-sign="${n}" aria-pressed="false">${signLabels[n]}</button>`).join('')}
             </div>
           </div>
           <div data-mano-panel="2" hidden>
             <strong>${stepNo[2]}. احسب الضغط المقاس</strong>
-            <p>${formula}، و<bdi dir="ltr">g = 9.81 m/s²</bdi>. حوّل فرق الارتفاع من سم إلى م بالقسمة على ١٠٠.</p>
+            <p>${formula}، حيث <bdi dir="ltr">ρ</bdi> كثافة <strong>سائل الأنبوب</strong> الظاهرة بجانب الرسم، و<bdi dir="ltr">g = 9.81 m/s²</bdi>. حوّل فرق الارتفاع من سم إلى م قبل التعويض، واترك الإشارة كما هي.</p>
             <p data-mano-height></p>
             <div class="acx-actions" data-mano-answers></div>
           </div>
           <div class="acx-actions" style="margin-block:.75rem">
-            <button type="button" class="acx-btn" data-mano-check>تحقق من القراءتين</button>
+            <button type="button" class="acx-btn acx-primary" data-mano-check>تحقق من القراءتين</button>
           </div>
-          <p class="acx-result" data-mano-feedback role="status" aria-live="polite">ابدأ بقراءة سطحي السائل.</p>
+          <p class="acx-result" data-mano-feedback role="status">ابدأ بالخطّين المتقطّعين عند سطحي السائل، ثم سجّل الرقمين قبل حساب أي فرق.</p>
         </div>
       </div>`;
 
@@ -130,11 +136,18 @@ function mount(root, {complete, saved} = {}) {
       phase=next;
       const active=get(`[data-mano-panel="${next}"]`);
       active.hidden=false;
+      root.querySelectorAll('[data-mano-step]').forEach(el=>{
+        const now = Number(el.dataset.manoStep)===next;
+        el.className = now ? 'acx-chip' : 'acx-note';
+        if (now) el.setAttribute('aria-current','step'); else el.removeAttribute('aria-current');
+      });
       active.querySelector('button,select')?.focus();
     };
 
     get('[data-mano-case]').addEventListener('change', e=>{
-      index=Number(e.currentTarget.value);
+      const next = Number(e.currentTarget.value);
+      if (!cases[next]) return;
+      index=next;
       draw();
       get('[data-mano-case]').focus();
     });
@@ -155,15 +168,19 @@ function mount(root, {complete, saved} = {}) {
         if (tank==='' || air==='') return announce('اختر قراءة لكل طرف أولًا.');
         if (Number(tank)!==s.tank || Number(air)!==s.air) {
           const which = Number(tank)!==s.tank && Number(air)!==s.air ? 'الطرفين' : Number(tank)!==s.tank ? 'الطرف المتصل يسارًا' : 'الطرف المفتوح يمينًا';
-          return announce(`أعد قراءة ${which}. الأرقام على المسطرة كل ٢ سم، وهناك تدريجة قصيرة بين كل رقمين.`);
+          return announce(`أعد قراءة ${which}. تتبّع خط السطح الأفقي إلى المسطرة. إذا كان عند التدريجة القصيرة بين رقمين، خذ الرقم الذي بينهما، لا أقرب رقم مكتوب.`);
         }
         get('[data-mano-record]').textContent=`المتصل: ${fmt(s.tank)} سم | المفتوح: ${fmt(s.air)} سم.`;
         check.textContent='تحقق من الإشارة';
-        announce('القراءتان صحيحتان. الآن انظر أي السطحين أخفض.');
+        announce('القراءتان صحيحتان. لا تختَر الإشارة من ارتفاع عمود واحد؛ قارِن السطحين أولًا.');
         advance(1);
       } else if (phase===1) {
         if (selectedSign===null) return announce('اختر الإشارة أولًا.');
-        if (selectedSign!==sign) return announce('قارن السطحين: الضغط الأعلى يدفع السائل لأسفل في طرفه. إذا تساوى السطحان، يتساوى الضغطان.');
+        if (selectedSign!==sign) {
+          if (sign===0) return announce(`انظر إلى خطّي السطح: على المستوى نفسه. ${zeroRule}`);
+          if (selectedSign===0) return announce(`السطحان ليسا على المستوى نفسه. ${arrowRule} تأكّد أي طرف متصل بالخزان قبل اختيار الإشارة.`);
+          return announce(`قارنت في الاتجاه المعاكس. ${arrowRule} السطح الأخفض هنا في الطرف ${sign>0?'المتصل بالخزان':'المفتوح للجو'}.`);
+        }
         get('[data-mano-height]').innerHTML=`فرق الارتفاع = <bdi ${LTR}>${fmt(s.air)} − ${fmt(s.tank)}</bdi> سم. اختر قيمة الضغط بالباسكال.`;
         let possibilities = sign===0 ? [200,0,-200,981] : [gPressure,close(gPressure,100),-gPressure,close(gPressure,0.1)];
         // Deterministic rotations make answer positions vary between cases.
@@ -185,21 +202,24 @@ function mount(root, {complete, saved} = {}) {
           answers.append(button);
         });
         check.textContent='تحقق من الحساب';
-        announce('الإشارة صحيحة. احسب القيمة بالتعويض في القانون.');
+        announce(sign===0?'الإشارة صحيحة. فرق الارتفاع صفر، فماذا ينتج بعد الضرب في الكثافة والجاذبية؟':
+          'الإشارة صحيحة. احسب «المفتوح ناقص المتصل» بهذا الترتيب، ثم حوّل الفرق إلى المتر واضرب في الكثافة والجاذبية.');
         advance(2);
       } else if (phase===2) {
         if (selectedValue===null) return announce('اختر قيمة الضغط أولًا.');
         if (selectedValue!==gPressure) {
-          if (sign!==0 && Math.sign(selectedValue)!==sign) return announce('المقدار ليس كافيًا؛ راجع الإشارة التي استنتجتها من طرفي الأنبوب.');
-          return announce('راجع التحويل: خذ فرق «المفتوح ناقص المتصل» بالسم، واقسمه على ١٠٠ قبل ضرب الكثافة والجاذبية.');
+          if (sign===0) return announce(`طرحت قراءتين متساويتين. الكثافة والجاذبية لا تغيران نتيجة الضرب في صفر. ${zeroRule}`);
+          if (Math.sign(selectedValue)!==sign) return announce('المقدار صحيح لكن الإشارة معكوسة. حافظ على ترتيب «المفتوح ناقص المتصل»؛ السالب يعني أقل من الضغط الجوي.');
+          if (selectedValue===close(gPressure,100)) return announce('النتيجة أكبر بمئة مرة. عوّضت بفرق الارتفاع بالسنتيمتر بدل المتر؛ اقسمه على 100 أولًا.');
+          return announce('تحرّكت الفاصلة منزلة إضافية. للتحويل من سم إلى م اقسم على 100 فقط، أي حرّك الفاصلة منزلتين، ثم اضرب في الكثافة والجاذبية.');
         }
         phase=3;
         check.disabled=true;
         root.querySelectorAll('[data-mano-answer]').forEach(btn=>{btn.disabled=true;});
         solved.add(index);
         get('[data-mano-counter]').textContent=`${fmt(solved.size)} / ${fmt(cases.length)} حالات في هذه الجولة`;
-        const reason=sign>0?'ضغط الخزان أعلى من الضغط الجوي.':sign<0?'ضغط الخزان أقل من الضغط الجوي.':'سطحا السائل على مستوى واحد، فالضغط المقاس صفر.';
-        get('[data-mano-feedback]').innerHTML=`أحسنت! ${formula}. المفتوح − المتصل = <bdi ${LTR}>${signed(dh)}</bdi> سم، أي <bdi ${LTR}>${signed(dh/100)}</bdi> م بعد القسمة على ١٠٠. بالضرب في <bdi ${LTR}>${fmt(s.rho)} × ${fmt(g)}</bdi> تحصل على <bdi ${LTR}>${signed(gPressure)}</bdi> باسكال. ${reason}`;
+        const reason=sign>0?'ضغط الخزان أعلى من الضغط الجوي؛ لذلك كان السطح المتصل بالخزان أخفض.':sign<0?'ضغط الخزان أقل من الضغط الجوي بهذا المقدار. الإشارة السالبة لا تعني أن الضغط المطلق سالب.':zeroRule;
+        get('[data-mano-feedback]').innerHTML=`أحسنت! ${formula}. المفتوح − المتصل = <bdi ${LTR}>${signed(dh)}</bdi> سم، أي <bdi ${LTR}>${signed(dh/100)}</bdi> م بعد القسمة على 100. بالضرب في <bdi ${LTR}>${fmt(s.rho)} × ${fmt(g)}</bdi> تحصل على <bdi ${LTR}>${signed(gPressure)}</bdi> باسكال. ${reason}`;
         if (!rewarded) {
           rewarded=true;
           if (typeof complete==='function') complete();

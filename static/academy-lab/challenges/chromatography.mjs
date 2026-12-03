@@ -14,8 +14,8 @@ const css = `<style>
 .acx-chrom .ch-paper {margin:0}.acx-chrom .ch-paper svg{display:block;width:100%;height:auto}
 .acx-chrom .ch-paper figcaption{font-size:.86rem;margin:.45rem 0}
 .acx-chrom .ch-dyes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin:.5rem 0}
-.acx-chrom .ch-dyes button{text-align:center}.acx-chrom .ch-dyes button[aria-pressed=true]{color:white;background:var(--lab-scene-blue,#2366f1);border-color:transparent}
-.acx-chrom select,.acx-chrom input{max-width:100%;padding:.45rem .55rem;border:1px solid var(--lab-scene-line,#c9d7e9);border-radius:8px;background:var(--lab-scene-paper,#fff);color:var(--lab-scene-ink,#10223b);font:inherit}
+.acx-chrom .ch-dyes button{text-align:center}.acx-chrom .ch-dyes button[aria-pressed=true]{background:var(--primary-light);color:var(--primary);border-color:var(--primary)}
+.acx-chrom select,.acx-chrom input{max-width:100%;padding:.45rem .55rem;min-height:42px;border:1px solid var(--border,#c9d7e9);border-radius:10px;background:var(--bg-card,#fff);color:var(--text-main,#10223b);font:inherit}
 .acx-chrom input{width:6rem}.acx-chrom .ch-readings{overflow-x:auto;margin-block:.6rem}
 .acx-chrom table{border-collapse:collapse;width:100%}
 .acx-chrom th,.acx-chrom td{border-bottom:1px solid var(--lab-scene-line,#c9d7e9);text-align:center;padding:.45rem .25rem;font-size:.85rem}
@@ -59,15 +59,16 @@ export default {
     root.innerHTML=`<div class="acx-chrom">${css}
       <div class="acx-layout">
         <div class="acx-stage">
+          <span class="acx-chip" data-ch-progress>1 من 3 · جهّز الورقة</span>
           <figure class="ch-paper"><div data-ch-paper></div><figcaption data-ch-caption>خط البداية يجمع البقع قبل الفصل. الأعمدة A إلى D للأصباغ المرجعية وX للمجهول.</figcaption></figure>
         </div>
         <div class="acx-controls">
           <p class="acx-note"><strong>الهدف:</strong> حدِّد صبغتَي العينة المجهولة X عن طريق مقارنة بصمتها بأصباغ معلومة فُصلت معها في الظروف نفسها.</p>
-          <p class="ch-instructions">قد يتشابه لون صبغتين. ما يهم في هذا اللغز هو موقع كل بقعة بالنسبة إلى المسافة التي قطعتها جبهة الفصل.</p>
+          <p class="ch-instructions">ابدأ الفصل، ثم قارن ارتفاع بقعتَي X بمراكز البقع المرجعية. اختر صبغتين واحسب معامل حركة البقعة الأقرب. لا تعتمد على اللون وحده: توجد صبغتان متشابهتان في كل لون.</p>
           ${saved?'<p class="acx-note">أكملت هذا المختبر سابقًا. يمكنك تجربة مسافة أخرى للجبهة.</p>':''}
           <div class="acx-actions">
             <label for="ac-ch-front">مسافة الجبهة في المحاكاة <select id="ac-ch-front" data-ch-front>${choices.map(n=>`<option value="${n}" ${n===60?'selected':''}>${n} mm</option>`).join('')}</select></label>
-            <button type="button" class="acx-btn" data-ch-develop>ابدأ الفصل</button>
+            <button type="button" class="acx-btn acx-primary" data-ch-develop>ابدأ الفصل</button>
             <button type="button" class="acx-btn" data-ch-reset>إعادة التجربة</button>
           </div>
           <p class="acx-result ch-live" role="status" data-ch-feedback>العينة X قد تحتوي على أكثر من صبغة. طوّر الورقة لتقرأ البصمة.</p>
@@ -79,8 +80,9 @@ export default {
                 <div class="ch-dyes" role="group" aria-labelledby="ac-ch-dye-label">${dyes.map((d,i)=>`<button data-ch-dye="${i}" type="button" class="acx-btn" aria-pressed="false">${d.name} <bdi>(${d.letter})</bdi></button>`).join('')}</div>
               </div>
               <label for="ac-ch-rf"><strong>2.</strong> كم Rf للبقعة الأقرب إلى خط البداية في X؟</label>
-              <div class="acx-actions"><input id="ac-ch-rf" data-ch-rf type="number" step="any" min="0" max="1" inputmode="decimal" required placeholder="0.00"><button data-ch-submit type="submit" class="acx-btn">تحقّق من البصمة</button></div>
-              <p class="acx-result ch-live" data-ch-answer role="status"></p>
+              <div class="acx-actions"><input id="ac-ch-rf" data-ch-rf type="number" step="any" min="0" max="1" inputmode="decimal" required placeholder="0.00"><button data-ch-submit type="submit" class="acx-btn acx-primary">تحقّق من البصمة</button></div>
+              <p class="acx-result ch-live" data-ch-answer role="status" hidden></p>
+              <p class="acx-note" data-ch-transfer hidden></p>
             </form>
           </div>
         </div>
@@ -89,6 +91,11 @@ export default {
     const get = key => root.querySelector(`[data-ch-${key}]`);
     const front = () => Number(get('front').value);
     const setStatus = msg => {get('feedback').textContent=msg;};
+    const answer = message => {
+      const target=get('answer');
+      target.textContent=message;
+      target.hidden=!message;
+    };
     const draw = progress => {get('paper').innerHTML=paper(front(),progress);};
     const setButtons = () => {
       root.querySelectorAll('[data-ch-dye]').forEach(btn=>{
@@ -105,6 +112,7 @@ export default {
     get('develop').addEventListener('click',()=>{
       if(stage!=='ready') return;
       stage='developing';
+      get('progress').textContent='2 من 3 · راقب فصل البقع';
       get('front').disabled=true;
       get('develop').disabled=true;
       setStatus('ترتفع الجبهة على الورقة، وتتحرك بعض الأصباغ مسافة أكبر من غيرها.');
@@ -112,6 +120,7 @@ export default {
       const finish=()=>{
         if(token!==animationToken||!get('paper')?.isConnected) return;
         stage='developed';
+        get('progress').textContent='3 من 3 · قارن البصمات';
         draw(1);
         get('caption').textContent='الخط الأزرق المتقطّع هو الجبهة. قارن مركز كل بقعة في X بمراكز البقع المرجعية.';
         setStatus('اكتمل الفصل. ظهرت بقعتان في X. قارن موقعيهما بالأعمدة الأربعة.');
@@ -136,8 +145,10 @@ export default {
       get('front').disabled=false;
       get('develop').disabled=false;
       get('readout').hidden=true;
+      get('transfer').hidden=true;
+      get('progress').textContent='1 من 3 · جهّز الورقة';
       get('rf').value='';
-      get('answer').textContent='';
+      answer('');
       get('caption').textContent='خط البداية يجمع البقع قبل الفصل. الأعمدة A إلى D للأصباغ المرجعية وX للمجهول.';
       setStatus('رجعت الورقة إلى خط البداية. يمكنك تغيير مسافة الجبهة ثم الفصل مجددًا.');
       draw(0);setButtons();
@@ -146,25 +157,33 @@ export default {
     root.querySelectorAll('[data-ch-dye]').forEach(btn=>btn.addEventListener('click',()=>{
       const i=Number(btn.dataset.chDye);
       if(selected.has(i)) selected.delete(i);
-      else if(selected.size===2) {get('answer').textContent='تظهر بقعتان في X. ألغِ تحديد صبغة قبل اختيار بديل.';return;}
+      else if(selected.size===2) {answer('تظهر بقعتان في X. ألغِ تحديد صبغة قبل اختيار بديل.');return;}
       else selected.add(i);
       setButtons();
-      get('answer').textContent='';
+      answer('');
     }));
     get('quiz').addEventListener('submit',event=>{
       event.preventDefault();
       if(stage!=='developed') return;
-      const guess=get('rf').valueAsNumber, note=get('answer'), low=Math.min(...unknown.map(i=>dyes[i].rf));
-      if(selected.size!==2){note.textContent='حدّد صبغتين، واحدة لكل بقعة في X.';return;}
+      const guess=get('rf').valueAsNumber, low=Math.min(...unknown.map(i=>dyes[i].rf));
+      get('transfer').hidden=true;
+      if(selected.size!==2){answer('حدّد صبغتين، واحدة لكل بقعة في X.');return;}
       if(!unknown.every(i=>selected.has(i))){
-        note.textContent='في كل زوج من الأصباغ قد يتشابه اللون. قارن ارتفاع كل بقعة في X بارتفاع بقعة مرجعية على الورقة نفسها.';
+        const matched = unknown.filter(i=>selected.has(i)).length;
+        const spot = !selected.has(unknown[0]) ? 'السفلى، الأقرب إلى البداية' : 'العليا، الأبعد عن البداية';
+        answer(matched ? `طابقت بقعةً واحدة. راجع البقعة ${spot}: اقرأ ارتفاعها في X ثم ابحث عن الارتفاع نفسه في الأعمدة المرجعية. اللون وحده لا يميّز الصبغات.`
+          : 'اللون وحده لا يميّز الصبغات. ابدأ من بقعة X السفلى، واقرأ المسافة على المسطرة أو الجدول قبل اختيار الصبغة المطابقة.');
         return;
       }
       if(Math.abs(guess-low)>.0049 || !Number.isFinite(guess)){
-        note.textContent=`تطابق اختيار الصبغتين. لحساب Rf للبقعة الأقرب، اقسم ${fmt(front()*low)} mm على مسافة الجبهة ${front()} mm.`;
+        const high=Math.max(...unknown.map(i=>dyes[i].rf));
+        answer(Math.abs(guess-high)<.005 ? 'هذه قيمة البقعة العليا. المطلوب معامل حركة البقعة الأقرب إلى خط البداية.'
+          : `تطابق اختيار الصبغتين. لحساب Rf للبقعة الأقرب، اقسم ${fmt(front()*low)} mm على مسافة الجبهة ${front()} mm. لا تُدخل المسافة وحدها أو النسبة بالمئة.`);
         return;
       }
-      note.textContent=`أحسنت! العينة تحتوي ندى (A) وشفق (C). للبقعة الأقرب: ${fmt(front()*low)} ÷ ${front()} = ${fmt(low)}. لو تغيّرت المسافة التي قطعتها الجبهة في المحاكاة تتغير مسافة البقعة، لكن النسبة تبقى كما هي.`;
+      answer(`أحسنت! العينة تحتوي ندى (A) وشفق (C). للبقعة الأقرب: ${fmt(front()*low)} ÷ ${front()} = ${fmt(low)}.`);
+      get('transfer').textContent='جرّب الآن مسافة جبهة أخرى. تتغيّر المسافة المطلقة للبقعة، لكن Rf يبقى نفسه في نموذجنا ما دامت ظروف الفصل نفسها. إذا تغيّرت الظروف، لا تقارن قيمة من تجربة بقيمة من تجربة مختلفة مباشرةً.';
+      get('transfer').hidden=false;
       if(!awarded){awarded=true;if(typeof complete==='function') complete();}
     });
     draw(0);

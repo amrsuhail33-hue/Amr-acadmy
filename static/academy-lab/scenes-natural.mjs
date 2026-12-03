@@ -169,6 +169,94 @@ function reflect({model,values:[sun,reflected]}) {
       badge(235,232,`ممتص: ${num.format(heat)} واط/م²`,teal))};
 }
 
+
+function mapScale({model,values:[length,scale]}) {
+  const km=model.calc(length,scale), end=92+291*pct(length,20), center=(92+end)/2;
+  const grid=Array.from({length:8},(_,i)=>segment(63+50*i,45,63+50*i,185,line,1,'opacity=".24"')).join('')+
+    Array.from({length:4},(_,i)=>segment(43,49+42*i,437,49+42*i,line,1,'opacity=".24"')).join('');
+  return {title:'خريطة مصغّرة ومسافة على الأرض',caption:'الخط الأزرق قياس مستقيم على الورق، لا طريق المشي. عند تثبيت طول الخط ورفع مقام المقياس تتغيّر المسافة الحقيقية؛ موقع العلامتين على الورقة لا يتغيّر.',
+    svg:frame(grid+
+      `<path d="M41 73 Q115 37 185 76 T310 67 T437 76 M38 162 Q148 180 203 145 T342 153 T441 157" fill="none" stroke="${teal}" stroke-width="4" opacity=".37"/>`+
+      `<path d="M43 132 Q93 153 116 118 T196 97 T292 140 T436 95" fill="none" stroke="${muted}" stroke-width="4" stroke-dasharray="7 5" opacity=".41"/>`+
+      label(240,31,`المقياس: ١ إلى ${num.format(scale*1000)}`,ink,14)+
+      segment(92,128,end,128,blue,4)+circle(92,128,6,blue)+circle(end,128,6,blue)+
+      label(92,110,'أ',ink,14)+label(end,110,'ب',ink,14)+
+      label(center,151,`${num.format(length)} سم`,ink,14)+
+      badge(240,225,`على الأرض: ${num.format(km)} كم`,teal))};
+}
+
+function porosity({model,values:[volume,percent]}) {
+  const water=model.calc(volume,percent), side=57+73*Math.cbrt(pct(volume,500)), x=129-side/2, y=123-side/2;
+  const pores=Array.from({length:Math.round(percent/2)},(_,i)=>{
+    const order=(i*11)%25, px=x+(order%5+.5)*side/5, py=y+(Math.floor(order/5)+.5)*side/5;
+    return circle(px,py,side/24,blue,`stroke="${paper}" stroke-width="1"`);
+  }).join('');
+  const fill=95*pct(water,250);
+  return {title:'فراغات داخل العينة، لا خارجها',caption:'النقاط الزرقاء ترمز إلى نسبة الفراغات ولا تمثّل عدًّا حقيقيًا للمسام. الأنبوب المدرّج يبيّن كمية الماء اللازمة لملء هذه الفراغات إذا كانت متّصلة.',
+    svg:frame(
+      label(129,35,`عينة: ${num.format(volume)} سم³`,ink,14)+
+      rect(x,y,side,side,amber,`rx="14" opacity=".36" stroke="${muted}" stroke-width="3"`)+pores+
+      label(129,218,`المسامية: ${num.format(percent)}٪`,ink,15)+
+      arrow(218,125,280,125,muted,2)+
+      label(352,37,'ماء يملأ الفراغات',ink,15)+
+      rect(318,67,68,134,blue,'rx="11" opacity=".12"')+
+      rect(319,199-fill,66,fill,blue,'rx="4" opacity=".66"')+
+      rect(318,67,68,134,'none',`rx="11" stroke="${blue}" stroke-width="2"`)+
+      Array.from({length:5},(_,i)=>segment(372,199-i*19,386,199-i*19,muted,1)).join('')+
+      label(353,231,`${num.format(water)} مل`,ink,15))};
+}
+
+function dew({model,values:[air,rh]}) {
+  const point=model.calc(air,rh), scale=t=>57+(t+20)/70*365;
+  const p=scale(point), a=scale(air), gap=air-point;
+  const ticks=[-20,-10,0,10,20,30,40,50].map(t=>
+    segment(scale(t),126,scale(t),137,line,1)+label(scale(t),155,num.format(t),muted,12)
+  ).join('');
+  return {title:'كم تحتاج إلى تبريد الهواء حتى يتشبّع؟',
+    caption:'اتبع الفرق بين المؤشرين: يتكثّف الماء على سطح عندما يبرد سطحه بما يكفي لبلوغ درجة الندى. عند رطوبة ١٠٠٪ يلتقي المؤشران؛ لا يعني هذا أن كل سطح عليه قطرات.',
+    svg:frame(badge(240,30,`الرطوبة: ${num.format(rh)}٪`,teal)+
+      label(118,68,`الندى: ${num.format(point)} °م`,blue,14)+
+      label(352,68,`الهواء: ${num.format(air)} °م`,ink,14)+
+      segment(57,126,422,126,line,3)+ticks+
+      segment(p,126,p,92,blue,3)+circle(p,103,7,blue)+
+      segment(a,126,a,111,amber,4)+circle(a,117,6,amber)+
+      (gap>0.05?arrow(a,183,p,183,blue,2):circle(p,183,4,blue))+
+      label(240,213,`التبريد المطلوب: ${num.format(gap)} °م`,ink,15)+
+      label(240,235,'الحرارة على المحور بالدرجة المئوية',muted,12))};
+}
+
+function parallax({model,values:[basis,angle]}) {
+  const d=model.calc(basis,angle);
+  const half=28+103*pct(basis,2), starX=240, baseY=189;
+  const h=41+99*Math.log1p(d)/Math.log(81), sy=baseY-h;
+  const left=starX-half, right=starX+half;
+  return {title:'نجم واحد يُرصد من موقعين',caption:'يلتقي خطّا النظر عند النجم نفسه، ويبدأ كل منهما من موقع رصد مختلف. الزاوية المرسومة مكبّرة للتوضيح، بينما القيمة المكتوبة هي الزاوية الفلكية.',
+    svg:frame(stars+
+      segment(left,baseY,starX,sy,blue,2)+segment(right,baseY,starX,sy,teal,2)+
+      segment(starX,baseY,starX,sy,line,2,'stroke-dasharray="4 5"')+
+      segment(left,baseY,right,baseY,ink,2)+
+      `<path d="M ${starX} ${sy+24} Q ${starX+8} ${sy+26} ${starX+half*.25} ${sy+Math.min(38,h*.25)}" fill="none" stroke="${amber}" stroke-width="2.5"/>`+
+      `<path d="M240 ${sy-10} l2 7 l8 3 l-8 2 l-2 8 l-2 -8 l-8 -2 l8 -3 Z" fill="${amber}"/>`+
+      circle(left,baseY,7,blue)+circle(right,baseY,7,teal)+
+      label(112,37,`الزاوية: ${smallNum.format(angle)} ث قوسية`,ink,13)+
+      label(366,37,`المسافة: ${num.format(d)} فرسخ`,ink,13)+
+      label(left,211,'الرصد أ',ink,12)+label(right,211,'الرصد ب',ink,12)+
+      label(240,236,`نصف خط الأساس: ${num.format(basis)} وحدة فلكية`,ink,14))};
+}
+
+function trees({model,values:[area,coverage]}) {
+  const covered=model.calc(area,coverage), count=coverage/2, cell=32;
+  const grid=Array.from({length:50},(_,i)=>{
+    const col=i%10, row=Math.floor(i/10), x=81+col*cell, y=58+row*26;
+    const active=(i*17)%50<count;
+    return rect(x,y,cell-3,23,active?teal:line,`rx="3" opacity="${active?.68:.28}"`)+
+      (active?circle(x+14,y+10,6,teal,`stroke="${paper}" stroke-width="1"`):'');
+  }).join('');
+  return {title:'حيّ كامل في شبكة من أعلى',caption:'كل خانة تمثّل ٢٪ من مساحة الحي. الخانات الخضراء تُحصي الغطاء الشجري من أعلى، بصرف النظر عن اتجاه ظل الشمس. تكبير الحي يزيد مساحة الخانة ولا يغيّر النسبة.',
+    svg:frame(label(240,36,`حيّ مساحته ${num.format(area)} هكتار · غطاء شجري ${num.format(coverage)}٪`,ink,15)+
+      grid+badge(240,221,`${num.format(covered)} م² مغطاة`,teal))};
+}
+
 export default {
   'nat-hill-grade':hill,
   'nat-seismic-lag':seismic,
@@ -180,4 +268,9 @@ export default {
   'nat-water-balance':lake,
   'nat-solar-roof':solar,
   'nat-reflective-roof':reflect,
+  'nat-map-scale':mapScale,
+  'nat-rock-porosity':porosity,
+  'nat-dew-point':dew,
+  'nat-parallax':parallax,
+  'nat-tree-canopy':trees,
 };

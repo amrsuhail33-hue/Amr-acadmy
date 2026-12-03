@@ -5,7 +5,7 @@ const rounds = {
 };
 const names=['A','B','C'];
 const labels={none:'لا يوجد تسرّب',ab:'بين A وB',bc:'بين B وC'};
-const fmt=new Intl.NumberFormat('ar-u-nu-arab',{maximumFractionDigits:2});
+const fmt=new Intl.NumberFormat('ar-u-nu-latn',{maximumFractionDigits:2});
 const n=(v)=>fmt.format(v);
 const showQ=(v)=>`${n(v)} لتر/ث`;
 const discharge=(p,i)=>p.area[i]*p.speed[i]/10; // cm² × m/s × 0.1 = L/s.
@@ -64,7 +64,7 @@ function scene(p,state) {
 }
 
 const safeComplete = (saved)=>saved===true||saved?.completed===true||saved?.complete===true;
-const newState=()=>({station:0,matched:new Set(),guess:null,solved:false});
+const newState=()=>({station:0,matched:new Set(),guess:null,prediction:null,solved:false});
 const flowOptions=(correct)=>correct===8?[0.8,4,8,80]:[1.5,3.2,4.8,48];
 
 export default {
@@ -96,9 +96,18 @@ export default {
           <p class="acx-note">رسم مبسّط: عرض الأنبوب يمثّل قطره النسبي. مواقع التسرب الممكنة هي القطعتان بين المحطات.</p>
         </div>
         <div class="acx-controls">
-          <h3>اقرأ الأداة ثم طابقها</h3>
+          <h3>سجّل التصرّف عند كل محطة</h3>
+          <fieldset data-flow-predict-group>
+            <legend>توقّع قبل أن تقيس</legend>
+            <p class="acx-note">في الأنبوب السليم، عند المحطة B التي مساحتها أصغر: هل يمر ماء أقلّ في الثانية من المحطة A؟</p>
+            <div class="acx-actions">
+              <button type="button" class="acx-btn" data-flow-predict="less" aria-pressed="false">أقل</button>
+              <button type="button" class="acx-btn" data-flow-predict="same" aria-pressed="false">الكمية نفسها</button>
+              <button type="button" class="acx-btn" data-flow-predict="more" aria-pressed="false">أكثر</button>
+            </div>
+          </fieldset>
           <p data-flow-gauge class="acx-result" aria-live="polite"></p>
-          <p class="acx-note">التصرّف هو كمية الماء المارّة في الثانية. اضرب مساحة المقطع في السرعة ثم اقسم على ١٠ لتحويل هذه الوحدات إلى لتر/ث. صِغر القطر وحده ليس دليل تسرّب.</p>
+          <p class="acx-note">التصرّف هو حجم الماء المارّ في الثانية. العلاقة: التصرّف = مساحة المقطع × السرعة المتوسطة. هنا المساحة بالسنتيمتر المربّع والسرعة بالمتر/ثانية، لذلك اقسم حاصل الضرب على 10 لتحصل على لتر/ثانية.</p>
           <div data-flow-options class="acx-actions" aria-label="اختر قراءة التصرف"></div>
           <fieldset data-flow-diagnosis>
             <legend>النتيجة: أين ضاع الماء؟</legend>
@@ -111,16 +120,17 @@ export default {
             <div data-flow-loss-group hidden style="margin-top:8px">
               <p class="acx-note">كم لترًا يضيع في كل ثانية؟</p>
               <div class="acx-actions">
-                <button type="button" class="acx-btn" data-flow-loss="0" aria-pressed="false">٠ لتر/ث</button>
-                <button type="button" class="acx-btn" data-flow-loss="3.2" aria-pressed="false">٣٫٢ لتر/ث</button>
-                <button type="button" class="acx-btn" data-flow-loss="4.8" aria-pressed="false">٤٫٨ لتر/ث</button>
-                <button type="button" class="acx-btn" data-flow-loss="8" aria-pressed="false">٨ لتر/ث</button>
+                <button type="button" class="acx-btn" data-flow-loss="0" aria-pressed="false">0 لتر/ث</button>
+                <button type="button" class="acx-btn" data-flow-loss="3.2" aria-pressed="false">3.2 لتر/ث</button>
+                <button type="button" class="acx-btn" data-flow-loss="4.8" aria-pressed="false">4.8 لتر/ث</button>
+                <button type="button" class="acx-btn" data-flow-loss="8" aria-pressed="false">8 لتر/ث</button>
               </div>
             </div>
             <button type="button" class="acx-btn acx-primary" data-flow-check style="margin-top:8px">تحقّق من التشخيص</button>
           </fieldset>
           <p data-flow-feedback class="acx-result" role="status" aria-live="polite"></p>
           <p data-flow-explain class="acx-note" hidden></p>
+          <p data-flow-reflect class="acx-note" hidden></p>
           <div class="acx-actions">
             <button type="button" class="acx-btn acx-primary" data-flow-next hidden>افتح شبكة العطل</button>
             <button type="button" class="acx-btn" data-flow-reset>أعد التحقيق</button>
@@ -141,12 +151,17 @@ export default {
     }
     function render() {
       const [p,s]=data(), i=s.station, correct=discharge(p,i), ready=s.matched.size===3;
-      write('progress',level==='intact'?'١ من ٢ · المعايرة':'٢ من ٢ · شبكة العطل');
+      write('progress',level==='intact'?'1 من 2 · المعايرة':'2 من 2 · شبكة العطل');
       write('heading',p.label);
       write('story',level==='intact'
         ? 'قبل البحث عن العطل، اضبط فكرتك عن الأنبوب الضيّق. هل يمرّ فيه ماء أقل إذا تحرّك الماء أسرع؟'
         : 'شبكة الحديقة لا تحتوي على مخارج مقصودة بين المجسّات. احسب قراءة كل محطة ثم حدّد مكان النقص وكمّيته.');
       el('svg').innerHTML=scene(p,s);
+      el('predict-group').hidden=level!=='intact';
+      all('predict').forEach(btn=>{
+        btn.disabled=s.solved;
+        mark(btn,btn.dataset.flowPredict===s.prediction);
+      });
       all('station').forEach(btn=>mark(btn,Number(btn.dataset.flowStation)===i));
       write('gauge',`محطة ${names[i]}: المساحة ${n(p.area[i])} سم²، والسرعة ${n(p.speed[i])} م/ث.`);
       el('readings').innerHTML=names.map((name,k)=>`<tr><th scope="row">${name}</th><td>${s.matched.has(k)?showQ(discharge(p,k))+' ✓':'بانتظار المطابقة'}</td></tr>`).join('');
@@ -159,6 +174,12 @@ export default {
       el('check').disabled=!ready||s.solved;
       el('explain').hidden=!s.solved;
       write('explain',s.solved?describe(p):'');
+      const reflect=level==='intact'&&s.solved&&s.prediction
+        ? s.prediction==='same' ? 'طابق توقّعك القياس: ضيق المقطع غيّر السرعة، لا كمية الماء المارة.'
+          : 'القياس غيّر توقّعك: تضاعف السرعة عند B عوّض نقص المساحة إلى النصف.'
+        : level==='mystery'&&s.solved ? 'انقل الفكرة: في شبكة فيها تفرّع مقصود، اطرح مجموع تصرّفات المخارج من المداخل قبل أن تنسب الفرق إلى تسرّب.' : '';
+      write('reflect',reflect);
+      el('reflect').hidden=!reflect;
       el('next').hidden=level!=='intact'||!released();
     }
     function select(i) {
@@ -171,7 +192,12 @@ export default {
       const [p,s]=data(), i=s.station;
       if(s.matched.has(i))return;
       if(v!==discharge(p,i)){
-        tell('القراءة لا تطابق الجهاز. اضرب الرقم الأول في الثاني، ثم اقسم الناتج على ١٠.');return;
+        const a=p.area[i], speed=p.speed[i], product=a*speed;
+        let hint=`في المحطة ${names[i]} استخدم المساحة ${n(a)} والسرعة ${n(speed)} معًا، وليس واحدة منهما فقط. انظر للوحدات قبل تسجيل الناتج.`;
+        if(Math.abs(v-product)<1e-8)hint=`حاصل الضرب ${n(product)} صحيح كخطوة أولى. بقي التحويل: اقسم هذا الناتج على 10 لتحصل على لتر/ثانية.`;
+        else if(Math.abs(v-speed)<1e-8)hint=`${n(speed)} هي السرعة بالمتر/ثانية، وليست حجم الماء المارّ. اضربها في مساحة المقطع، ثم حوّل إلى لتر/ثانية.`;
+        else if(v<discharge(p,i)/2)hint='تأكّد أنك تقسم على 10 مرة واحدة بعد الضرب. القسمة مرتين تصغّر القراءة عشرة أضعاف.';
+        tell(hint);return;
       }
       s.matched.add(i);
       tell(s.matched.size===3?'طابقت القراءات الثلاث. الآن اختر الموضع الذي انخفض فيه التصرّف، أو اختر عدم وجود تسرّب.':`قراءة ${names[i]} صحيحة وسُجّلت. انتقل إلى محطة أخرى.`);
@@ -180,6 +206,13 @@ export default {
       const next=[...all('station')].find(btn=>!s.matched.has(Number(btn.dataset.flowStation)));
       (next??root.querySelector('[data-flow-location]'))?.focus();
     }
+    all('predict').forEach(btn=>btn.addEventListener('click',()=>{
+      const state=attempts.intact;
+      if(level!=='intact'||state.solved)return;
+      state.prediction=btn.dataset.flowPredict;
+      all('predict').forEach(b=>mark(b,b===btn));
+      tell('سجّلنا توقّعك. قارن تصرّف A مع B بعد الحساب، ثم راجع توقّعك.');
+    }));
     all('station').forEach(btn=>btn.addEventListener('click',()=>select(Number(btn.dataset.flowStation))));
     el('svg').addEventListener('click',(ev)=>{
       const target=ev.target.closest?.('[data-flow-svg-station]');
@@ -205,15 +238,26 @@ export default {
       const [p,s]=data();
       if(s.solved||s.matched.size!==3)return;
       if(!s.guess){tell('اختر أولًا موقع التسرّب، أو اختر «لا تسرّب».');return;}
-      if(s.guess!==p.section){tell('جرّب مرة أخرى. افحص التصرّف قبل كل قطعة وبعدها؛ اختلاف السرعة مع ضيق الأنبوب ليس دليلًا على فقد الماء.');return;}
+      if(s.guess!==p.section){
+        const [a,b,c]=flowTotals(p);
+        tell(s.guess==='ab'&&a===b ? `بين A وB بقي التصرّف ${showQ(a)} في المحطتين. ما الذي يبيّنه الفرق بين B وC؟`
+          : s.guess==='none'&&b!==c ? `الكمية عند B هي ${showQ(b)}، لكن C سجّلت ${showQ(c)}. ابحث عن القطعة التي تقع بين هاتين القراءتين.`
+          : 'قارن التصرّف قبل القطعة وبعدها، لا السرعة وحدها. أي قياسين في دفتر القراءات غير متساويين؟');
+        return;
+      }
       if(level==='mystery'){
         if(lossChoice===null){tell('حدّدت القطعة الصحيحة. اختر الآن كمية الماء التي تضيع كل ثانية.');return;}
         const [a,b,c]=flowTotals(p);
         const expected=p.section==='ab'?a-b:b-c;
-        if(Math.abs(lossChoice-expected)>1e-9){tell('الموضع صحيح، لكن ابحث عن الفرق بين ما دخل تلك القطعة وما خرج منها.');return;}
+        if(Math.abs(lossChoice-expected)>1e-9){
+          tell(lossChoice===c ? `${showQ(c)} هي التي وصلت إلى C، لا الكمية المفقودة. اطرحها من الكمية الداخلة إلى القطعة.`
+            : lossChoice===b ? `${showQ(b)} هي التي دخلت القطعة. اطرح ما وصل إلى C حتى تجد المفقود.`
+            : 'الموضع صحيح، لكن الكمية المفقودة هي الداخل ناقص الخارج. ارجع إلى قراءتَي B وC في دفتر القياس.');
+          return;
+        }
       }
       s.solved=true;
-      tell(level==='intact'?'صحيح، لا تسرّب في الأنبوب الأول. افتح شبكة العطل واختبر قدرتك على تتبّع الماء.':'شُخّص العطل: التسرّب بين B وC ومقداره ٣٫٢ لتر/ث. يُظهر الرسم موقعًا تمثيليًا داخل القطعة، لأن القياسات تحدّد القطعة لا النقطة الدقيقة.');
+      tell(level==='intact'?'صحيح، لا تسرّب في الأنبوب الأول. افتح شبكة العطل واختبر قدرتك على تتبّع الماء.':'شُخّص العطل: التسرّب بين B وC ومقداره 3.2 لتر/ث. يُظهر الرسم موقعًا تمثيليًا داخل القطعة، لأن القياسات تحدّد القطعة لا النقطة الدقيقة.');
       render();
       if(level==='intact')el('next').focus();
       if(level==='mystery'&&released()&&!sent){sent=true;if(typeof complete==='function')complete();}

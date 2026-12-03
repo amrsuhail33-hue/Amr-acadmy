@@ -41,6 +41,8 @@
       <p class="al-kicker" id="challenge-method"></p>
       <h2 id="challenge-title" tabindex="-1"></h2>
       <p id="challenge-description"></p>
+      <p id="challenge-goal" class="al-challenge-goal" hidden><i class="fa-solid fa-bullseye" aria-hidden="true"></i> <span><strong>هدف التجربة:</strong> <span id="challenge-objective"></span></span></p>
+      <button class="al-link al-go-measure" id="jump-to-challenge" type="button">انتقل لأدوات التجربة <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
     </div>
     <div id="challenge-mount" class="acx-mount"></div>
     <footer class="acx-outcome"><p id="challenge-done" role="status"></p><a class="al-link" id="challenge-next" hidden>انتقل للتحدي التالي ←</a></footer>
@@ -48,9 +50,30 @@
   <section id="experiment" hidden aria-labelledby="experiment-title">
     <a href="#" class="al-link al-back" id="back-to-library"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i> كل التجارب</a>
     <div class="al-experiment-head"><p class="al-kicker" id="crumb"></p><h2 id="experiment-title" tabindex="-1"></h2><p id="goal"></p></div>
+    <div id="model-brief" class="al-challenge-goal" hidden>
+      <i class="fa-solid fa-compass" aria-hidden="true"></i>
+      <div><p id="model-level" class="al-kicker"></p><p id="model-context"></p><p id="model-focus"></p></div>
+    </div>
     <div class="al-bench">
+      <section class="al-guide al-box" aria-labelledby="mission-title">
+        <div class="al-guide-heading"><p class="al-kicker">قبل القياس</p><label for="missions">النشاط داخل النموذج</label><select id="missions"></select></div>
+        <p class="al-mode" id="mode"></p>
+        <h3 id="mission-title"></h3>
+        <p id="mission-description"></p>
+        <div class="al-prediction-panel">
+          <p id="prediction"></p>
+          <div id="prediction-buttons" class="al-prediction" role="group" aria-labelledby="prediction"></div>
+          <div id="prediction-number" class="al-prediction" hidden>
+            <label for="prediction-value" id="prediction-unit"></label>
+            <input id="prediction-value" type="number" inputmode="decimal" step="any" dir="ltr" aria-describedby="prediction">
+            <button type="button" class="al-action" id="prediction-record">سجّل التوقّع</button>
+          </div>
+          <p id="prediction-saved" role="status" hidden></p>
+        </div>
+        <button class="al-link al-go-measure" type="button" id="jump-to-stage">انتقل للأدوات <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+      </section>
       <div class="al-stage al-box">
-        <header class="al-stage-head"><div><p class="al-kicker">سطح التجربة</p><h3 id="stage-title">المشاهدة والقياس</h3></div><div class="al-stage-tools"><span class="al-live"><i aria-hidden="true"></i> قراءة حيّة</span><button class="al-link" id="jump-to-mission" type="button">تعليمات التجربة</button></div></header>
+        <header class="al-stage-head"><div><p class="al-kicker">سطح التجربة</p><h3 id="stage-title" tabindex="-1">المشاهدة والقياس</h3></div><div class="al-stage-tools"><span class="al-live"><i aria-hidden="true"></i> قراءة حيّة</span><button class="al-link" id="jump-to-mission" type="button">تعليمات التجربة</button></div></header>
         <figure class="al-scene" id="scene" hidden><svg id="scene-picture" viewBox="0 0 480 260" role="img" aria-labelledby="scene-title"></svg><figcaption id="scene-caption"></figcaption></figure>
         <div class="al-measurement"><div><span id="out-label"></span><strong id="out-value" dir="ltr"></strong></div><span id="delta"></span></div>
         <div id="controls" class="al-controls"></div>
@@ -59,16 +82,15 @@
         <div id="readings" class="al-readings" hidden><table><caption>دفتر القياسات</caption><thead id="readings-head"></thead><tbody id="readings-body"></tbody></table></div>
         <details class="al-assumptions"><summary>الأداة والافتراضات</summary><p id="setup"></p><p>النتائج من نموذج تعليمي مبسّط؛ استخدمها لفهم العلاقة بين المتغيرات.</p></details>
       </div>
-      <aside class="al-guide al-box" aria-label="دليل النشاط">
-        <div class="al-guide-heading"><p class="al-kicker">دفتر النشاط</p><label for="missions">اختر التجربة داخل النموذج</label><select id="missions"></select></div>
-        <div class="al-steps">
-          <div class="al-step"><span class="al-step-num">١</span><div><p class="al-step-label">المهمة <span class="al-mode" id="mode"></span></p><h3 id="mission-title"></h3><p id="mission-description"></p></div></div>
-          <div class="al-step"><span class="al-step-num">٢</span><div><p class="al-step-label">توقّع وجرّب</p><p id="prediction"></p><div id="prediction-buttons" class="al-prediction" hidden role="group" aria-label="توقّعي"></div><p id="prediction-result" hidden aria-live="polite"></p></div></div>
-          <div class="al-step"><span class="al-step-num">٣</span><div><p class="al-step-label">فسّر النتيجة</p><button id="reveal" type="button" class="al-link" aria-expanded="false">أظهر التفسير</button><p id="answer" hidden></p></div></div>
-        </div>
-        <p id="completion" class="al-feedback" aria-live="polite"></p>
-        <div class="al-guide-actions"><button id="finish" type="button" class="al-action al-solid" disabled>أنهيت التجربة</button><button id="next-mission" type="button" class="al-action" hidden>التجربة التالية <span aria-hidden="true">←</span></button></div>
-      </aside>
+      <section class="al-result al-box" aria-labelledby="result-heading">
+        <p class="al-kicker">النتيجة</p>
+        <h3 id="result-heading">إيش تعلّمت من القياس؟</h3>
+        <p id="completion" class="al-feedback" role="status"></p>
+        <p id="prediction-result" hidden aria-live="polite"></p>
+        <button id="reveal" type="button" class="al-link" aria-expanded="false" aria-controls="answer" hidden>اقرأ التفسير</button>
+        <p id="answer" hidden></p>
+        <div class="al-guide-actions"><button id="finish" type="button" class="al-action al-solid" disabled>احفظ إكمال النشاط</button><button id="next-mission" type="button" class="al-action" hidden>النشاط التالي <span aria-hidden="true">←</span></button></div>
+      </section>
     </div>
   </section>
   <noscript>فعّل JavaScript لعرض التجارب التفاعلية.</noscript>

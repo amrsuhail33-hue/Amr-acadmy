@@ -3,7 +3,7 @@ const presets = {
   offset: { title:'الحمل أقرب إلى المسند A', L:1.2, W:150, a:0.4, at:10 },
 };
 const ticks=30;
-const fmt=new Intl.NumberFormat('ar-u-nu-arab', {maximumFractionDigits:2});
+const fmt=new Intl.NumberFormat('ar-u-nu-latn', {maximumFractionDigits:2});
 const number=(v)=>fmt.format(Math.abs(v)<1e-10?0:v);
 const unit=(v,u)=>`${number(v)} ${u}`;
 const c={
@@ -44,7 +44,7 @@ export default {
     root.innerHTML=`
       <section class="acx-layout" dir="rtl" aria-label="تحقيق العارضة البسيطة">
         <div class="acx-stage">
-          <p class="acx-note"><strong>المهمة:</strong> قِس عند الطرفين وفي مقطع داخلي، ثم حدّد أكبر عزم في كل حالة.</p>
+          <p class="acx-note">المجسّ الأزرق يربط موضع القطع على العارضة بنقطة العزم أسفلها. السهم البرتقالي هو الحمل، والسهمان الأخضران هما ردّا المسندين.</p>
           <svg data-beam-svg viewBox="0 0 500 308" width="100%" role="img" aria-label="عارضة بسيطة ومخطط العزم؛ يمكنك لمس العارضة لنقل المجس" style="display:block;width:100%;touch-action:pan-y"></svg>
           <div class="acx-actions" aria-label="حالة الحمل">
             <button type="button" class="acx-btn" data-beam-load="center">① الحمل بالمنتصف</button>
@@ -59,12 +59,17 @@ export default {
           <h3>دفتر القياس</h3>
           <p class="acx-note">العزم هنا يقيس أثر القوى على الانحناء عند المقطع، وليس مقدار هبوط العارضة.</p>
           <p data-beam-values></p>
-          <p class="acx-result" data-beam-readout aria-live="polite"></p>
+          <p class="acx-result" data-beam-readout></p>
+          <p class="acx-note" data-beam-meaning></p>
           <div class="acx-actions">
             <button type="button" class="acx-btn" data-beam-record>سجّل هذه القراءة</button>
             <button type="button" class="acx-btn" data-beam-check>هذا موضع أكبر عزم</button>
           </div>
           <p class="acx-note" data-beam-list></p>
+          <details class="acx-note" data-beam-log hidden>
+            <summary>مقارنة القراءات المسجّلة</summary>
+            <ul data-beam-log-list style="padding-inline-start:1.25rem;margin-block:.35rem"></ul>
+          </details>
           <p class="acx-result" data-beam-feedback role="status" aria-live="polite"></p>
           <details class="acx-note" data-beam-proof hidden>
             <summary>كيف حسبنا ردود الأفعال والعزم؟</summary>
@@ -91,7 +96,7 @@ export default {
         ${svgLine(x1,top,x2,top,c.ink,8)}
         ${support(x1,false)}${support(x2,true)}
         ${svgText(x1,137,'A')}${svgText(x2,137,'B')}
-        ${arrow(x1-24,107,86,c.teal,7)}${arrow(x2+24,107,86,c.teal,7)}
+        ${arrow(x1-24,86+36*A/p.W,86,c.teal,7)}${arrow(x2+24,86+36*B/p.W,86,c.teal,7)}
         ${arrow(xLoad,50,top-5,c.amber,8)}
         ${svgText(xLoad,44,unit(p.W,'نيوتن'),c.ink,13)}
         ${svgLine(xp,72,xp,218,c.blue,1.6,'5 5')}${svgCircle(xp,85,8,c.blue,c.paper)}
@@ -103,7 +108,7 @@ export default {
             svgCircle(xLoad,chartTop,5,c.teal)+svgText(xLoad,chartTop-7,unit(max,'ن.م'),c.teal,12)
           : [...s.measured].map(t=>svgCircle(X(t),xm(t),4,c.teal,c.paper)).join('')}
         ${svgCircle(xp,xm(s.probe),6,c.blue,c.paper)}
-        ${svgText(x1,228,'٠',c.muted,12)}${svgText(x2,228,unit(p.L,'م'),c.muted,12)}
+        ${svgText(x1,228,'0',c.muted,12)}${svgText(x2,228,unit(p.L,'م'),c.muted,12)}
         ${s.solved? `
           ${svgText(250,249,'مخطط قوة القص (V)',c.ink,13)}
           ${svgLine(x1,276,x2,276,c.muted,1)}
@@ -117,12 +122,27 @@ export default {
         ` : svgText(250,274,'النقاط الخضراء قراءاتك المسجّلة. يظهر المنحنى كاملًا بعد الحل.',c.muted,12)}
       `;
       probe.value=String(s.probe);
-      probe.setAttribute('aria-valuetext',`${unit(x,'متر')} من المسند A`);
+      probe.setAttribute('aria-valuetext',`${unit(x,'متر')} من المسند A، العزم ${unit(M,'نيوتن·متر')}`);
       el('[data-beam-values]').textContent=`طول العارضة ${unit(p.L,'م')}. رد الفعل عند A: ${unit(A,'نيوتن')} ↑، وعند B: ${unit(B,'نيوتن')} ↑.`;
       el('[data-beam-readout]').textContent=`المقطع عند ${unit(x,'م')} من A · العزم ${unit(M,'نيوتن·متر')}`;
       el('[data-beam-progress]').textContent=`${number(Object.values(attempts).filter(x=>x.solved).length)} من حالتين`;
       const hasLeft=s.measured.has(0), hasRight=s.measured.has(ticks), hasInner=[...s.measured].some(t=>t>0&&t<ticks);
       list.textContent=`${hasLeft?'✓':'○'} المسند A · ${hasInner?'✓':'○'} مقطع داخلي · ${hasRight?'✓':'○'} المسند B`;
+      const supportHere=s.probe===0||s.probe===ticks;
+      el('[data-beam-meaning]').textContent=supportHere
+        ? 'أنت عند مسند بسيط. ذراع رد الفعل عند هذا الطرف يساوي صفرًا، لذلك لا يوجد عزم عند المسند نفسه.'
+        : s.solved
+          ? (s.probe===p.at?'عند الحمل يتغير القص فجأة من موجب إلى سالب. لذلك يتوقف العزم عن الصعود ويبدأ بالانخفاض.'
+              : s.probe<p.at?`من جهة A: الذراع ${unit(x,'م')}، والعزم يساوي رد A مضروبًا في هذا الذراع.`
+                :`من جهة B: الذراع ${unit(p.L-x,'م')}، والعزم يساوي رد B مضروبًا في هذا الذراع.`)
+          : 'جرّب مقطعًا آخر وقارن. تضاعف قراءة العزم لا يعني أن هبوط العارضة تضاعف؛ القياس هنا عزم فقط.';
+      const log=el('[data-beam-log]');
+      log.hidden=s.measured.size===0;
+      el('[data-beam-log-list]').innerHTML=[...s.measured].sort((a,b)=>a-b).map(t=>{
+        const reading=calc(p,t);
+        const where=t===0?'المسند A':t===ticks?'المسند B':`مقطع عند ${unit(reading.x,'م')} من A`;
+        return `<li>${where}: <bdi>${unit(reading.M,'نيوتن·متر')}</bdi></li>`;
+      }).join('');
       const proof=el('[data-beam-proof]');
       proof.hidden=!s.solved;
       if(s.solved) {
@@ -169,16 +189,21 @@ export default {
     }));
     recordBtn.addEventListener('click',()=>{
       const s=entry(), p=presets[current];if(s.solved)return;
+      const prior=[...s.measured].at(-1);
       s.measured.add(s.probe);
       const {M}=calc(p,s.probe);
-      show(s.probe===0||s.probe===ticks?'قراءة الطرف صفر. المسند البسيط يردّ بقوة لكنه لا يفرض عزمًا عند هذا الطرف.':`سجّلت ${unit(M,'نيوتن·متر')}. حرّك المجس باتجاه الحمل، ثم تجاوزه. متى تبدأ القراءة بالانخفاض؟`);
+      const previous=prior===undefined?null:calc(p,prior);
+      const compare=previous&&Math.abs(previous.M-M)>1e-9
+        ? ` ${M>previous.M?'أعلى':'أقل'} من قراءتك السابقة عند ${unit(previous.x,'م')} من A.` : '';
+      show(s.probe===0||s.probe===ticks?'قراءة الطرف صفر. المسند البسيط يردّ بقوة لكنه لا يفرض عزمًا عند هذا الطرف.':`سجّلت ${unit(M,'نيوتن·متر')}.${compare} جرّب قراءة على الجانب الآخر من الحمل وقارن.`);
       render();
     });
     checkBtn.addEventListener('click',()=>{
       const s=entry(), p=presets[current];
       if(s.solved)return;
       if(!s.measured.has(0)||!s.measured.has(ticks)||![...s.measured].some(t=>t>0&&t<ticks)){
-        show('باقي دليل قبل الحكم: سجّل قراءة المسند A والمقطع الداخلي والمسند B.');return;
+        const missing=[!s.measured.has(0)&&'المسند A',![...s.measured].some(t=>t>0&&t<ticks)&&'مقطع داخلي',!s.measured.has(ticks)&&'المسند B'].filter(Boolean);
+        show(`القراءات المتبقية قبل اختيار القمة: ${missing.join('، ')}. حرّك المجس إلى كل موضع ثم اضغط «سجّل هذه القراءة».`);return;
       }
       if(s.probe!==p.at){
         show(s.probe<p.at?'لم تصل إلى القمة. حرّك المجس يمينًا نحو السهم البرتقالي وراقب العزم.':'تجاوزت القمة. حرّك المجس يسارًا نحو السهم البرتقالي وراقب العزم.');return;
@@ -186,7 +211,7 @@ export default {
       const {M,x}=calc(p,s.probe);
       s.solved=true;
       show(all()
-        ?`أحسنت، حللت الحالتين! القمة تحت الحمل، وليست دائمًا في المنتصف: قبل الحمل العزم يصعد مع القص الموجب، وبعده ينخفض مع القص السالب.`
+        ?`أحسنت، حللت الحالتين! القمة تحت الحمل، وليست دائمًا في المنتصف. في الحالة المتناظرة ردّا المسندين متساويان، وفي الثانية ردّ المسند الأقرب أكبر. قبل الحمل العزم يصعد مع القص الموجب وبعده ينخفض.`
         :`صحيح! أكبر عزم ${unit(M,'نيوتن·متر')} عند ${unit(x,'م')} من A. قبل الحمل العزم يزيد، وبعده ينقص. جرّب الحالة الثانية.`);
       render();
       if(all()&&!sent){sent=true;if(typeof complete==='function')complete();}

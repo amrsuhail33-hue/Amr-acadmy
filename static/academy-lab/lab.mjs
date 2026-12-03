@@ -1,4 +1,5 @@
 import challenges from './challenge-index.mjs';
+import {challengeGoals} from './lesson-guides.mjs';
 import physics from './physics.mjs';
 import chemistry from './chemistry.mjs';
 import natural from './natural.mjs';
@@ -7,7 +8,7 @@ import physicsScenes from './scenes-physics.mjs';
 import chemistryScenes from './scenes-chemistry.mjs';
 import naturalScenes from './scenes-natural.mjs';
 import engineeringScenes from './scenes-engineering.mjs';
-import {count,number,reading,getTask,vlsEqual,tickCount,atTick} from './protocols.mjs';
+import {count,number,reading,getTask,checkPrediction,vlsEqual,tickCount,atTick} from './protocols.mjs';
 
 const models=[...physics,...chemistry,...engineering,...natural];
 const scenes={...physicsScenes,...chemistryScenes,...naturalScenes,...engineeringScenes};
@@ -65,6 +66,8 @@ function openChallenge(c){
   el('library').hidden=true;el('experiment').hidden=true;el('challenge-view').hidden=false;
   txt('challenge-method',[c.branch,c.topic,c.tag].filter(Boolean).join(' · '));
   txt('challenge-title',c.title);txt('challenge-description',c.description);
+  txt('challenge-objective',c.objective||challengeGoals[c.id]||'');
+  el('challenge-goal').hidden=!(c.objective||challengeGoals[c.id]);
   drawChallengeCompletion(c);
   const host=document.createElement('div');
   el('challenge-mount').replaceChildren(host);
@@ -77,7 +80,7 @@ function openChallenge(c){
     }
   });
   el('challenge-title').focus({preventScroll:true});
-  el('challenge-title').scrollIntoView({block:'start',behavior:'instant'});
+  el('challenge-back').scrollIntoView({block:'start',behavior:'instant'});
 }
 let finished;
 try{
@@ -132,15 +135,20 @@ function openMission(index){
   selectOptions();
   txt('mode',task.label);txt('mission-title',task.title);txt('mission-description',task.instruction);txt('prediction',task.predict);
   txt('answer',task.answer+' '+task.why);
-  el('answer').hidden=true; el('reveal').setAttribute('aria-expanded','false'); txt('reveal','أظهر التفسير');
-  el('prediction-buttons').hidden=task.mode!==0;
-  el('prediction-buttons').innerHTML=[[1,'يزيد'],[0,'لا يتغيّر'],[-1,'ينقص']].map(([value,label])=>'<button class="al-action" type="button" data-guess="'+value+'" aria-pressed="false">'+label+'</button>').join('');
+  el('answer').hidden=true; el('reveal').setAttribute('aria-expanded','false'); txt('reveal','اقرأ التفسير');
+  const options=task.check.options;
+  el('prediction-buttons').hidden=!options;
+  el('prediction-number').hidden=Boolean(options);
+  el('prediction-buttons').innerHTML=(options||[]).map(([value,label])=>'<button class="al-action" type="button" data-guess="'+value+'" aria-pressed="false">'+safe(label)+'</button>').join('');
+  el('prediction-value').value='';
+  el('prediction-saved').hidden=true;
+  txt('prediction-unit',model.output[1]?'توقّعك بوحدة '+model.output[1]:'توقّعك (رقم)');
   txt('save-label',task.mode===0?'سجّل القراءة الأولى':'سجّل قراءة');
   el('controls').innerHTML=model.vars.map((v,i)=>'<div class="al-control"><label for="slider-'+i+'">'+safe(v[0])+'</label><input id="slider-'+i+'" data-slider="'+i+'" type="range" min="'+v[2]+'" max="'+v[3]+'" step="'+v[4]+'" value="'+values[i]+'"><div class="al-number"><input aria-label="'+safe('قيمة '+v[0])+'" id="entry-'+i+'" data-entry="'+i+'" type="number" inputmode="decimal" dir="ltr" min="'+v[2]+'" max="'+v[3]+'" step="'+v[4]+'" value="'+values[i]+'"><span>'+safe(v[1])+'</span></div></div>').join('');
   el('readings-head').innerHTML='<tr><th scope="col">القياس</th>'+[...model.vars.map(v=>v.slice(0,2)),model.output].map(([name,unit])=>'<th scope="col">'+safe(name)+(unit?' ('+safe(unit)+')':'')+'</th>').join('')+'</tr>';
   renderRun();
 }
-function route(){
+function route(restoreFocus=true){
   const key=location.hash.slice(1), selected=byId.get(key);
   const challenge=challengeById.get(key);
   if(challenge){openChallenge(challenge);return;}
@@ -148,7 +156,7 @@ function route(){
   if(!selected){
     const wasOpen=Boolean(model)||wasChallenge;
     model=undefined; el('library').hidden=false;el('experiment').hidden=true;catalog();
-    if(wasOpen)el('search').focus({preventScroll:true});
+    if(wasOpen&&restoreFocus)el('search').focus({preventScroll:true});
     return;
   }
   model=selected;
@@ -156,10 +164,14 @@ function route(){
   el('library').hidden=true;el('experiment').hidden=false;
   txt('crumb',model.branch+' / '+model.topic);
   txt('experiment-title',model.title);txt('goal','هدف التعلّم: '+model.goal);txt('setup',model.setup);txt('out-label',model.output[0]);
+  el('model-brief').hidden=!model.lesson;
+  txt('model-level',model.lesson?.audience||'');
+  txt('model-context',model.lesson?.context||'');
+  txt('model-focus',model.lesson?.focus?'راقب: '+model.lesson.focus:'');
   const next=Array.from({length:count},(_,i)=>i).find(i=>!finished.has(model.id+':'+i));
   openMission(next??0);
   el('experiment-title').focus({preventScroll:true});
-  el('experiment-title').scrollIntoView({block:'start',behavior:'instant'});
+  el('back-to-library').scrollIntoView({block:'start',behavior:'instant'});
 }
 function drawScene(){
   const fn=scenes[model.id];
@@ -208,13 +220,14 @@ function renderRun(){
   const completed=finished.has(model.id+':'+missionIndex), ready=isReady();
   if(task.mode===0)txt('save-label',baseline&&vlsEqual(model,baseline,task.start)?'سجّل القراءة الثانية':'سجّل القراءة الأولى');
   el('finish').disabled=completed||!ready;
-  txt('finish',completed?'✓ تجربة مكتملة':'أنهيت التجربة');
+  txt('finish',completed?'✓ النشاط مكتمل':'احفظ إكمال النشاط');
   el('next-mission').hidden=!completed||missionIndex>=count-1;
-  txt('completion',completed?'حُفظ تقدّمك في هذا المتصفح.':ready?'أكملت القياسات. قارن النتيجة بتوقّعك واقرأ التفسير.':task.mode===0&&task.done(values,baseline,saved)?'وصلت للقيمة المطلوبة؛ سجّل القراءة الثانية لتقارن القياسين.':task.hint);
-  el('prediction-result').hidden=task.mode!==0||prediction===undefined;
-  const delta=baseline?curr-model.calc(...baseline):0;
-  const actual=Math.abs(delta)<Math.max(1e-10,Math.abs(curr)*1e-9)?0:Math.sign(delta);
-  txt('prediction-result',ready&&prediction!==undefined?(actual===prediction?'القياس وافق توقعك.':'القياس اختلف عن توقعك. راجع التفسير لترى السبب.'):'سُجّل توقعك. أكمل القياسين لتتحقق منه.');
+  txt('completion',completed&&!ready?'حُفظ هذا النشاط سابقًا. يمكنك إعادة القياس.':ready?'القياس جاهز. اقرأ التفسير وقارنه بتوقّعك.':task.mode===0&&task.done(values,baseline,saved)?'وصلت للقيمة المطلوبة؛ سجّل القراءة الثانية لتقارن القياسين.':task.hint);
+  el('reveal').hidden=!ready;
+  if(!ready){el('answer').hidden=true;el('reveal').setAttribute('aria-expanded','false');txt('reveal','اقرأ التفسير');}
+  el('prediction-result').hidden=!ready||prediction===undefined;
+  const outcome=checkPrediction(task,prediction);
+  txt('prediction-result',!ready||outcome===null?'':(outcome?'القياس يدعم توقعك. ':'القياس اختلف عن توقعك. ')+task.check.reason);
   drawScene();drawPlot();drawReadings();
 }
 function resetCatalog(){page=0;challengePage=0}
@@ -245,6 +258,7 @@ el('save-a').addEventListener('click',()=>{
 el('prediction-buttons').addEventListener('click',e=>{
   const b=e.target.closest('button[data-guess]');if(!b)return;
   prediction=Number(b.dataset.guess);
+  el('prediction-saved').hidden=false;txt('prediction-saved','سُجّل توقعك. قِس لتتحقق منه.');
   for(const node of el('prediction-buttons').children)node.setAttribute('aria-pressed',String(node===b));
   renderRun();
 });
@@ -256,8 +270,24 @@ function commitValue(i, raw){
 }
 el('controls').addEventListener('input',e=>{if(e.target.dataset.slider!==undefined)commitValue(Number(e.target.dataset.slider),Number(e.target.value))});
 el('controls').addEventListener('change',e=>{if(e.target.dataset.entry!==undefined)commitValue(Number(e.target.dataset.entry),e.target.valueAsNumber)});
+function recordNumericPrediction(){
+  const input=el('prediction-value');
+  el('prediction-saved').hidden=false;
+  if(!Number.isFinite(input.valueAsNumber)){txt('prediction-saved','اكتب قيمة رقمية أولًا.');input.focus();return;}
+  prediction=input.valueAsNumber;
+  txt('prediction-saved','توقّعك المسجّل: '+reading(prediction,model.output[1])+'. قارنه بالقياس بعد تسجيل القراءة.');
+  renderRun();
+}
+el('prediction-record').addEventListener('click',recordNumericPrediction);
+el('prediction-value').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();recordNumericPrediction()}});
+el('jump-to-challenge').addEventListener('click',()=>{
+  const mount=el('challenge-mount');
+  const target=mount.querySelector('.acx-controls')||mount;
+  target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});
+});
+el('jump-to-stage').addEventListener('click',()=>el('stage-title').focus());
 el('jump-to-mission').addEventListener('click',()=>{el('missions').focus();el('missions').scrollIntoView({block:'center'});});
-el('reveal').addEventListener('click',()=>{const show=el('answer').hidden;el('answer').hidden=!show;el('reveal').setAttribute('aria-expanded',String(show));txt('reveal',show?'أخفِ التفسير':'أظهر التفسير')});
+el('reveal').addEventListener('click',()=>{const show=el('answer').hidden;el('answer').hidden=!show;el('reveal').setAttribute('aria-expanded',String(show));txt('reveal',show?'أخفِ التفسير':'اقرأ التفسير')});
 el('finish').addEventListener('click',()=>{if(!isReady())return;finished.add(model.id+':'+missionIndex);write(doneKey,JSON.stringify([...finished]));selectOptions();renderRun()});
 el('challenge-pagination').addEventListener('click',event=>{
   const button=event.target.closest('button[data-batch]');
@@ -271,5 +301,6 @@ for(const id of ['back-to-library','challenge-back'])el(id).addEventListener('cl
   route();
 });
 window.addEventListener('hashchange',route);
+window.addEventListener('academy-lab-reset',()=>route(false));
 txt('model-total',number(models.length));txt('experiment-total',number(models.length*count));
 drawBranches();drawTopics();route();

@@ -122,3 +122,28 @@
  .al-collection .acx-card-list{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:330px){.al-collection .acx-card-list{grid-template-columns:1fr}}
+
+/* The task appears before the instruments in reading and keyboard order. */
+.al-challenge-goal{display:flex;align-items:baseline;gap:9px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);padding:10px 14px;margin-block:10px!important}
+.al-challenge-goal i{color:var(--primary);font-size:.85rem}
+.al-bench{grid-template-areas:"stage guide" "stage result";grid-template-rows:auto 1fr}
+.al-bench .al-stage{grid-area:stage;min-width:0}
+.al-bench .al-guide{grid-area:guide}
+.al-bench .al-result{grid-area:result}
+.al-guide .al-mode{display:inline-block;margin-block:10px 5px}
+.al-guide #mission-title,.al-result h3{font-size:1.1rem;line-height:1.4}
+.al-guide #mission-description{margin-top:5px}
+.al-prediction-panel{border-block-start:1px solid var(--border);margin-block:12px 8px;padding-block-start:10px}
+.al-prediction-panel #prediction-number{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.al-prediction-panel #prediction-unit{grid-column:1/-1;margin:0}
+.al-prediction-panel #prediction-saved,.al-result #prediction-result{margin-block:8px;color:var(--text-muted);font-size:.9rem}
+.al-result #answer{margin-block:8px;border-inline-start:3px solid var(--primary);padding-inline-start:10px}
+.al-result #reveal{padding-block:4px}
+#stage-title{scroll-margin-top:90px}
+@media(max-width:760px){
+ .al-bench{grid-template-areas:"guide" "stage" "result";grid-template-rows:auto}
+ .al-guide .al-go-measure{min-height:40px}
+}
+.al-experiment-head .al-challenge-goal{padding:9px 0 0;margin-block:9px 2px!important;border:0;border-block-start:1px solid var(--border);border-radius:0;background:none}
+#challenge-back,#back-to-library,#challenge-mount,#challenge-mount .acx-controls{scroll-margin-top:90px}
+#jump-to-challenge{min-height:40px}

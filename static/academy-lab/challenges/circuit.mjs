@@ -1,6 +1,6 @@
 const CURRENT_LIMIT = .60;
 const TARGET_WATTS = 1.20;
-const NUM = new Intl.NumberFormat('ar', {maximumFractionDigits: 3});
+const NUM = new Intl.NumberFormat('ar-u-nu-latn', {maximumFractionDigits: 3});
 const number = x => NUM.format(x);
 const unit = (x, symbol) => `<bdi>${number(x)} ${symbol}</bdi>`;
 const names = {open:'غير مكتملة', series:'توصيل على التوالي', parallel:'توصيل على التوازي'};
@@ -90,11 +90,11 @@ function schematic({voltage,resistance,wiring}, reading) {
 
 function explain({wiring}, reading) {
   if (wiring === 'open') return 'الدائرة غير مكتملة: الفجوة تمنع وجود مسار كامل من البطارية وإليها، لذلك التيار صفر.';
-  if (reading.tripped) return `طلبت الدائرة ${number(reading.demand)} أمبير، وهو أكثر من حدّ مصدر الطاقة. فصلت الحماية الافتراضية، فأصبح التيار المقاس صفرًا. جرّب مقاومة أعلى أو جهدًا أقل.`;
+  if (reading.tripped) return `صفر الآن لا يعني أن التوصيل مُفصَل: الدائرة طلبت ${number(reading.demand)} أمبير، فوق حدّ ${number(CURRENT_LIMIT)} أمبير، فقطعت الحماية التغذية. جرّب رفع المقاومة أولًا، ثم قِس التوصيلَين بالإعداد الجديد.`;
   if (reading.fault && wiring === 'series') return 'فتح مسار المصباح أ قطع الطريق الوحيد للتيار. لهذا انطفأ المصباح ب أيضًا، رغم أنه سليم.';
   if (reading.fault && wiring === 'parallel') return `فتح فرع أ قطع التيار فيه فقط. ما زال للمصباح ب مسار كامل مع البطارية.${reading.pB < TARGET_WATTS?' لكنه خافت لأن قدرته أقل من المطلوب.':''}`;
-  if (wiring === 'series') return 'يمر التيار نفسه في المصباحين. لأنهما متماثلان، يحصل كل مصباح على نصف جهد البطارية. جرّب الآن فتح مسار أ، ثم قارن بالتوازي.';
-  return `المصباحان في مسارين منفصلين، فيحصل كل واحد على جهد البطارية كاملًا، ومصدر الطاقة يزوّد مجموع تياري الفرعين.${reading.pA < TARGET_WATTS?' المصباحان خافتان بهذا الإعداد.':''}`;
+  if (wiring === 'series') return `يمر التيار نفسه في المصباحين: ${number(reading.total)} أمبير. لأنهما متماثلان، يأخذ كل مصباح ${number(reading.vA)} فولت، أي نصف جهد البطارية. اختبر فتح أ لترى ماذا يحدث لب في المسار الواحد.`;
+  return `في التوازي يصل جهد البطارية كاملًا إلى كل مصباح. تيار البطارية ${number(reading.total)} أمبير هو مجموع تياري الفرعين.${reading.pA < TARGET_WATTS ? ' المصباحان يعملان، لكن ضعْف القدرة يعني أنهما لا يحققان حد الإضاءة المطلوب. غيّر إعدادًا واحدًا ثم أعد القياس.' : ' المصباحان ضمن الحد المطلوب. اختبر فتح مسار أ مع بقاء بقية الإعدادات.'}`;
 }
 
 export default {
@@ -107,6 +107,7 @@ export default {
     root.innerHTML = `<div class="acx-circuit">
       <style>
         .acx-circuit .acx-circuit-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+        .acx-circuit [data-circuit-compare] tbody tr[data-active=true]{background:var(--primary-light)}
         .acx-circuit .acx-circuit-fields select{display:block;width:100%;max-width:100%;min-height:42px;padding:.35rem;border:1px solid var(--border,#cbd5e1);border-radius:8px;background:var(--bg-card,#f8fafc);color:var(--text-main,#183054);font:inherit}
         .acx-circuit .acx-circuit-meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;margin:0}
         .acx-circuit .acx-circuit-meters>div{padding:.5rem;border:1px solid var(--border,#cbd5e1);border-radius:8px;min-width:0}
@@ -122,6 +123,7 @@ export default {
       </style>
       <div class="acx-layout">
         <section class="acx-stage" aria-label="لوحة الدائرة وأجهزة القياس">
+          <span class="acx-chip" data-circuit-progress>1 من 3 · قارن التوصيلَين</span>
           <div data-circuit-art></div>
           <dl class="acx-circuit-meters">
             <div><dt>تيار البطارية</dt><dd data-circuit-amps>لم يُقَس</dd></div>
@@ -129,20 +131,21 @@ export default {
             <div><dt>المصباح ب</dt><dd data-circuit-lamp-b>لم يُقَس</dd><small data-circuit-volts-b></small></div>
           </dl>
           <h4>دفتر القياس</h4>
-          <p class="acx-note">نفس البطارية ونفس المصباحين. نغيّر التوصيل وحده.</p>
+          <p class="acx-note">هذا الدفتر يجمّع القياسات للجهد والمقاومة الظاهرَين الآن. ثبّتهما عندما تقارن التوالي بالتوازي حتى يكون التوصيل هو المتغيّر الوحيد.</p>
           <table data-circuit-compare aria-label="قراءات التوالي والتوازي عند الإعداد نفسه">
             <thead><tr><th scope="col">التوصيل</th><th scope="col">التيار</th><th scope="col">أ · ب</th></tr></thead>
             <tbody data-circuit-log></tbody>
           </table>
         </section>
         <section class="acx-controls" aria-label="تجميع الدائرة واختبارها">
-          <p><strong>المهمة:</strong> في التشغيل العادي أضئ المصباحين بقدرة ${unit(TARGET_WATTS,'W')} على الأقل لكل مصباح. بعد فتح مسار أ، لازم يبقى ب مضيئًا. لا تتجاوز ${unit(CURRENT_LIMIT,'A')} من البطارية.</p>
+          <p><strong>المهمة:</strong> حافظ على إضاءة مصباحَي الممر: قدرة ${unit(TARGET_WATTS,'W')} على الأقل لكل مصباح، وتيار بطارية لا يتجاوز ${unit(CURRENT_LIMIT,'A')}. بعدها افتح مسار أ وتحقّق من أن مصباح ب يظل مضيئًا.</p>
+          <p class="acx-note"><strong>ابدأ هكذا:</strong> اختر تواليًا واضغط «شغّل وقِس». كرّر بالتوازي دون تغيير الجهد أو المقاومة. بعد ذلك قِس ما يحدث عند فتح مسار أ.</p>
           <div class="acx-circuit-fields">
-            <label>جهد البطارية<select data-circuit-voltage><option value="3">٣ فولت</option><option value="6" selected>٦ فولت</option></select></label>
-            <label>مقاومة كل مصباح<select data-circuit-load><option value="12" selected>١٢ أوم</option><option value="24">٢٤ أوم</option></select></label>
+            <label>جهد البطارية<select data-circuit-voltage><option value="3">3 فولت</option><option value="6" selected>6 فولت</option></select></label>
+            <label>مقاومة كل مصباح<select data-circuit-load><option value="12" selected>12 أوم</option><option value="24">24 أوم</option></select></label>
           </div>
           <fieldset>
-            <legend>١. اختر مسار الأسلاك</legend>
+            <legend>1. اختر مسار الأسلاك</legend>
             <div class="acx-actions">
               <button type="button" class="acx-btn" data-circuit-wire="open" aria-pressed="true">افصل سلكًا</button>
               <button type="button" class="acx-btn" data-circuit-wire="series" aria-pressed="false">توالٍ</button>
@@ -150,7 +153,7 @@ export default {
             </div>
           </fieldset>
           <fieldset>
-            <legend>٢. اختبر الدائرة</legend>
+            <legend>2. اختبر الدائرة</legend>
             <div class="acx-actions">
               <button type="button" class="acx-btn acx-primary" data-circuit-test>شغّل وقِس</button>
               <button type="button" class="acx-btn" data-circuit-fault disabled>افتح مسار أ واختبر ب</button>
@@ -163,17 +166,26 @@ export default {
             <li data-circuit-check="fault">المصباح ب يبقى مضيئًا عند فتح مسار أ</li>
           </ul>
           <div class="acx-result" data-circuit-result role="status"></div>
+          <fieldset data-circuit-think hidden>
+            <legend>اختبر فهمك</legend>
+            <p class="acx-note">في التصميم الناجح، لماذا لا ينطفئ ب عندما ينفتح فرع أ؟</p>
+            <div class="acx-actions">
+              <button type="button" class="acx-btn" data-circuit-reason="path" aria-pressed="false">له مسار مغلق مستقل</button>
+              <button type="button" class="acx-btn" data-circuit-reason="split" aria-pressed="false">لأن الجهد ينقسم بين الفرعين</button>
+            </div>
+            <p class="acx-note" data-circuit-think-feedback role="status"></p>
+          </fieldset>
         </section>
       </div>
       <details class="acx-note">
         <summary>ليه تختلف القراءة بين التوالي والتوازي؟</summary>
         <p>في التوالي يوجد مسار واحد. ينقسم الجهد على المصباحين المتماثلين، وفتح المسار يقطع التيار عنهما. في التوازي يوجد مساران، فيأخذ كل مصباح جهد البطارية كاملًا ويستمر الفرع المغلق وحده إذا فُتح الفرع الآخر.</p>
-        <p>التيار في المصباح = جهده ÷ مقاومته، والقدرة = الجهد × التيار. في التوازي يجمع المصدر تياري الفرعين؛ إذا تجاوز الطلب الحد الافتراضي، تقطع الحماية التيار لذلك الاختبار. نفترض مصابيح بمقاومة ثابتة وإضاءة كافية من ١٫٢ واط. هذه لوحة افتراضية بجهد منخفض وليست تعليمات لتوصيل أجهزة حقيقية.</p>
+        <p>التيار في المصباح = جهده ÷ مقاومته، والقدرة = الجهد × التيار. في التوازي يجمع المصدر تياري الفرعين؛ إذا تجاوز الطلب الحد الافتراضي، تقطع الحماية التيار لذلك الاختبار. نفترض مصابيح بمقاومة ثابتة وإضاءة كافية من 1.2 واط. هذه لوحة افتراضية بجهد منخفض وليست تعليمات لتوصيل أجهزة حقيقية.</p>
       </details>
     </div>`;
     const el = key => root.querySelector(`[data-circuit-${key}]`);
     const buttons = [...root.querySelectorAll('[data-circuit-wire]')];
-    let wiring = 'open', reading = null, reported = false;
+    let wiring = 'open', reading = null, reported = saved===true||saved?.completed===true, reason=null;
     const records = new Map();
     const config = () => ({voltage:Number(el('voltage').value), resistance:Number(el('load').value), wiring});
     const setupRecords = () => {
@@ -198,8 +210,8 @@ export default {
       el('log').innerHTML = ['series','parallel'].map(mode=>{
         const result = measured[mode], label = mode==='series'?'توالٍ':'توازٍ';
         return result ?
-          `<tr><th scope="row">${label}</th><td>${unit(result.total,'A')}${result.tripped?`<small>فصلت الحماية (الطلب ${unit(result.demand,'A')})</small>`:''}</td><td>${unit(result.pA,'W')} · ${unit(result.pB,'W')}</td></tr>` :
-          `<tr><th scope="row">${label}</th><td colspan="2">لم تختبره بعد</td></tr>`;
+          `<tr data-active="${mode===wiring}"><th scope="row">${label}</th><td>${unit(result.total,'A')}${result.tripped?`<small>فصلت الحماية (الطلب ${unit(result.demand,'A')})</small>`:''}</td><td>${unit(result.pA,'W')} · ${unit(result.pB,'W')}</td></tr>` :
+          `<tr data-active="${mode===wiring}"><th scope="row">${label}</th><td colspan="2">لم تختبره بعد</td></tr>`;
       }).join('');
       const both = Boolean(measured.series && measured.parallel);
       const ordinary = measured[wiring];
@@ -209,7 +221,10 @@ export default {
       for (const [key,ok] of [['compare',both],['normal',normalOK],['fault',faultOK]]) {
         root.querySelector(`[data-circuit-check="${key}"]`).dataset.ok = String(ok);
       }
-      return both && normalOK && faultOK;
+      const won=both&&normalOK&&faultOK;
+      setText('progress',won?'اكتمل · التصميم ينجح عند العطل':both&&normalOK?'3 من 3 · اختبر فتح مسار أ':both?'2 من 3 · اضبط الإضاءة والتيار':'1 من 3 · قارن التوصيلَين');
+      el('think').hidden=!won;
+      return won;
     }
 
     function test(fault) {
@@ -229,7 +244,19 @@ export default {
     }
     el('test').addEventListener('click',()=>test(false));
     el('fault').addEventListener('click',()=>test(true));
-    const restartMeasure = msg => {reading=null;render();say(msg);};
+    function resetReflection(){
+      reason=null;
+      setText('think-feedback','');
+      root.querySelectorAll('[data-circuit-reason]').forEach(btn=>btn.setAttribute('aria-pressed','false'));
+    }
+    root.querySelectorAll('[data-circuit-reason]').forEach(btn=>btn.addEventListener('click',()=>{
+      reason=btn.dataset.circuitReason;
+      root.querySelectorAll('[data-circuit-reason]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+      setText('think-feedback',reason==='path'
+        ? 'صحيح. التيار يحتاج طريقًا مغلقًا من البطارية وإليها. في التوازي يبقى طريق ب كاملًا حتى مع وجود فجوة في أ.'
+        : 'الجهد ينقسم بين المصباحين المتماثلين في التوالي، لا في التوازي. ارجع للمخطط وتتبع فرع ب من البطارية وإليها.');
+    }));
+    const restartMeasure = msg => {reading=null;resetReflection();render();say(msg);};
     buttons.forEach(b=>b.addEventListener('click',()=>{
       wiring=b.dataset.circuitWire;
       restartMeasure('حدّثت الأسلاك. اضغط «شغّل وقِس» لترى القراءة.');

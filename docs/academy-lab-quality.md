@@ -1,0 +1,19 @@
+# Academy Lab · experience quality standard
+
+Apply to new and existing experiences under `/simulators`, on Dev. Reuse the Academy shell, RTL layout, fonts, theme tokens, buttons and cards; adapt the actual learning interaction to the subject. Do not replace or split the Academy UI. Keep existing routes and local progress keys stable. Prefer the existing small JS/SVG stack for improvements to existing pages; introduce heavier libraries only where the learning task needs them and they can integrate with the Academy.
+
+Before marking an experiment reviewed:
+1. State the subject, target student/prerequisites and observable goal. Compare the lesson with the existing source and assumptions; mark uncertainty instead of inventing facts.
+2. Give the student a concrete problem and a clear first action. Choose an interaction that exposes the scientific reasoning (e.g. trace, measure, classify, compare, assemble or diagnose), not simply a new range slider. Provide meaningful and immediate feedback.
+3. Draw or label what changes and why. Verify units and equations, reference cases, boundary values and misconceptions. Distinguish a teaching model from a physical prediction.
+4. Include a test of understanding and an explanation after the attempt. Make it possible to retry. Don't reveal an independent assessment's answer early. Practice tasks may have optional support.
+5. Use Arabic UI, RTL and isolated 0–9 numerals, variables and units. Verify use by touch and keyboard, readable contrast in both Academy themes, reduced motion, and responsive layout at phone and desktop sizes.
+6. Test the actual interaction end-to-end in `/simulators` with no real student data. Record verification and what remains in the Dev commit.
+
+The shared activity flow updates every activity, but does not automatically count each model as custom-reviewed. Track challenge/model IDs, distinct interaction changes, scientific reference tests and remaining gaps in commit summaries. Continue in batches of five where practical; cover existing models and first-party math, chemistry, circuits and architecture tabs. PhET is an external collection: clarify its link labels and offer Academy companion tasks rather than altering the external app.
+
+## First clarity pass
+
+- Hands-on: Pascal, manometer, beam, sieve, optics, leveling, tensile, flow, circuit and chromatography have experiment-specific clarity improvements. Keep their unique interactions and the shared site styling.
+- Tailored visual model briefs: `nat-map-scale`, `nat-rock-porosity`, `nat-dew-point`, `nat-parallax`, `nat-tree-canopy`.
+- The other catalogue models inherit clearer prediction, measurement and explanation, but still need subject-by-subject review. The legacy tool tabs also remain in scope. Start the next batch with unreviewed models or tools, not a repeat of the first pass.

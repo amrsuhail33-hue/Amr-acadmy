@@ -8,7 +8,7 @@ import physicsScenes from '../static/academy-lab/scenes-physics.mjs';
 import chemistryScenes from '../static/academy-lab/scenes-chemistry.mjs';
 import natureScenes from '../static/academy-lab/scenes-natural.mjs';
 import engineeringScenes from '../static/academy-lab/scenes-engineering.mjs';
-import {count,getTask,tickCount,atTick,tick} from '../static/academy-lab/protocols.mjs';
+import {count,getTask,checkPrediction,tickCount,atTick,tick} from '../static/academy-lab/protocols.mjs';
 
 const groups=[physics,chemistry,nature,engineering];
 const models=groups.flat();
@@ -48,10 +48,10 @@ test('reference numbers: Pascal multiplication and force-area units',()=>{
   assert.equal(p.output[1],'N');
 });
 
-test('37 dynamic scenes use the correct models, valid samples, and both inputs',()=>{
+test('42 dynamic scenes use the correct models, valid samples, and both inputs',()=>{
   const sceneGroups=[physicsScenes,chemistryScenes,natureScenes,engineeringScenes];
   const catalog=new Map(models.map(m=>[m.id,m]));
-  assert.equal(new Set(sceneGroups.flatMap(s=>Object.keys(s))).size,37);
+  assert.equal(new Set(sceneGroups.flatMap(s=>Object.keys(s))).size,42);
   sceneGroups.forEach((sceneGroup,i)=>{
     const allowed=new Set(groups[i].map(m=>m.id));
     for(const [id,render] of Object.entries(sceneGroup)){
@@ -90,4 +90,27 @@ test('second set of hands-on scenarios follows the five original experiments',as
   assert.deepEqual(challenges.slice(0,10).map(x=>x.id),
     ['pascal','manometer','beam','sieve','optics','leveling','tensile','flow','circuit','chromatography']);
   assert.equal(new Set(challenges.slice(5,10).map(x=>x.tag)).size,5);
+});
+
+test('checks are answerable, accept real predictions and use Western numerals',()=>{
+  for(const m of models) for(let i=0;i<count;i++){
+    const t=getTask(m,i), {check}=t;
+    assert.doesNotMatch(t.instruction,/[٠-٩]/);
+    assert.ok(check?.reason,m.id);
+    assert.equal(checkPrediction(t,undefined),null);
+    if(check.options){
+      assert.equal(check.options.filter(([value])=>checkPrediction(t,value)).length,1,`${m.id}:${i}`);
+    }else{
+      assert.equal(checkPrediction(t,check.target),true);
+      assert.equal(checkPrediction(t,check.target+Math.abs(check.target)+10),false);
+    }
+  }
+});
+test('five nature models have individually scoped lesson prompts',()=>{
+  const selected=nature.filter(m=>m.lesson);
+  assert.deepEqual(selected.map(m=>m.id).sort(),['nat-dew-point','nat-map-scale','nat-parallax','nat-rock-porosity','nat-tree-canopy']);
+  for(const {id,lesson} of selected){
+    for(const key of ['audience','context','focus'])assert.ok(lesson[key]?.trim(),id);
+    assert.ok(natureScenes[id],id);
+  }
 });

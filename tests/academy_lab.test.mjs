@@ -120,7 +120,7 @@ test('comparison presets fit existing instruments and encode scientific referenc
   for(const [id,scenario] of Object.entries(comparisons)){
     const m=models.find(m=>m.id===id);
     assert.ok(m?.lesson,id);
-    assert.equal(scenario.cases.length,2,id);
+    assert.ok([2,3].includes(scenario.cases.length),id);
     assert.ok(scenario.choices[scenario.correct]&&scenario.why,id);
     for(const [,params] of scenario.cases) params.forEach((value,i)=>{
       const v=m.vars[i], n=(value-v[2])/v[4];
@@ -135,4 +135,9 @@ test('comparison presets fit existing instruments and encode scientific referenc
   const [j,k]=read('phy-string-frequency');assert.ok(Math.abs(j-k)<1e-10);
   const [l,m]=read('nat-seismic-lag');assert.ok(Math.abs(2*l-m)<1e-10);
   assert.deepEqual(read('nat-reflective-roof'),[600,200]);
+  assert.deepEqual(read('phy-door-torque'),[6,3,6]);
+  assert.deepEqual(read('phy-insulation'),[8,4,8]);
+  assert.deepEqual(read('eng-roof-runoff').map(v=>Number(v.toFixed(3))),[.9,1.8,1.8]);
+  assert.deepEqual(read('eng-earthwork-section'),[460,460,560]);
+  assert.deepEqual(read('chem-dalton'),[25,50,70]);
 });

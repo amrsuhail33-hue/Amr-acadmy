@@ -317,10 +317,66 @@ function stringFrequency({model,values:[length,tension]}) {
   };
 }
 
+function doorTorque({model,values:[force,distance]}) {
+  const torque=model.calc(force,distance);
+  const hinge=72, doorY=135, tip=420;
+  const x=d=>hinge+(tip-hinge)*d;
+  const handX=x(distance), arrowEnd=doorY+12+force*1.8;
+  const graduations=Array.from({length:6},(_,i)=>{
+    const d=i/5, pt=x(d);
+    return line(pt,238,pt,244,C.muted,1)+ltr(pt,257,num(d),C.muted,11);
+  }).join('');
+  return {
+    title:'فتح الباب: القوة وذراعها من أعلى',
+    svg: ar(112,34,'مفصلة ثابتة',C.muted,13)+line(110,42,hinge,101,C.muted,1.2,'4 4')+
+      ar(273,30,'دفع عمودي على الباب',C.muted,14)+ltr(273,55,`F = ${num(force)} N`,C.teal,16)+
+      ltr(394,94,`M = ${num(torque)} N·m`,C.ink,16)+ltr(235,94,`d = ${num(distance)} m`,C.blue,14)+
+      rect(48,85,12,87,C.line,'none',3)+line(53,89,53,169,C.ink,1.5)+
+      rect(hinge,doorY-6,tip-hinge+4,12,C.blue,'none',5,.35)+line(hinge,doorY,tip,doorY,C.blue,2.5)+
+      disk(hinge,doorY,7,C.paper,C.ink)+disk(hinge,doorY,3,C.ink)+
+      path('M43 135 A29 29 0 0 1 72 106',C.muted,2)+arrow(68,106,82,106,C.muted,2)+
+      disk(handX,doorY,5,C.teal,C.paper)+arrow(handX,doorY+4,handX,arrowEnd,C.teal,3)+
+      line(hinge,doorY+12,hinge,232,C.line,1,'4 4')+line(handX,arrowEnd+6,handX,232,C.line,1,'4 4')+
+      line(hinge,221,handX,221,C.blue,2)+line(hinge,216,hinge,226,C.blue,2)+line(handX,216,handX,226,C.blue,2)+
+      line(hinge,238,tip,238,C.line,1)+graduations+ltr(437,257,'m',C.muted,11),
+    caption:`النقطة الخضراء هي مكان الدفع، والسهم الأخضر يمثّل القوة العمودية. الخط الأزرق أسفل الباب يبيّن البعد عن المفصلة: ${num(distance)} متر. العزم ${num(torque)} نيوتن·متر، والسهم المنحني يوضّح اتجاه الدوران المتوقع لا مقدار زاوية الفتح.`
+  };
+}
+
+function insulation({model,values:[thickness,delta]}) {
+  const flux=model.calc(thickness,delta);
+  const y0=97, h=thickness*4.55, y1=y0+h;
+  const yInner=213;
+  const arrowCount=flux===0?0:Math.min(5,1+Math.floor(Math.log1p(flux)/1.4));
+  const spread=Array.from({length:arrowCount},(_,i)=>53+(i+1)*236/(arrowCount+1));
+  const width=Math.min(7,1.5+0.55*Math.sqrt(flux));
+  const bands=Array.from({length:Math.max(0,Math.floor(h/9))},(_,i)=>
+    line(40,y0+7+i*9,295,y0+7+i*9,C.line,1,'3 6')).join('');
+  return {
+    title:'مقطع السقف: مسار التوصيل خلال طبقة العزل',
+    svg: rect(32,43,270,186,C.paper,C.line,12)+
+      ar(165,32,'من جهة السطح الخارجي',C.muted,14)+
+      rect(39,y0,257,h,C.blue,'none',1,.15)+bands+
+      line(39,y0,296,y0,C.ink,2)+line(39,y1,296,y1,C.ink,2)+
+      spread.map(x=>arrow(x,64,x,yInner,C.teal,width)).join('')+
+      (flux===0?ar(165,155,'لا تدفق: فرق الحرارة صفر',C.muted,13):'')+
+      ar(166,249,'من جهة الغرفة',C.muted,14)+
+      line(296,y0,307,y0,C.blue,1.5)+line(296,y1,307,y1,C.blue,1.5)+line(307,y0,307,y1,C.blue,1.5)+
+      ar(394,53,'فرق حرارة الوجهين',C.muted,14)+ltr(394,74,`ΔT = ${num(delta)} °C`,C.ink,14)+
+      ar(394,112,'سماكة طبقة العزل',C.muted,14)+ltr(394,135,`d = ${num(thickness)} cm`,C.blue,14)+
+      ar(394,187,'التدفق لكل متر مربع',C.muted,14)+ltr(394,210,`${num(flux)} W/m²`,C.teal,17),
+    caption:flux===0?
+      'وجها العازل عند درجة الحرارة نفسها، لذلك لا يعبر صافي حرارة بالتوصيل في هذا النموذج، مهما كانت سماكة العازل. المنطقة المظللة تمثّل سماكة الطبقة.':
+      `المنطقة المظللة هي العازل، والأسهم تبيّن انتقال الحرارة من الوجه الأسخن إلى الأبرد، لا حركة الهواء. عند السماكة وفرق الحرارة المحددين تنتقل الحرارة بمعدل ${num(flux)} واط لكل متر مربع. عرض الأسهم وكثرتها للتمييز بين التدفقات، وليسا مقياسَيْن عدديَّيْن.`
+  };
+}
+
 export default {
   'phy-pascal': pascal,
   'phy-newton-cart': newton,
+  'phy-door-torque': doorTorque,
   'phy-pendulum': pendulum,
+  'phy-insulation': insulation,
   'phy-spring': spring,
   'phy-sound-wave': waves,
   'phy-string-frequency': stringFrequency,

@@ -134,6 +134,7 @@ function resetComparison(){
   el('comparison').hidden=!comparison;
   if(!comparison)return;
   txt('compare-title',comparison.title);
+  txt('compare-instructions',comparison.instruction||'جرّب الإعدادين، قارن القراءتين، ثم اختر تفسيرك.');
   txt('compare-readings','');txt('compare-feedback','');
   el('compare-cases').innerHTML=comparison.cases.map(([label],i)=>'<button type="button" class="al-action" data-case="'+i+'">'+safe(label)+'</button>').join('');
   el('compare-choices').hidden=true;

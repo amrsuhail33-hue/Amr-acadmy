@@ -25,3 +25,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Individual review · two nature models and three existing tools
 
 `nat-seismic-lag` and `nat-reflective-roof` now have model-specific scenes and guided comparisons. The existing Mathematics, Electricity and Architecture tabs gain individual investigations (slope and intercept; resistor topology at fixed voltage; furniture placement and drawing scale). Their existing tools remain accessible without moving to another tab or site.
+
+## Individual review · three-setting controlled investigations
+
+`phy-door-torque`, `phy-insulation`, `eng-roof-runoff`, `eng-earthwork-section` and `chem-dalton`: reality-based guided investigations with three measured settings to distinguish the effects of two variables, interpret matching results and address common misconceptions.

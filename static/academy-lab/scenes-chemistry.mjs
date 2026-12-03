@@ -82,6 +82,33 @@ export default {
       number(x+w/2,240,l,'cm')+number(411,160,100*transmitted,'%');
     return {title:'مسار الضوء عبر الصبغة',svg,caption:'عرض العيّنة يمثّل طول المسار، وعمق لونها يمثّل التركيز. خروج ضوء أضعف يعني امتصاصية أعلى. نسبة النفاذية تُحسب من 10 مرفوعة للأس السالب للامتصاصية.'};
   },
+  'chem-dalton': ({model,values:[x,p]}) => {
+    const partialA=model.calc(x,p), partialB=p-partialA;
+    const barLeft=42, barWidth=396, at=v=>barLeft+barWidth*v/160;
+    const nA=Math.round(28*x);
+    const particles=points(28,i=>{
+      const col=i%7,row=Math.floor(i/7);
+      return dot(65+col*24+(i*13%7),64+row*18+(i*11%5),3.8,(i*11%28)<nA?blue:teal);
+    });
+    const scale=[0,40,80,120,160].map(value=>{
+      const xx=at(value);
+      return seg(xx,217,xx,223,muted,1.5)+tag(xx,241,f(value),{size:12,c:muted,dir:'ltr'});
+    }).join('');
+    const svg=label(139,30,'خليط في وعاء واحد')+
+      rect(48,45,184,90,paper,13)+border(48,45,184,90,13)+particles+
+      key(100,157,blue,'غاز أ')+key(184,157,teal,'غاز ب')+
+      label(348,32,'الضغط الكلّي')+number(348,54,p,'kPa')+
+      dot(273,81,4,blue)+label(328,86,'ضغط أ')+number(407,87,partialA,'kPa')+
+      dot(273,111,4,teal)+label(328,116,'ضغط ب')+number(407,117,partialB,'kPa')+
+      label(348,145,'أ + ب يساوي الضغط الكلّي')+
+      label(240,181,'مساهمات الضغط بالكيلوباسكال')+
+      group(rect(barLeft,195,barWidth,17,line,5),.28)+
+      rect(barLeft,195,at(partialA)-barLeft,17,blue)+
+      rect(at(partialA),195,at(p)-at(partialA),17,teal)+
+      seg(at(p),190,at(p),215,ink,1.5)+scale;
+    return {title:'غازان يشتركان في الضغط الكلّي',svg,
+      caption:'النقاط تمثّل تركيب الخليط تقريبًا، لا عدد الجزيئات الحقيقي. شريطا اللون يبيّنان حصة كل غاز من الضغط، ولا يعنيان أنّ الغازين يحتلّان منطقتين منفصلتين.'};
+  },
   'chem-buffer': ({model,values:[p,r]}) => {
     const ph=model.calc(p,r), left=44, width=392, at=x=>left+width*x/14, marker=at(ph), reference=at(p);
     let svg=tag(240,30,'مقياس الرقم الهيدروجيني')+

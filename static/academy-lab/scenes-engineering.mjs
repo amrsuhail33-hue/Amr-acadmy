@@ -201,6 +201,48 @@ function seepage({model:m,values:v}) {
     'الماء يجري من الرأس الأعلى إلى الأدنى. طول العينة في الرسم تخطيطي، والسهم يطول عندما يزيد التصريف. الرقم بجانب الطول هو الميل الهيدروليكي، وهو نسبة بلا وحدة: فرق الرأس مقسومًا على مسافة المرور.',m,v);
 }
 
+function roofRunoff({model:m,values:v}) {
+  const [rain,area]=v, wet=frac(m,0,rain), footprint=Math.sqrt(area/m.vars[1][3]);
+  const left=54, frontY=135, rise=23+25*footprint, width=94+146*footprint, right=left+width, back=34+33*footprint;
+  const drops=4+Math.round(9*wet);
+  const raindrops=Array.from({length:drops},(_,i)=>{
+    const x=left+28+i*(width-7)/(drops-1), y=40+(i%3)*5;
+    return ln(x,y,x-7,y+15+11*wet,blue,2);
+  }).join('');
+  const out=m.calc(...v), outlet=right+16;
+  const w=2+5*Math.sqrt(out/m.calc(m.vars[0][3],m.vars[1][3])), run=17+33*Math.sqrt(out/m.calc(m.vars[0][3],m.vars[1][3]));
+  return card('من سقوط المطر إلى مخرج الماء',
+    tx(240,23,`شدة المطر: ${input(m,0,rain)}`,blue,15) + raindrops +
+    path(`M ${left} ${frontY} L ${left+back} ${frontY-rise} H ${right+back} L ${right} ${frontY} Z`,ink,2,blue,.14) +
+    path(`M ${left} ${frontY} H ${right} V 164 H ${left} Z M ${right} ${frontY} L ${right+back} ${frontY-rise} V ${164-rise} L ${right} 164 Z`,muted,2,paper) +
+    path(`M ${left} ${frontY} L ${left+back} ${frontY-rise} H ${right+back} L ${right} ${frontY} Z`,ink,2) +
+    arrow(left+width*.36,frontY-rise*.72,left+width*.30,frontY-3,blue,2) +
+    arrow(left+width*.70,frontY-rise*.72,left+width*.64,frontY-3,blue,2) +
+    path(`M ${left} ${frontY+3} H ${right+7} Q ${outlet} ${frontY+3} ${outlet} ${frontY+13} V 181 H ${outlet+14}`,teal,4) +
+    arrow(outlet+16,181,outlet+16+run,181,blue,w) +
+    tx(left+width/2,156,`مساحة السطح: ${input(m,1,area)}`,ink,14) +
+    tx(240,211,'السهم الخارج يرمز إلى التصريف، لا سرعة كل قطرة',muted,14),
+    'يتّسع شكل السطح مع المساحة، وتزيد خطوط المطر مع شدته. في النموذج يخرج 90% من المطر من المزراب عند الذروة. الرسم تخطيطي ولا يصف حجم المزراب اللازم.',m,v);
+}
+
+function earthwork({model:m,values:v}) {
+  const [a,b]=v, average=(a+b)/2, x0=80,x1=400,baseY=158;
+  const y=n=>baseY-95*n/m.vars[0][3];
+  const ya=y(a), yb=y(b), ym=y(average), xm=(x0+x1)/2;
+  return card('كيف يتراكم حجم الردم بين المقطعين؟',
+    tx(240,23,'المساحة على طول الطريق',ink,16) +
+    ln(x0,baseY,x0,50,muted,1.5) + ln(x0,baseY,x1,baseY,muted,1.5) +
+    path(`M ${x0} ${baseY} V ${ya} L ${x1} ${yb} V ${baseY} Z`,blue,1,blue,.17) +
+    ln(x0,ya,x1,yb,blue,3) +
+    ln(x0,ym,x1,ym,teal,1.6,'6 5') +
+    circ(x0,ya,4,blue) + circ(x1,yb,4,blue) + circ(xm,ym,4,teal) +
+    tx(x0+12,45,`البداية: ${input(m,0,a)}`,ink,15) + tx(x1-12,45,`النهاية: ${input(m,1,b)}`,ink,15) +
+    dim(x0,181,x1,181,muted) +
+    tx(240,177,'20 م',muted,14) +
+    tx(240,212,`الخط المتقطع: متوسط المساحة ${measure(average,'م²')}`,teal,15),
+    'ارتفاع الخط في الرسم يمثل مساحة المقطع، وليس ارتفاع الردم نفسه. يفترض النموذج تغير المساحة على خط مستقيم؛ لذلك يعطي متوسط الطرفين مع المسافة حجم الردم التقديري.',m,v);
+}
+
 export default {
   'eng-midspan-moment': midspan,
   'eng-beam-section': section,
@@ -213,4 +255,6 @@ export default {
   'eng-continuity-pipe': continuity,
   'eng-soil-dry-density': drySoil,
   'eng-permeability': seepage,
+  'eng-roof-runoff': roofRunoff,
+  'eng-earthwork-section': earthwork,
 };

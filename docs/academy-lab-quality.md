@@ -37,3 +37,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Individual review · interpreting forces, measurements and motion
 
 `phy-buoyancy`, `eng-darcy-head`, `chem-absorbance` and `nat-roof-rain` gain authored scenarios and three measured settings. In the existing PhET tab, the Academy's offline collision warm-up offers signed velocities, an animation with reduced-motion support, and an elastic/inelastic sandbox. It does not replace or modify the external PhET resources.
+
+## Individual review · finding comparisons and distinguishing quantities
+
+`phy-water-heating`, `eng-road-grade`, `chem-molarity`, `nat-hill-grade` and `nat-sunlight-delay` have authored interactive lessons. The catalogue's “استقصاءات تطبيقية” filter locates models with bespoke comparisons without hiding the other activities from the default catalogue. Topic, branch and search work together with this filter.

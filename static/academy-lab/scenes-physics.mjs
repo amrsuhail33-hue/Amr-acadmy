@@ -8,7 +8,7 @@ const C = {
   line: 'var(--lab-scene-line, #cbd5e1)',
   paper: 'var(--lab-scene-paper, #f8fafc)'
 };
-const n = new Intl.NumberFormat('ar', { maximumFractionDigits: 2 });
+const n = new Intl.NumberFormat('ar-u-nu-latn', { maximumFractionDigits: 2 });
 const num = v => n.format(Math.abs(v) < 1e-8 ? 0 : v);
 const r = (v, steps = 100) => Math.round(steps * v) / steps;
 const rad = degrees => Math.PI * degrees / 180;
@@ -416,6 +416,46 @@ function buoyancy({model,values:[volume,density]}) {
   };
 }
 
+function waterHeating({model,values:[mass,delta]}) {
+  const energy=model.calc(mass,delta);
+  const budget=90;
+  const remaining=budget-energy;
+  const liquidBase=193;
+  const liquidSurface=liquidBase-(mass/2.1)*111;
+  const temp=20+delta, T=n=>188-(n-20)*1.77;
+  const ready=energy<=budget;
+  const gaugeW=114*Math.min(energy/budget,1);
+  const gaugeColor=ready?C.teal:C.blue;
+  const marks=[0.5,1,1.5,2].map(kg=>{
+    const y=liquidBase-kg/2.1*111;
+    return line(51,y,62,y,C.ink,1.3)+ltr(47,y+4,num(kg),C.ink,11,'end');
+  }).join('');
+  return {
+    title:'تسخين الماء: الكتلة والحرارة والطاقة على مقاييس مختلفة',
+    svg: ar(130,29,'كمية الماء',C.muted,14)+ltr(130,52,`m = ${num(mass)} kg`,C.ink,14)+
+      path('M62 72V184 Q62 199 77 199 H182 Q196 199 196 184 V72',C.ink,2.7)+
+      rect(67,liquidSurface,124,liquidBase-liquidSurface,C.blue,'none',3,.22)+line(69,liquidSurface,189,liquidSurface,C.blue,2)+marks+
+      ltr(42,81,'kg',C.muted,11)+
+      rect(56,205,146,12,C.line,C.muted,4)+line(68,222,187,222,C.line,1.5)+
+      (delta>0?[110,135,160].map(x=>arrow(x,244,x,224,C.teal,2)).join(''):ar(130,245,'لا طاقة تسخين',C.muted,12))+
+      ar(253,29,'الحرارة المستهدفة',C.muted,14)+ltr(253,52,`${num(temp)} °C`,C.teal,14)+
+      rect(245,73,14,116,C.paper,C.line,7)+
+      (delta>0?line(252,188,252,T(temp),C.teal,5):'')+
+      disk(252,190,10,C.teal,C.paper)+
+      [20,40,60,80].map(t=>line(261,T(t),269,T(t),C.muted,1)+ltr(274,T(t)+4,num(t),C.muted,11,'start')).join('')+
+      ar(252,225,'البداية دائمًا',C.muted,12)+ltr(252,244,'20 °C',C.ink,12)+
+      ar(388,33,'الطاقة المطلوبة',C.muted,14)+ltr(388,56,`${num(energy)} kJ`,gaugeColor,17)+
+      ar(388,107,'مخزون الطاقة',C.muted,14)+ltr(388,128,'90 kJ',C.ink,13)+
+      rect(331,145,114,13,C.line,'none',5)+
+      (gaugeW>0?rect(331,145,gaugeW,13,gaugeColor,'none',5):'')+
+      ar(388,186,ready?'متبقٍّ من المخزون':'نقص في المخزون',C.muted,13)+
+      ltr(388,208,`${num(Math.abs(remaining))} kJ`,gaugeColor,15),
+    caption:delta===0?
+      'بقيت حرارة الماء عند 20°م. لا يحتاج الماء إلى طاقة لزيادة درجة حرارته هنا لأن الزيادة المطلوبة صفر، حتى لو غيّرنا الكتلة.':
+      `ارتفعت حرارة الماء في الحساب من 20 إلى ${num(temp)}°م، أي بمقدار ${num(delta)} درجة. مستوى الماء يوضح الكتلة، والمقياس يوضح درجة الحرارة المستهدفة لا أن التسخين تم فعلًا. ${ready?'الطاقة المتاحة تكفي للوصول إليها في هذا النموذج.':'المخزون لا يكفي للوصول إليها؛ قارن العجز بجانب شريط الطاقة.'}`
+  };
+}
+
 export default {
   'phy-pascal': pascal,
   'phy-buoyancy': buoyancy,
@@ -423,6 +463,7 @@ export default {
   'phy-door-torque': doorTorque,
   'phy-pendulum': pendulum,
   'phy-insulation': insulation,
+  'phy-water-heating': waterHeating,
   'phy-spring': spring,
   'phy-sound-wave': waves,
   'phy-string-frequency': stringFrequency,

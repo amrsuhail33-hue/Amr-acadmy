@@ -5,7 +5,7 @@ const blue = 'var(--lab-scene-blue,#2469ca)';
 const teal = 'var(--lab-scene-teal,#007d76)';
 const line = 'var(--lab-scene-line,#a0b5c9)';
 const paper = 'var(--lab-scene-paper,#ffffff)';
-const num = new Intl.NumberFormat('ar', { maximumFractionDigits: 2 });
+const num = new Intl.NumberFormat('ar-u-nu-latn', { maximumFractionDigits: 2 });
 const measure = (n, unit) => unit ? `${num.format(n)} ${unit}` : num.format(n);
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const frac = (m, i, n) => clamp((n - m.vars[i][2]) / (m.vars[i][3] - m.vars[i][2]), 0, 1);
@@ -106,15 +106,23 @@ function leveling({model:m,values:v}) {
 }
 
 function grade({model:m,values:v}) {
-  const [h,l]=v, a=75,b=243+150*frac(m,1,l), y=120, by=y-h*8;
-  return card('الارتفاع والمسافة الأفقية على الطريق',
-    tx(240,27,`فرق المنسوب: ${input(m,0,h)}`,teal) +
-    ln(a,y,b,y,line,2,'5 4') + ln(b,y,b,by,teal,2,'5 4') +
-    ln(a,y,b,by,blue,6) + circ(a,y,5,ink) + circ(b,by,5,ink) +
-    tx(a,y+27,'البداية',muted,14) + tx(b,by+(h>=0 ? -16 : 22),'النهاية',muted,14) +
-    ln(a,y+4,a,190,line,1,'3 4') + ln(b,Math.max(y,by)+4,b,190,line,1,'3 4') +
-    dim(a,190,b,190) + tx((a+b)/2,215,`المسافة الأفقية: ${input(m,1,l)}`,muted),
-    'نقرأ الطريق من البداية إلى النهاية: الإشارة الموجبة صعود، والسالبة هبوط. المقياس الرأسي مكبّر للتوضيح ولا تمثل زاوية الرسم زاوية الميل الفعلية.',m,v);
+  const [h,l]=v, a=58,b=230+155*frac(m,1,l), y=113, by=y-h*7;
+  const trend=h>0?'صعود':h<0?'هبوط':'طريق أفقي';
+  const unitSlope=Math.abs(m.calc(h,l)), showDelta=h>0?'+'+input(m,0,h):input(m,0,h);
+  const normalized=h===0?'لا فرق في المنسوب لكل 100 م':`${trend} ${measure(unitSlope,'م')} لكل 100 م أفقية`;
+  const xMid=(a+b)/2,yMid=(y+by)/2;
+  return card('اقرأ الميل من البداية إلى النهاية',
+    tx(240,25,`فرق المنسوب: ${showDelta} · ${trend}`,teal,15) +
+    ln(a,y,b+22,y,line,1.7,'5 4') +
+    ln(a,y,b,by,blue,5) +
+    circ(a,y,4.5,blue) + circ(b,by,4.5,blue) +
+    arrow(xMid-12,yMid+(y-by)*12/(b-a)-11,xMid+12,yMid+(by-y)*12/(b-a)-11,blue,1.8) +
+    tx(a,y-16,'البداية',ink,14) + tx(b,by+(h>=0?-13:17),'النهاية',ink,14) +
+    (h!==0 ? ln(b+7,by,b+21,by,teal,1,'4 4')+arrow(b+21,y,b+21,by,teal,2) : '') +
+    ln(a,y+6,a,194,line,1,'3 4') + ln(b,Math.max(y,by)+6,b,194,line,1,'3 4') +
+    dim(a,190,b,190) + tx((a+b)/2,183,`أفقيًا: ${input(m,1,l)}`,muted,14) +
+    tx(240,217,normalized,ink,15),
+    'السهم على الطريق يوضح اتجاه القياس من البداية إلى النهاية. السهم الرأسي يمثل فرق المنسوب، والخط الأفقي المتقطع يبيّن أن المسافة المدخلة ليست طول الخط المائل. الرسم غير مرسوم على مقياس هندسي.',m,v);
 }
 
 function tape({model:m,values:v}) {
@@ -153,7 +161,7 @@ function continuity({model:m,values:v}) {
     path(`M 57 74 H 192 L 300 ${middle-half} H 422 M 57 170 H 192 L 300 ${middle+half} H 422`,ink,3) +
     [0,-.58,.58].map(t=>arrow(76,122+48*t,100+37*frac(m,0,u),122+48*t,blue,2.2)).join('') +
     [0,-.58,.58].map(t=>arrow(320,middle+half*t,345+63*clamp(style,0,1),middle+half*t,teal,2.2)).join('') +
-    tx(117,198,'قطر المدخل ثابت: ١٠ سم',muted,14) + tx(362,198,'الأسهم ترمز إلى السرعة',teal,14),
+    tx(117,198,'قطر المدخل ثابت: 10 سم',muted,14) + tx(362,198,'الأسهم ترمز إلى السرعة',teal,14),
     'عندما يصغر مقطع الخروج تزداد سرعة الماء عند ثبات جريان المدخل. طول الأسهم تخطيطي؛ عرض الأنبوب يتغير مع القطر.',m,v);
 }
 

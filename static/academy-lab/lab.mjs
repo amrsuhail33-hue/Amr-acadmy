@@ -15,7 +15,8 @@ const models=[...physics,...chemistry,...engineering,...natural];
 const scenes={...physicsScenes,...chemistryScenes,...naturalScenes,...engineeringScenes};
 const byId=new Map(models.map(m=>[m.id,m]));
 const icons={'الفيزياء':'wave-square','الكيمياء':'flask','الهندسة المدنية':'bridge','الرياضيات التطبيقية':'chart-line','علوم الأرض':'mountain','الفلك':'moon','علوم البيئة':'leaf'};
-const labelFor=m=>scenes[m.id]?'مشهد تفاعلي':'تحليل بياني';
+const investigationFor=m=>m.lesson?.investigation??comparisons[m.id];
+const labelFor=m=>investigationFor(m)?'استقصاء تطبيقي':scenes[m.id]?'مشهد تفاعلي':'تحليل بياني';
 const el=id=>document.getElementById(id);
 const txt=(id,value)=>{el(id).textContent=value};
 const safe=(value)=>String(value).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
@@ -97,9 +98,10 @@ function drawBranches(){
   el('lab-branch-select').innerHTML='<option value="">كل الفروع</option>'+branches.map(b=>'<option value="'+safe(b)+'">'+safe(b)+'</option>').join('');
   el('lab-branch-select').value=branch;
 }
-function inKind(type){return kind==='all'||kind===type}
+function inKind(type){return kind==='all'||kind===type||(kind==='investigation'&&type==='model')}
+const availableModels=()=>kind==='investigation'?models.filter(investigationFor):models;
 function drawTopics(){
-  const pool=[...(inKind('model')?models:[]),...(inKind('challenge')?challenges:[])];
+  const pool=[...(inKind('model')?availableModels():[]),...(inKind('challenge')?challenges:[])];
   const list=[...new Set(pool.filter(m=>!branch||m.branch===branch).map(m=>m.topic).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
   if(topic&&!list.includes(topic))topic='';
   el('lab-topic').innerHTML='<option value="">كل المواضيع</option>'+list.map(t=>'<option value="'+safe(t)+'">'+safe(t)+'</option>').join('');
@@ -110,14 +112,14 @@ function catalog(){
   const filter=Boolean(branch||topic||kind!=='all'||query.length);
   el('clear-filters').hidden=!filter;
   for(const button of el('lab-kind').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.kind===kind));
-  const matches=m=>(!branch||m.branch===branch)&&(!topic||m.topic===topic)&&query.every(q=>arabic([m.title,m.tag,m.branch,m.topic,m.goal,m.description,m.keywords,m.id].filter(Boolean).join(' ')).includes(q));
-  const list=inKind('model')?models.filter(matches):[];
+  const matches=m=>(!branch||m.branch===branch)&&(!topic||m.topic===topic)&&query.every(q=>arabic([m.title,m.tag,m.branch,m.topic,m.goal,m.description,m.keywords,investigationFor(m)?.title,m.id].filter(Boolean).join(' ')).includes(q));
+  const list=inKind('model')?availableModels().filter(matches):[];
   const labs=inKind('challenge')?challenges.filter(matches):[];
   el('model-section').hidden=list.length===0;
   el('catalog-empty').hidden=Boolean(list.length||labs.length);
   const pages=Math.ceil(list.length/pageSize);
   page=Math.max(0,Math.min(page,pages-1));
-  txt('results',number(labs.length)+' تحدٍّ تطبيقي · '+number(list.length)+' نموذج تفاعلي');
+  txt('results',kind==='investigation'?number(list.length)+' استقصاء تطبيقي بنتائج قابلة للمقارنة':number(labs.length)+' تحدٍّ تطبيقي · '+number(list.length)+' نموذج تفاعلي');
   el('model-grid').innerHTML=list.slice(page*pageSize,(page+1)*pageSize).map(m=>{
     const complete=Array.from({length:count},(_,i)=>finished.has(m.id+':'+i)).filter(Boolean).length;
     return '<a class="al-model" href="#'+safe(m.id)+'"><div class="al-model-meta"><span class="al-icon">'+icon(m.branch)+'</span><span>'+safe(m.topic)+' · '+labelFor(m)+'</span></div><h3>'+safe(m.title)+'</h3><p>'+safe(m.goal)+'</p><div class="al-model-bottom"><span>افتح التجربة <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span><small>'+ (complete?number(complete)+' / '+number(count)+' مكتملة':number(count)+' أنشطة')+'</small></div></a>';
@@ -129,7 +131,7 @@ function catalog(){
 }
 let comparison, seenCases;
 function resetComparison(){
-  comparison=model.lesson?.investigation??comparisons[model.id];
+  comparison=investigationFor(model);
   seenCases=new Set();
   el('comparison').hidden=!comparison;
   if(!comparison)return;

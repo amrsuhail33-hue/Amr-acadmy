@@ -2,7 +2,7 @@
 const ink = 'var(--lab-scene-ink)', muted = 'var(--lab-scene-muted)';
 const blue = 'var(--lab-scene-blue)', teal = 'var(--lab-scene-teal)';
 const line = 'var(--lab-scene-line)', paper = 'var(--lab-scene-paper)';
-const fmt = new Intl.NumberFormat('ar', {maximumFractionDigits: 2});
+const fmt = new Intl.NumberFormat('ar-u-nu-latn', {maximumFractionDigits: 2});
 const f = x => fmt.format(x);
 const tag = (x,y,s,options={}) => {
   const {size=16,c=ink,weight=600,dir='rtl'} = options;
@@ -26,15 +26,23 @@ const cloud = (count,x,y,w,h,color=blue) => points(count,i=>dot(x+(w*(i*.6180339
 
 export default {
   'chem-molarity': ({model,values:[n,v]}) => {
-    const fluidTop=182-(25+90*v/2.5), count=Math.max(1,Math.round(n*12));
-    let svg = label(142,25,'كمية المذاب')+number(142,48,n,'mol')+
-      group(rect(77,fluidTop,130,182-fluidTop,blue,4),.17)+
-      cloud(count,84,fluidTop+6,116,Math.max(12,171-fluidTop),blue)+vessel(74,61,136,123);
-    svg += points(5,i=>seg(197,83+i*20,208,83+i*20,muted,1.5))+
-      label(142,212,'حجم المحلول')+number(142,237,v,'L')+
-      arrow(228,124,266,124)+rect(280,72,158,110,paper,15)+border(280,72,158,110,15)+
-      label(359,109,'التركيز في كل لتر')+number(359,146,model.calc(n,v),'mol/L');
-    return {title:'توزيع المذاب داخل المحلول',svg,caption:'ارتفاع السائل يبيّن الحجم، والنقاط تمثّل كمية المذاب على سبيل التقريب. زد الحجم مع تثبيت عدد المولات لتلاحظ كيف تتباعد النقاط وينخفض التركيز.'};
+    const bottom=183, drawHeight=112, at=liters=>bottom-drawHeight*liters/2.5;
+    const top=at(v), h=bottom-top, count=Math.max(1,Math.round(n*14));
+    const ticks=[.5,1,1.5,2,2.5].map(liters=>{
+      const y=at(liters);
+      return seg(196,y,208,y,muted,1.5)+tag(232,y+4,f(liters)+' L',{size:12,c:muted,dir:'ltr'});
+    }).join('');
+    const svg=label(142,26,'كمية السكّر الذائب')+number(142,51,n,'mol')+
+      group(rect(77,top,130,h,blue,4),.17)+
+      seg(78,top,205,top,blue,1.5)+
+      cloud(count,84,top+4,102,Math.max(1,h-8),blue)+vessel(74,63,136,121)+ticks+
+      label(142,217,'حجم المحلول النهائي')+number(142,240,v,'L')+
+      rect(274,74,166,110,paper,15)+border(274,74,166,110,15)+
+      label(357,105,'كمية السكّر ÷ الحجم')+
+      number(357,135,model.calc(n,v),'mol/L')+
+      label(357,162,'هذه هي المولارية');
+    return {title:'كمية السكّر في الحجم النهائي',svg,
+      caption:'النقاط تمثّل السكّر الذائب تقريبًا، ومستوى السائل على تدريج كأس القياس يبيّن الحجم النهائي. عند إضافة الماء وحده يبقى عدد النقاط ثابتًا؛ وعند أخذ نصف المحلول المتجانس ينخفض عدد النقاط والحجم معًا.'};
   },
   'chem-mass-percent': ({model,values:[s,w]}) => {
     const mass=s+w, percent=model.calc(s,w);
@@ -201,7 +209,7 @@ export default {
     let svg=label(120,82,'نحو تكوين النواتج')+label(240,82,'الاتزان')+label(365,82,'نحو تكوين المتفاعلات')+
       group(rect(90,111,149,22,teal,6),.45)+group(rect(241,111,149,22,blue,6),.45)+
       seg(240,105,240,140,muted,2)+seg(x,101,x,141,ink,2.5)+dot(x,122,6,ink)+
-      label(90,161,'أقل من ١')+label(240,161,'١')+label(390,161,'أكبر من ١')+
+      label(90,161,'أقل من 1')+label(240,161,'1')+label(390,161,'أكبر من 1')+
       number(240,42,indicator,'Q/K')+tag(240,209,direction,{size:20})+
       label(240,236,'الموقع على مقياس لوغاريتمي');
     return {title:'بوصلة اتجاه التفاعل الصافي',svg,caption:'إذا كانت النسبة أقل من واحد يكون الاتجاه الصافي نحو النواتج، وإذا كانت أكبر منه يكون نحو المتفاعلات. المؤشر لا يقيس سرعة التغير أو كمية الناتج.'};

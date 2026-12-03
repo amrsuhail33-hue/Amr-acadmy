@@ -6,8 +6,8 @@ const teal = 'var(--lab-scene-teal, #0f9f8a)';
 const line = 'var(--lab-scene-line, #a9bdd3)';
 const paper = 'var(--lab-scene-paper, #f7fbff)';
 const amber = '#df932c';
-const num = new Intl.NumberFormat('ar', {maximumFractionDigits: 2});
-const smallNum = new Intl.NumberFormat('ar', {maximumFractionDigits: 5});
+const num = new Intl.NumberFormat('ar-u-nu-latn', {maximumFractionDigits: 2});
+const smallNum = new Intl.NumberFormat('ar-u-nu-latn', {maximumFractionDigits: 5});
 const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
 const pct = (n,d)=>clamp(n/d,0,1);
 const label = (x,y,text,clr=ink,size=15) => `<text x="${x}" y="${y}" fill="${clr}" text-anchor="middle" font-size="${size}" font-weight="650" direction="rtl">${text}</text>`;
@@ -27,13 +27,17 @@ const stars = [[54,29],[101,57],[164,33],[346,34],[411,41],[430,79],[47,104],[36
  .map(([x,y],i)=>circle(x,y,i%3===0?2.2:1.25,muted,`opacity="${i%3===0?.65:.39}"`)).join('');
 
 function hill({model,values:[rise,run]}) {
-  const origin=70, bottom=199, far=origin+120+165*pct(run,1000), top=bottom-130*pct(rise,100);
-  const vX=Math.min(far+52,415);
-  return {title:'مثلث الانحدار: ماذا تقيس؟', caption:'الأزرق هو طول المسار المائل. احسب الانحدار بالارتفاع العمودي والمسافة الأفقية فقط، والمقياسان في الرسم ليسا متساويين.',
-    svg:frame(`<path d="M ${origin} ${bottom} L ${far} ${top} L ${far} ${bottom} Z" fill="${teal}" opacity=".22"/>`+
-      segment(origin,bottom,far,top,blue,6)+segment(origin,bottom,far,bottom,ink,2)+segment(far,bottom,far,top,teal,3,'stroke-dasharray="6 5"')+
-      circle(origin,bottom,5,blue)+circle(far,top,5,blue)+badge(240,33,`انحدار ${num.format(model.calc(rise,run))}٪`)+
-      label((origin+far)/2,227,`أفقيًا: ${num.format(run)} م`)+label(vX,(bottom+top)/2-8,`${num.format(rise)} م`,ink,13))};
+  const origin=67, bottom=172, far=origin+116+214*pct(run,1000), top=bottom-104*pct(rise,100);
+  const grade=model.calc(rise,run);
+  return {title:'الانحدار يقارن الارتفاع بالمسافة الأفقية', caption:'المثلث تخطيطي ومقياسه الرأسي مختلف عن الأفقي. استعمل الطول الأفقي المبيّن بالخط المتقطّع، لا طول الطريق الأزرق المائل.',
+    svg:frame(badge(240,36,`الانحدار: ${num.format(grade)}٪`,teal)+
+      `<path d="M ${origin} ${bottom} L ${far} ${top} L ${far} ${bottom} Z" fill="${teal}" opacity=".18"/>`+
+      segment(origin,bottom,far,top,blue,5)+segment(origin,bottom+4,far,bottom+4,ink,2,'stroke-dasharray="5 5"')+
+      (rise>0?segment(far,top,far,bottom,teal,3)+`<path d="M ${far-12} ${bottom} V ${bottom-12} H ${far}" fill="none" stroke="${muted}" stroke-width="1.5"/>`:'')+
+      circle(origin,bottom,5,blue)+circle(far,top,5,blue)+
+      label((origin+far)/2,197,`المسافة الأفقية: ${num.format(run)} م`,ink,13)+
+      label(Math.min(far+35,427),rise===0?151:(top+bottom)/2-4,`${num.format(rise)} م`,ink,14)+
+      segment(68,214,412,214,line,1)+label(240,239,`أي ارتفاع ${num.format(grade)} م لكل 100 م أفقيًا`,ink,15))};
 }
 
 function seismic({model,values:[lag,vs]}) {
@@ -125,7 +129,7 @@ function roofRain({model,values:[rain,area]}) {
   }).join('');
   const pipe=`M ${x+w} 128 L 380 141 V 150`;
   return {title:'أين ذهب ماء المطر الذي سقط على السطح؟',
-    caption:'نعرض حجمًا لكل واقعة مطر، لا معدل تدفّق كل ثانية. في النموذج يصل ٨٠٪ إلى الخزان، ويضيع ٢٠٪ في الجمع. ارتفاع الماء رمزي ولا يعني أن للخزان سعة محدّدة.',
+    caption:'نعرض حجمًا لكل واقعة مطر، لا معدل تدفّق كل ثانية. في النموذج يصل 80٪ إلى الخزان، ويضيع 20٪ في الجمع. ارتفاع الماء رمزي ولا يعني أن للخزان سعة محدّدة.',
     svg:frame(
       badge(123,35,`السقف: ${num.format(area)} م² أفقية`,teal)+badge(356,35,`المطر: ${num.format(rain)} ملم`,blue)+drops+
       rect(x+8,126,w-16,56,line,'rx="5" opacity=".38"')+
@@ -202,7 +206,7 @@ function mapScale({model,values:[length,scale]}) {
     svg:frame(grid+
       `<path d="M41 73 Q115 37 185 76 T310 67 T437 76 M38 162 Q148 180 203 145 T342 153 T441 157" fill="none" stroke="${teal}" stroke-width="4" opacity=".37"/>`+
       `<path d="M43 132 Q93 153 116 118 T196 97 T292 140 T436 95" fill="none" stroke="${muted}" stroke-width="4" stroke-dasharray="7 5" opacity=".41"/>`+
-      label(240,31,`المقياس: ١ إلى ${num.format(scale*1000)}`,ink,14)+
+      label(240,31,`المقياس: 1 إلى ${num.format(scale*1000)}`,ink,14)+
       segment(92,128,end,128,blue,4)+circle(92,128,6,blue)+circle(end,128,6,blue)+
       label(92,110,'أ',ink,14)+label(end,110,'ب',ink,14)+
       label(center,151,`${num.format(length)} سم`,ink,14)+
@@ -237,7 +241,7 @@ function dew({model,values:[air,rh]}) {
     segment(scale(t),126,scale(t),137,line,1)+label(scale(t),155,num.format(t),muted,12)
   ).join('');
   return {title:'كم تحتاج إلى تبريد الهواء حتى يتشبّع؟',
-    caption:'اتبع الفرق بين المؤشرين: يتكثّف الماء على سطح عندما يبرد سطحه بما يكفي لبلوغ درجة الندى. عند رطوبة ١٠٠٪ يلتقي المؤشران؛ لا يعني هذا أن كل سطح عليه قطرات.',
+    caption:'اتبع الفرق بين المؤشرين: يتكثّف الماء على سطح عندما يبرد سطحه بما يكفي لبلوغ درجة الندى. عند رطوبة 100٪ يلتقي المؤشران؛ لا يعني هذا أن كل سطح عليه قطرات.',
     svg:frame(badge(240,30,`الرطوبة: ${num.format(rh)}٪`,teal)+
       label(118,68,`الندى: ${num.format(point)} °م`,blue,14)+
       label(352,68,`الهواء: ${num.format(air)} °م`,ink,14)+
@@ -276,7 +280,7 @@ function trees({model,values:[area,coverage]}) {
     return rect(x,y,cell-3,23,active?teal:line,`rx="3" opacity="${active?.68:.28}"`)+
       (active?circle(x+14,y+10,6,teal,`stroke="${paper}" stroke-width="1"`):'');
   }).join('');
-  return {title:'حيّ كامل في شبكة من أعلى',caption:'كل خانة تمثّل ٢٪ من مساحة الحي. الخانات الخضراء تُحصي الغطاء الشجري من أعلى، بصرف النظر عن اتجاه ظل الشمس. تكبير الحي يزيد مساحة الخانة ولا يغيّر النسبة.',
+  return {title:'حيّ كامل في شبكة من أعلى',caption:'كل خانة تمثّل 2٪ من مساحة الحي. الخانات الخضراء تُحصي الغطاء الشجري من أعلى، بصرف النظر عن اتجاه ظل الشمس. تكبير الحي يزيد مساحة الخانة ولا يغيّر النسبة.',
     svg:frame(label(240,36,`حيّ مساحته ${num.format(area)} هكتار · غطاء شجري ${num.format(coverage)}٪`,ink,15)+
       grid+badge(240,221,`${num.format(covered)} م² مغطاة`,teal))};
 }
@@ -314,6 +318,29 @@ function starlight({model,values:[luminosity,distance]}) {
       label(240,245,`التدفق الضوئي النسبي: ${smallNum.format(flux)} مرة`,ink,14))};
 }
 
+function marsSignal({model,values:[distance,processing]}) {
+  const total=model.calc(distance,processing), leg=(total-processing)/2;
+  const earthX=95, marsX=246+68*pct(distance-.4,2.2);
+  const start=51, span=378, travelW=span*leg/64, processW=span*processing/64;
+  return {title:'رسالة تذهب، ومسبار يجهّز الرد، وإشارة تعود',
+    caption:'أزرق للذهاب، وبرتقالي للتجهيز، وأخضر للعودة. جزآ السفر متساويان في هذا النموذج. مواقع الكوكبين في الرسم رمزية؛ شريط الزمن السفلي على مقياس ثابت لتقارن المحاولات.',
+    svg:frame(stars+badge(240,32,`الانتظار الكلّي: ${num.format(total)} دقيقة`,teal)+
+      circle(earthX,102,22,blue,'opacity=".24"')+circle(earthX,102,15,blue)+
+      circle(marsX,102,18,amber,'opacity=".23"')+circle(marsX,102,12,amber)+
+      arrow(earthX+25,85,marsX-22,85,blue,3)+arrow(marsX-22,114,earthX+25,114,teal,3)+
+      label(earthX,143,'الأرض',ink,13)+label(marsX,143,'المسبار',ink,13)+
+      label(104,173,`ذهاب: ${num.format(leg)} د`,ink,13)+
+      label(240,173,`تجهيز: ${num.format(processing)} د`,ink,13)+
+      label(378,173,`عودة: ${num.format(leg)} د`,ink,13)+
+      rect(start,187,span,15,line,'rx="4" opacity=".26"')+rect(start,187,travelW,15,blue)+
+      rect(start+travelW,187,processW,15,amber)+rect(start+travelW+processW,187,travelW,15,teal)+
+      [0,16,32,48,64].map(t=>{
+        const x=start+span*t/64;
+        return segment(x,205,x,211,muted,1)+label(x,227,num.format(t),muted,12);
+      }).join('')+
+      label(240,247,'الدقائق منذ إرسال السؤال',muted,12))};
+}
+
 export default {
   'nat-hill-grade':hill,
   'nat-seismic-lag':seismic,
@@ -332,4 +359,5 @@ export default {
   'nat-tree-canopy':trees,
   'nat-plate-drift':plates,
   'nat-inverse-square-light':starlight,
+  'nat-sunlight-delay':marsSignal,
 };

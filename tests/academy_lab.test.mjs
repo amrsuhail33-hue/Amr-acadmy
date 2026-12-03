@@ -179,3 +179,16 @@ test('the Academy PhET companion conserves momentum and teaches both collision l
     assert.equal(sticking.v1,sticking.v2);
   }
 });
+
+test('heat, signed grade, dilution and survey comparisons preserve their reference readings',()=>{
+  const outputs=id=>{
+    const m=models.find(m=>m.id===id);
+    return m.lesson.investigation.cases.map(([,v])=>Number(m.calc(...v).toFixed(2)));
+  };
+  assert.deepEqual(outputs('phy-water-heating'),[83.72,125.58,62.79]);
+  assert.deepEqual(outputs('eng-road-grade'),[2,-2,-2]);
+  assert.deepEqual(outputs('chem-molarity'),[.6,.3,.3]);
+  assert.deepEqual(outputs('nat-hill-grade'),[10,10,20]);
+  const [a,b,c]=outputs('nat-sunlight-delay');
+  assert.ok(Math.abs(b-a-9.98)<.02&&Math.abs(c-a-5)<.02);
+});

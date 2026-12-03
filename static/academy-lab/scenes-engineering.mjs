@@ -113,20 +113,29 @@ function hydro({model:m,values:v}) {
 }
 
 function leveling({model:m,values:v}) {
-  const [bs,r]=v, signal=50, ya=signal+32+96*frac(m,0,bs), yb=signal+32+96*frac(m,1,r);
-  return card('خط النظر وقراءتا القامة',
-    tx(240,25,'خط النظر الأفقي للجهاز',teal,16) +
-    ln(94,signal,386,signal,teal,2,'6 5') +
-    rect(226,signal-10,28,17,teal,'none',4) +
-    path(`M 240 ${signal+7} V 151 M 240 112 L 218 165 M 240 112 L 262 165`,muted,2) +
-    ln(115,178,365,178,line,1,'4 5') +
-    ln(115,signal-12,115,ya,blue,4) + ln(365,signal-12,365,yb,blue,4) +
-    circ(115,signal,5,paper,blue) + circ(365,signal,5,paper,blue) +
-    ln(93,ya,137,ya,ink,3) + ln(343,yb,387,yb,ink,3) +
-    tx(115,199,`المؤخرة: ${input(m,0,bs)}`,muted,14) +
-    tx(365,199,`على النقطة: ${input(m,1,r)}`,muted,14) +
-    tx(240,218,`ارتفاع الجهاز: ${measure(100+bs,'م')}`,ink,14),
-    'كلما كبرت قراءة القامة تحت خط النظر الثابت، كانت قاعدتها أخفض. نضيف قراءة المؤخرة إلى المنسوب المرجعي، ثم نطرح قراءة النقطة المطلوبة.',m,v);
+  const [bs,r]=v, datumY=130, scale=31, hi=100+bs, rl=m.calc(bs,r), signal=datumY-bs*scale, pointY=signal+r*scale;
+  const staff=(x,foot,color)=>{
+    const top=Math.max(41,foot-scale*3);
+    const ticks=Array.from({length:16},(_,i)=>{
+      const y=foot-i*scale/5;
+      return y>=top?ln(x-5,y,x+(i%5===0?9:3),y,color,i%5===0?1.9:1):'';
+    }).join('');
+    return rect(x-5,top,10,foot-top,paper,color,1) + ticks + ln(x-15,foot,x+15,foot,ink,2.7);
+  };
+  return card('خط النظر ثابت في كل حالة مقارنة',
+    tx(112,26,`المؤخرة BS: ${input(m,0,bs)}`,blue,15) +
+    tx(368,26,`قراءة النقطة: ${input(m,1,r)}`,teal,15) +
+    ln(83,datumY,409,datumY,line,1.5,'4 5') +
+    ln(94,signal,386,signal,ink,1.9,'6 5') +
+    rect(226,signal-9,28,15,ink,'none',4) +
+    path(`M 240 ${signal+6} V ${signal+22} M 240 ${signal+21} L 219 ${signal+51} M 240 ${signal+21} L 261 ${signal+51}`,muted,1.8) +
+    staff(116,datumY,blue) + staff(364,pointY,teal) +
+    dim(94,signal,94,datumY,blue) + dim(386,signal,386,pointY,teal) +
+    circ(116,signal,4,paper,blue) + circ(364,signal,4,paper,teal) +
+    tx(116,157,'مرجع ثابت: 100 م',muted,14) +
+    tx(238,209,`خط النظر HI: ${measure(hi,'م')}`,ink,14) +
+    tx(381,217,rl<100-1e-9?'النقطة أخفض من المرجع':rl>100+1e-9?'النقطة أعلى من المرجع':'النقطة عند منسوب المرجع',teal,13),
+    'الخط الداكن المتقطع هو خط النظر الأفقي، والخط الفاتح منسوب المرجع الثابت. عند زيادة قراءة النقطة دون تغيير المؤخرة، تبتعد قاعدتها إلى الأسفل بينما خط النظر لا يتحرك.',m,v);
 }
 
 function grade({model:m,values:v}) {
@@ -173,17 +182,24 @@ function tape({model:m,values:v}) {
 }
 
 function sieve({model:m,values:v}) {
-  const [total,held]=v, ratio=held/total, incoming=Math.round(22+36*frac(m,0,total)), left=Math.round(incoming*ratio);
-  const dots=(n,x,y,span,color)=>Array.from({length:n},(_,i)=>circ(x+((i*29)%span),y+i%4*8,2+(i%3)*.42,color)).join('');
-  return card('قراءة التحليل المنخلي',
-    tx(240,25,`العينة الجافة: ${input(m,0,total)}`,ink) +
-    ln(105,72,105,143,ink,3) + ln(375,72,375,143,ink,3) +
-    ln(105,122,375,122,muted,4,'4 5') +
-    rect(105,72,270,48,blue,'none',2,.12) +
-    dots(left,116,85,247,blue) + tx(240,65,`محجوز متراكم: ${input(m,1,held)}`,blue) +
-    rect(105,142,270,44,teal,'none',2,.11) + dots(incoming-left,116,150,247,teal) +
-    tx(240,212,`الكتلة المارة: ${measure(total-held,'غ')}`,teal),
-    'النقاط تمثيل تقريبي للحبيبات، وليست قيمًا لكل منخل. المحجوز المتراكم يشمل هذا المنخل والمناخل الأعلى؛ نحسب المار من الفرق بين الكتلتين.',m,v);
+  const [total,held]=v, pass=total-held, gaugeL=48, W=385, mToW=mass=>W*mass/m.vars[0][3];
+  const split=gaugeL+mToW(held);
+  const branch=(x,w,name,data,color)=>{
+    return rect(x,124,w,54,color,'none',8,.13) + rect(x,124,w,54,'none',color,8) +
+      tx(x+w/2,145,name,color,14) + tx(x+w/2,165,measure(data,'غ'),ink,16);
+  };
+  return card('احسب الكتلة ثم اقسمها على العينة كلها',
+    tx(240,25,`العينة الجافة الكلية: ${input(m,0,total)}`,ink,15) +
+    rect(gaugeL,44,W,30,line,'none',6,.18) +
+    (held>0?rect(gaugeL,44,mToW(held),30,blue,'none',0,.53):'') +
+    (pass>0?rect(split,44,mToW(pass),30,teal,'none',0,.53):'') +
+    rect(gaugeL,44,mToW(total),30,'none',ink,0) +
+    ln(gaugeL,86,gaugeL+mToW(total),86,muted,1.4) +
+    ln(gaugeL,81,gaugeL,91,muted,1.5) + ln(gaugeL+mToW(total),81,gaugeL+mToW(total),91,muted,1.5) +
+    tx(240,110,'هذا الطول هو كتلة العينة: المقام',muted,14) +
+    branch(50,177,'محجوز متراكم',held,blue) + branch(253,177,'مارّ من المنخل',pass,teal) +
+    tx(240,213,`النسبة المارة: ${measure(pass,'غ')} ÷ ${measure(total,'غ')} × 100`,ink,15),
+    'الشريط يقسم العينة إلى كتلتين: المحجوز المتراكم (هذا المنخل وما فوقه)، والجزء المار. الشريطان الملونان لهما مقياس كتلة واحد. نسبة المرور تستخدم طول الجزء المار قياسًا إلى طول العينة كلها.',m,v);
 }
 
 function continuity({model:m,values:v}) {

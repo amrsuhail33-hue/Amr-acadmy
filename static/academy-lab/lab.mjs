@@ -173,7 +173,7 @@ function stopTone(){
   txt('beat-demo-play','اسمع النغمتين');
   txt('beat-demo-status','توقّف الصوت. غيّر إحدى القيمتين وجرّب مرة أخرى.');
 }
-function openMission(index){
+function openMission(index,{initializeComparison=false}={}){
   stopTone();
   el('beat-demo').hidden=model.id!=='phy-beat-frequency';
   missionIndex=index;task=getTask(model,index);
@@ -192,7 +192,9 @@ function openMission(index){
   txt('save-label',task.mode===0?'سجّل القراءة الأولى':'سجّل قراءة');
   el('controls').innerHTML=model.vars.map((v,i)=>'<div class="al-control"><label for="slider-'+i+'">'+safe(v[0])+'</label><input id="slider-'+i+'" data-slider="'+i+'" type="range" min="'+v[2]+'" max="'+v[3]+'" step="'+v[4]+'" value="'+values[i]+'"><div class="al-number"><input aria-label="'+safe('قيمة '+v[0])+'" id="entry-'+i+'" data-entry="'+i+'" type="number" inputmode="decimal" dir="ltr" min="'+v[2]+'" max="'+v[3]+'" step="'+v[4]+'" value="'+values[i]+'"><span>'+safe(v[1])+'</span></div></div>').join('');
   el('readings-head').innerHTML='<tr><th scope="col">القياس</th>'+[...model.vars.map(v=>v.slice(0,2)),model.output].map(([name,unit])=>'<th scope="col">'+safe(name)+(unit?' ('+safe(unit)+')':'')+'</th>').join('')+'</tr>';
-  resetComparison();renderRun();
+  if(initializeComparison)resetComparison();
+  else if(comparison)for(const node of el('compare-cases').children)node.setAttribute('aria-pressed','false');
+  renderRun();
 }
 function route(restoreFocus=true){
   stopTone();
@@ -216,7 +218,7 @@ function route(restoreFocus=true){
   txt('model-context',model.lesson?.context||'');
   txt('model-focus',model.lesson?.focus?'راقب: '+model.lesson.focus:'');
   const next=Array.from({length:count},(_,i)=>i).find(i=>!finished.has(model.id+':'+i));
-  openMission(next??0);
+  openMission(next??0,{initializeComparison:true});
   el('experiment-title').focus({preventScroll:true});
   el('back-to-library').scrollIntoView({block:'start',behavior:'instant'});
 }

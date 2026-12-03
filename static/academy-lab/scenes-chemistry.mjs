@@ -117,6 +117,45 @@ export default {
     return {title:'ضغط البخار عند اتزان السائل والبخار',svg,
       caption:'نقارن هنا الوعاءين عند نفس الحرارة وعلى مقياس ضغط واحد (0–24 kPa). النقاط رموز نوعية: الأزرق ماء في السائل أو البخار، والأخضر مذاب يبقى في السائل. لا يمثّل عددها قياسًا مباشرًا لعدد الجزيئات.'};
   },
+  'chem-osmotic-pressure': ({model,values:[c,t]}) => {
+    const pressure=model.calc(c,t), N=Math.max(1,Math.round(c*160));
+    const left=80, right=400, max=model.calc(.1,330), stop=left+(right-left)*pressure/max;
+    const svg=label(144,27,'ماء نقي')+label(336,27,'محلول سكّر مخفّف')+
+      group(rect(72,42,336,97,blue,9),.12)+border(72,42,336,97,9)+
+      `<line x1="240" x2="240" y1="42" y2="139" stroke="${ink}" stroke-width="3" stroke-dasharray="4 4"/>`+
+      cloud(N,268,55,117,70,teal)+arrow(111,89,253,89,blue)+
+      label(149,119,'ميل انتقال الماء')+label(323,121,'السكّر يبقى هنا')+
+      label(240,163,'فرق الضغط الذي يوازن الميل')+number(240,187,pressure,'kPa')+
+      group(rect(left,199,right-left,12,line,4),.55)+rect(left,199,stop-left,12,blue,4)+
+      seg(stop,195,stop,215,ink,1.4)+number(125,244,c,'mol/L')+number(355,244,t,'K');
+    return {title:'ما الضغط اللازم لموازنة ميل الماء؟',svg,
+      caption:'السهم يبيّن اتجاه ميل انتقال الماء قبل موازنته بفرق الضغط. الغشاء المتقطّع يسمح بعبور الماء دون السكّر الممثّل بالنقاط. عند تطبيق فرق الضغط المعروض نظريًا يتوقّف الانتقال الصافي.'};
+  },
+  'chem-fluorescence': ({model,values:[n,q]}) => {
+    const out=model.calc(n,q), fraction=q/100;
+    const amber='#b45309';
+    const x=40,y=207,w=400,h=15;
+    const d=w*fraction;
+    const darts=(k,from,to,color)=>points(k,i=>{
+      const lineY=72+12*i;
+      return arrow(from,lineY,to,lineY,color);
+    });
+    const incoming=Math.max(1,Math.round(5*n/3000));
+    const outgoing=Math.max(1,Math.round(5*out/2850));
+    const marker=rect(198,54,84,91,paper,13)+border(198,54,84,91,13)+
+      group(rect(205,88,70,50,amber,8),.14)+
+      cloud(8,211,99,57,31,amber)+label(240,82,'صبغة تخيّلية');
+    const svg=label(95,31,'فوتونات ممتصّة')+number(95,53,n,'')+
+      label(385,31,'فوتونات التألّق')+number(385,53,out,'')+
+      group(darts(incoming,46,185,blue),.78)+group(darts(outgoing,295,434,amber),.83)+
+      marker+label(240,167,'النموذج يعدّ فوتونات، لا وحدات طاقة')+
+      tag(240,195,'من كل 100 فوتون ممتصّ',{size:15})+
+      rect(x,y,w,h,line,4)+rect(x,y,d,h,teal,4)+
+      seg(x+d,y-3,x+d,y+h+3,ink,1.35)+
+      label(120,247,'تألّق: '+f(q)+'٪')+label(354,247,'دون فوتون تألّق: '+f(100-q)+'٪');
+    return {title:'عداد العدد ومقياس المردود الكمّي',svg,
+      caption:'الأسهم على اليسار ترمز إلى الفوتونات التي امتصّتها الصبغة، لا كل الضوء الساقط. الأسهم الصفراء تمثّل ضوء التألّق الجديد، وليس ضوءًا نافذًا. الشريط يوزّع كل مئة فوتون ممتصّ إلى الحصتين. عدد الأسهم للتوضيح؛ القيم المكتوبة هي العدّ المتوقع.'};
+  },
   'chem-absorbance': ({model,values:[c,l]}) => {
     const A=model.calc(c,l), transmitted=10**(-A), w=54+l*37, x=157, right=x+w;
     const bar={x:45,y:224,w:390,h:16};
@@ -218,13 +257,21 @@ export default {
   },
   'chem-buffer': ({model,values:[p,r]}) => {
     const ph=model.calc(p,r), left=44, width=392, at=x=>left+width*x/14, marker=at(ph), reference=at(p);
-    let svg=tag(240,30,'مقياس الرقم الهيدروجيني')+
-      label(80,103,'أكثر حمضية')+label(240,103,'متعادل')+label(400,103,'أكثر قاعدية')+
-      [blue,blue,blue,blue,blue,blue,blue,teal,teal,teal,teal,teal,teal,teal].map((color,i)=>group(rect(left+i*28,126,27,20,color,3),.32+.55*Math.abs((i-6.5)/7))).join('');
-    svg += [0,2,4,6,7,8,10,12,14].map(n=>seg(at(n),148,at(n),155,muted,1.5)+tag(at(n),177,f(n),{size:12,c:muted,dir:'ltr'})).join('')+
-      seg(marker,77,marker,145,ink,3)+dot(marker,126,5,ink)+number(marker,68,ph,'pH')+
-      seg(reference,145,reference,198,muted,2)+dot(reference,145,4,muted)+number(reference,222,p,'pKa');
-    return {title:'كيف تتحرك علامة الحموضة؟',svg,caption:'العلامة الداكنة تبيّن pH للمحلول والعلامة السفلية تبيّن pKa للحمض. عندما يتساوى تركيز الحمض والقاعدة المرافقة تتطابق العلامتان.'};
+    const share=100*r/(1+r), split=width*share/100;
+    const scale=[0,2,4,6,7,8,10,12,14].map(n=>seg(at(n),175,at(n),181,muted,1.4)+tag(at(n),199,f(n),{size:12,c:muted,dir:'ltr'})).join('');
+    const svg=label(240,26,'الحصص النسبية لتركيزَي المكوّنين')+
+      rect(left,39,width-split,12,blue,3)+rect(left+width-split,39,split,12,teal,3)+
+      key(114,72,blue,'الحمض الضعيف')+dot(416,67,5,teal)+label(339,72,'القاعدة المرافقة')+
+      label(117,103,'الرقم الهيدروجيني')+number(117,126,ph,'pH')+
+      label(362,103,'مرجع تساوي التركيزين')+number(362,126,p,'pKa')+
+      seg(left,165,at(7),165,blue,5)+seg(at(7),165,left+width,165,teal,5)+
+      seg(at(7),157,at(7),173,line,2)+
+      seg(marker,141,marker,165,ink,2)+dot(marker,165,5,ink)+
+      seg(reference,166,reference,186,muted,1.5)+dot(reference,167,3,muted)+scale+
+      label(240,233,'العلامة العليا: pH · الخط السفلي: pKa')+
+      label(240,253,'7 مرجع التعادل التقريبي في هذا المثال');
+    return {title:'pH المحلول مقابل pKa المرجعي',svg,
+      caption:'الشريط العلوي يوضح حصص التركيز. قد يرتفع pH فوق pKa لكنه يظل في المجال الحمضي تحت 7. عندما يتساوى تركيز المكوّنين تتطابق مواضع علامتَي pH وpKa.'};
   },
   'chem-effusion': ({model,values:[a,b]}) => {
     const ratio=model.calc(a,b), left=46, breadth=390;

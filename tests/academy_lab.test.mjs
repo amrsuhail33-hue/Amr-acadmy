@@ -348,3 +348,15 @@ test('Ohm, span, section, ideal vapor and first-order comparisons have verified 
   assert.deepEqual(v('chem-raoult'),[8,4,8]);
   assert.deepEqual(v('chem-first-order'),[100,49.66,24.66]);
 });
+
+test('graded sieve, sight height, abstract pH and light cases retain expected physical relations',()=>{
+  const v=id=>{
+    const m=models.find(m=>m.id===id);
+    return m.lesson.investigation.cases.map(([,p])=>Number(m.calc(...p).toFixed(2)));
+  };
+  assert.deepEqual(v('eng-sieve-pass'),[62.5,70,50]);
+  assert.deepEqual(v('eng-leveling-hi'),[100.3,99.7,100.3]);
+  assert.deepEqual(v('chem-buffer'),[4.8,4.5,5.1]);
+  const [a,b,c]=v('chem-osmotic-pressure');assert.ok(Math.abs(2*a-b)<.02&&Math.abs(1.1*a-c)<.02);
+  assert.deepEqual(v('chem-fluorescence'),[200,400,400]);
+});

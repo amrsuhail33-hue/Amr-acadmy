@@ -89,3 +89,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Individual review · distinguishing ratios, forces and rates of change
 
 `phy-ohm-current`, `eng-midspan-moment`, `eng-beam-section`, `chem-raoult` and `chem-first-order` have bespoke Arabic cases and visual feedback. The activities distinguish matched current from matched power, support force from moment and section properties, and equal fractions from equal amounts in a fictional fading marker.
+
+## Individual review · read the denominator and preserve observations
+
+`eng-sieve-pass`, `eng-leveling-hi`, `chem-buffer`, `chem-osmotic-pressure` and `chem-fluorescence` have Arabic assessments and direct readings linked to each visual. Restarting or changing the ordinary activity no longer deletes the student's in-progress inquiry readings. Clearing inquiry measurements remains an explicit separate action.

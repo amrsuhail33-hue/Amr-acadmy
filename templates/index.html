@@ -768,6 +768,7 @@ html.dark-mode .xp-chip { background: rgba(255,255,255,0.08); }
 @media (min-width: 769px) { #aiChatBox { left: 20px; right: auto; width: 400px; bottom: 96px; } }
 
     </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='academy-profile-avatars.css') }}">
 </head>
 <body>
 
@@ -788,23 +789,19 @@ html.dark-mode .xp-chip { background: rgba(255,255,255,0.08); }
 
 <div id="chatOverlay" class="chat-overlay" onclick="closeAllPopups()"></div>
 
-<!-- كتالوج الصور الرمزية (av-01…av-12) وأيقونات الكليات — مصدر واحد لكل العارضين -->
+<!-- ملفات الشخصيات المحلية، مع الاحتفاظ بمعرّفات الحسابات السابقة. -->
+<script src="{{ url_for('static', filename='academy-profile-avatars.js') }}"></script>
 <script>
-window.AVATARS = {
-'av-01': '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="avatar 1"><circle cx="32" cy="32" r="32" fill="#dbeafe"/><path d="M20 30c0-8 5-13 12-13s12 5 12 13c-2-4-5-6-12-6s-10 2-12 6z" fill="#1f2937"/><circle cx="32" cy="36" r="12" fill="#f2c89b"/><path d="M20 34c1-8 6-12 12-12s11 4 12 12c-3-5-7-7-12-7s-9 2-12 7z" fill="#1f2937"/><circle cx="27.5" cy="35" r="1.7" fill="#1f2937"/><circle cx="36.5" cy="35" r="1.7" fill="#1f2937"/><path d="M27 42q5 4 10 0" stroke="#1f2937" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
-'av-02': '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="avatar 2"><circle cx="32" cy="32" r="32" fill="#ccfbf1"/><circle cx="32" cy="32" r="17" fill="#0d9488"/><circle cx="32" cy="36" r="11" fill="#f6d3a8"/><path d="M21 33c2-6 6-9 11-9s9 3 11 9c-3-4-7-6-11-6s-8 2-11 6z" fill="#0d9488"/><circle cx="27.5" cy="36" r="1.7" fill="#1f2937"/><circle cx="36.5" cy="36" r="1.7" fill="#1f2937"/><path d="M27 42q5 4 10 0" stroke="#92400e" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M18 46c4 7 8 10 14 10s10-3 14-10v-4H18z" fill="#0f766e"/></svg>',
-'av-03': '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="avatar 3"><circle cx="32" cy="32" r="32" fill="#dcfce7"/><circle cx="32" cy="36" r="12" fill="#e8b98a"/><path d="M20 33c1-8 6-12 12-12s11 4 12 12c-2-6-6-8-12-8s-10 2-12 8z" fill="#3f2d20"/><circle cx="27.5" cy="35" r="1.7" fill="#1f2937"/><circle cx="36.5" cy="35" r="1.7" fill="#1f2937"/><circle cx="27.5" cy="35" r="4.4" fill="none" stroke="#1e293b" stroke-width="1.8"/><circle cx="36.5" cy="35" r="4.4" fill="none" stroke="#1e293b" stroke-width="1.8"/><path d="M31.9 35h.2" stroke="#1e293b" stroke-width="1.8"/><path d="M28 43q4 3 8 0" stroke="#1f2937" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
-'av-04': '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="avatar 4"><circle cx="32" cy="32" r="32" fill="#fce7f3"/><circle cx="22" cy="26" r="6" fill="#7c2d12"/><circle cx="32" cy="21" r="6.5" fill="#7c2d12"/><circle cx="42" cy="26" r="6" fill="#7c2d12"/><circle cx="32" cy="36" r="12" fill="#f9cfae"/><circle cx="27.5" cy="35" r="1.7" fill="#1f2937"/><circle cx="36.5" cy="35" r="1.7" fill="#1f2937"/><circle cx="24.5" cy="40" r="2.2" fill="#fda4af" opacity=".7"/><circle cx="39.5" cy="40" r="2.2" fill="#fda4af" opacity=".7"/><path d="M27 42q5 4 10 0" stroke="#1f2937" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
-'av-05': '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="avatar 5"><circle cx="32" cy="32" r="32" fill="#fef3c7"/><circle cx="32" cy="36" r="12" fill="#e0aa6e"/><path d="M20 33c1-8 6-12 12-12s11 4 12 12c-2-6-6-8-12-8s-10 2-12 8z" fill="#111827"/><path d="M22 40c1 7 5 11 10 11s9-4 10-11c-2 3-5 4-10 4s-8-1-10-4z" fill="#1f2937"/><circle cx="27.5" cy="34" r="1.7" fill="#1f2937"/><circle cx="36.5" cy="34" r="1.7" fill="#1f2937"/><path d="M28 43q4 2 8 0" stroke="#f8fafc" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>',
-'av-06': '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="avatar 6"><circle cx="32" cy="32" r="32" fill="#ede9fe"/><path d="M18 32c0-9 6-15 14-15s14 6 14 15v16c0 2-1 3-3 3-2 0-2-2-2-4V30c-2-4-5-6-9-6s-7 2-9 6v17c0 2 0 4-2 4-2 0-3-1-3-3z" fill="#4c1d95"/><circle cx="32" cy="36" r="12" fill="#f6cfa0"/><path d="M21 32c3-3 6-5 11-5s8 2 11 5c-3-2-7-3-11-3s-8 1-11 3z" fill="#f59e0b"/><circle cx="27.5" cy="35" r="1.7" fill="#1f2937"/><circle cx="36.5" cy="35" r="1.7" fill="#1f2937"/><path d="M27 42q5 4 10 0" stroke="#1f2937" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
-'av-07': '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="avatar 7"><circle cx="32" cy="32" r="32" fill="#e0f2fe"/><circle cx="32" cy="36" r="12" fill="#f0bd8a"/><path d="M19 32c0-8 6-13 13-13s13 5 13 13c-4-3-8-4-13-4s-9 1-13 4z" fill="#2563eb"/><path d="M17 32h30c1 0 2 1 2 2s-1 2-2 2H17c-1 0-2-1-2-2s1-2 2-2z" fill="#1d4ed8"/><circle cx="32" cy="21" r="2.4" fill="#f59e0b"/><circle cx="27.5" cy="35" r="1.7" fill="#1f2937"/><circle cx="36.5" cy="35" r="1.7" fill="#1f2937"/><path d="M27 42q5 4 10 0" stroke="#1f2937" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
-'av-08': '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="avatar 8"><circle cx="32" cy="32" r="32" fill="#ffe4e6"/><circle cx="32" cy="32" r="17" fill="#be123c"/><circle cx="32" cy="36" r="11" fill="#f3c795"/><path d="M21 33c2-6 6-9 11-9s9 3 11 9c-3-4-7-6-11-6s-8 2-11 6z" fill="#be123c"/><circle cx="27.5" cy="36" r="1.7" fill="#1f2937"/><circle cx="36.5" cy="36" r="1.7" fill="#1f2937"/><path d="M25 33l2-1M37 33l2-1" stroke="#1f2937" stroke-width="1.4" stroke-linecap="round"/><path d="M27 42q5 4 10 0" stroke="#881337" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M18 46c4 7 8 10 14 10s10-3 14-10v-4H18z" fill="#9f1239"/></svg>',
-'av-09': '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="avatar 9"><circle cx="32" cy="32" r="32" fill="#e2e8f0"/><circle cx="32" cy="36" r="12" fill="#d9a066"/><path d="M20 33c1-8 6-12 12-12s11 4 12 12c-3-4-7-6-12-6s-9 2-12 6z" fill="#475569"/><circle cx="27.5" cy="35" r="1.7" fill="#1f2937"/><circle cx="36.5" cy="35" r="1.7" fill="#1f2937"/><path d="M26 41q3-2 6 0 3-2 6 0" stroke="#334155" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M28 46q4 2 8 0" stroke="#1f2937" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
-'av-10': '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="avatar 10"><circle cx="32" cy="32" r="32" fill="#ffedd5"/><circle cx="32" cy="20" r="6" fill="#78350f"/><circle cx="32" cy="36" r="12" fill="#f7c489"/><path d="M20 34c1-8 6-12 12-12s11 4 12 12c-2-6-6-8-12-8s-10 2-12 8z" fill="#78350f"/><circle cx="27.5" cy="35" r="1.7" fill="#1f2937"/><circle cx="36.5" cy="35" r="1.7" fill="#1f2937"/><circle cx="20" cy="40" r="1.6" fill="#f59e0b"/><circle cx="44" cy="40" r="1.6" fill="#f59e0b"/><path d="M27 42q5 4 10 0" stroke="#1f2937" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
-'av-11': '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="avatar 11"><circle cx="32" cy="32" r="32" fill="#cffafe"/><circle cx="32" cy="27" r="14" fill="#1c1917"/><circle cx="32" cy="37" r="12" fill="#8d5a3b"/><circle cx="27.5" cy="36" r="1.7" fill="#1f2937"/><circle cx="36.5" cy="36" r="1.7" fill="#1f2937"/><path d="M27 43q5 4 10 0" stroke="#1f2937" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
-'av-12': '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="avatar 12"><circle cx="32" cy="32" r="32" fill="#e0e7ff"/><circle cx="32" cy="36" r="12" fill="#eec39a"/><path d="M32 20l14 5-14 5-14-5z" fill="#1e1b4b"/><path d="M24 28v7c0 3 16 3 16 0v-7l-8 3z" fill="#312e81"/><path d="M46 26v9" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/><circle cx="46" cy="37" r="2" fill="#f59e0b"/><circle cx="27.5" cy="35" r="1.7" fill="#1f2937"/><circle cx="36.5" cy="35" r="1.7" fill="#1f2937"/><path d="M27 42q5 4 10 0" stroke="#1f2937" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'
-};
-function avatarSVG(id) { return (window.AVATARS && window.AVATARS[id]) || window.AVATARS['av-01'] || ''; }
+function avatarCatalog() { return window.AcademyAvatarArt || {}; }
+function avatarRecord(id) {
+    var catalog = avatarCatalog(); return Object.prototype.hasOwnProperty.call(catalog, id) ? catalog[id] : null;
+}
+function avatarLabel(id) { return (avatarRecord(id) || {}).name || 'شخصية الأكاديمية'; }
+function avatarSVG(id) {
+    var avatar = avatarRecord(id) || avatarRecord('av-01');
+    if (!avatar) return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#dbeafe"/><circle cx="32" cy="25" r="10" fill="#2563eb"/><path d="M13 53a19 16 0 0 1 38 0" fill="#2563eb"/></svg>';
+    return '<img class="academy-avatar-art" src="data:image/svg+xml,' + encodeURIComponent(avatar.svg) + '" alt="" draggable="false">';
+}
 function renderHeaderAvatar(id) { var el = document.getElementById('headerAvatar'); if (el) el.innerHTML = avatarSVG(id); }
 function renderProfileAvatar(id) { var el = document.getElementById('profileAvatarLarge'); if (el) el.innerHTML = avatarSVG(id); }
 /* أيقونة احترافية مميزة لكل كلية حسب اسمها */
@@ -1493,7 +1490,7 @@ function enhanceCollegeIcons(root) { (root || document).querySelectorAll('.colle
         <div class="glass-card profile-head-v22">
             <div class="profile-avatar-large" id="profileAvatarLarge"></div>
             <h3 id="profileName">…</h3>
-            <p><span id="profileUsername">…</span>{% if student_college %} · {{ student_college }}{% endif %} · <button type="button" id="profileEditPencil" onclick="revealProfileEdit()" title="تعديل بياناتي" aria-label="تعديل بياناتي" style="background:var(--primary-soft); border:1px solid var(--border); color:var(--primary); width:26px; height:26px; border-radius:50%; display:inline-grid; place-items:center; cursor:pointer; font-size:0.75rem; flex-shrink:0; vertical-align:middle;"><i class="fa-solid fa-pen"></i></button></p>
+            <p><span id="profileUsername">…</span>{% if student_college %} · {{ student_college }}{% endif %} · <button type="button" id="profileEditPencil" onclick="openAvatarPicker()" aria-controls="avatarPickerDialog" aria-haspopup="dialog" aria-expanded="false" title="تعديل الملف الشخصي" aria-label="تعديل الملف الشخصي" style="background:var(--primary-soft); border:1px solid var(--border); color:var(--primary); width:26px; height:26px; border-radius:50%; display:inline-grid; place-items:center; cursor:pointer; font-size:0.75rem; flex-shrink:0; vertical-align:middle;"><i class="fa-solid fa-pen"></i></button></p>
             <div class="profile-head-chips">
                 <span class="lvl-badge-v22" id="profileLevel" style="font-size:1rem; padding:5px 16px; border-radius:50px;"><span class="profile-loading">…</span></span>
                 <span class="xp-chip">⭐ <span id="profilePoints" class="profile-loading">…</span> XP</span>
@@ -1514,12 +1511,23 @@ function enhanceCollegeIcons(root) { (root || document).querySelectorAll('.colle
             </div>
         </div>
 
-        <div class="glass-card">
-            <h3>شخصيتي</h3>
-            <p class="sub">اختر الشخصية التي تمثّلك — ستظهر في ملفك وفي أعلى الصفحة بدل حرف الاسم.</p>
-            <div class="avatar-picker-grid" id="avatarPickerGrid"></div>
-            <div id="avatarSaveMsg" style="display:none; margin-top:12px; color:var(--accent); font-weight:800; font-size:0.9rem; text-align:center;">✓ تم حفظ شخصيتك</div>
-        </div>
+        <dialog id="avatarPickerDialog" class="academy-avatar-dialog" aria-labelledby="avatarPickerTitle" aria-describedby="avatarPickerIntro">
+            <div class="academy-avatar-dialog-body">
+                <header class="academy-avatar-heading">
+                    <div><p>ملفي الشخصي</p><h3 id="avatarPickerTitle">اختر شخصيتك</h3></div>
+                    <button type="button" class="academy-avatar-close" id="avatarPickerClose" aria-label="إغلاق محرر الشخصية" autofocus><span aria-hidden="true">×</span></button>
+                </header>
+                <p class="academy-avatar-intro" id="avatarPickerIntro">عاين الشخصية هنا قبل حفظها. ستظهر الصورة المحفوظة في ملفك وأعلى الصفحة.</p>
+                <div class="academy-avatar-selected"><div id="avatarDraftPreview" aria-hidden="true"></div><div><small>معاينة اختيارك</small><strong id="avatarDraftName"></strong></div></div>
+                <div class="academy-avatar-grid" id="avatarPickerGrid" role="group" aria-label="الشخصيات المتاحة"></div>
+                <p id="avatarPickerStatus" class="academy-avatar-status" role="status" aria-live="polite"></p>
+                <footer class="academy-avatar-actions">
+                    <button type="button" class="academy-avatar-save" id="avatarPickerSave" disabled>حفظ الشخصية</button>
+                    <button type="button" class="academy-avatar-cancel" id="avatarPickerCancel">إلغاء</button>
+                    <button type="button" class="academy-avatar-details" id="avatarPickerDetails">تعديل بيانات الحساب</button>
+                </footer>
+            </div>
+        </dialog>
 
         <div class="stat-row">
             <div class="glass-card stat"><b class="en" id="profileStatXp">…</b><span>نقاط XP</span></div>
@@ -3442,10 +3450,10 @@ async function loadAllVipGrants() {
 // الملف الشخصي — تعديل بياناتي
 // ==========================================
 // جولة 5.3: قلم التعديل بجانب اسم المستخدم يكشف قسم التعديل أسفل النافذة (تعديل جزئي — الاسم فقط يكفي)
-function revealProfileEdit() {
+function revealProfileEdit(forceOpen) {
     var sec = document.getElementById('profileEditSection');
     if (!sec) return;
-    var hidden = sec.style.display === 'none';
+    var hidden = forceOpen === true || sec.style.display === 'none';
     sec.style.display = hidden ? 'block' : 'none';
     if (hidden) {
         var nameEl = document.getElementById('edit_profile_name');
@@ -5350,25 +5358,100 @@ async function loadStudentProgress() {
     } catch(e) {}
 }
 
-var __currentAvatar = 'av-01';
+var __currentAvatar = 'av-01', __draftAvatar = null, __avatarSaving = false;
+function updateAvatarDraft() {
+    var preview = document.getElementById('avatarDraftPreview');
+    if (!preview || !__draftAvatar) return;
+    preview.innerHTML = avatarSVG(__draftAvatar);
+    document.getElementById('avatarDraftName').textContent = avatarLabel(__draftAvatar);
+    document.querySelectorAll('#avatarPickerGrid button[data-avatar]').forEach(function (btn) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.avatar === __draftAvatar));
+        btn.disabled = __avatarSaving;
+    });
+    var save = document.getElementById('avatarPickerSave');
+    save.disabled = __avatarSaving || __draftAvatar === __currentAvatar || !avatarRecord(__draftAvatar);
+    save.textContent = __avatarSaving ? 'جارٍ الحفظ…' : 'حفظ الشخصية';
+    document.getElementById('avatarPickerClose').disabled = __avatarSaving;
+    document.getElementById('avatarPickerCancel').disabled = __avatarSaving;
+    document.getElementById('avatarPickerDetails').disabled = __avatarSaving;
+}
 function buildAvatarPicker() {
-    var grid = document.getElementById('avatarPickerGrid'); if (!grid || !window.AVATARS) return;
-    grid.innerHTML = Object.keys(window.AVATARS).map(function (id) {
-        return '<button type="button" class="avatar-pick' + (id === __currentAvatar ? ' selected' : '') + '" data-avatar="' + id + '" onclick="saveAvatar(\'' + id + '\')" title="' + id + '" aria-label="الصورة الرمزية ' + id + '">' + window.AVATARS[id] + '</button>';
-    }).join('');
+    var grid = document.getElementById('avatarPickerGrid');
+    grid.replaceChildren();
+    Object.keys(avatarCatalog()).forEach(function (id) {
+        var button = document.createElement('button');
+        button.type = 'button'; button.className = 'academy-avatar-option'; button.dataset.avatar = id;
+        var art = document.createElement('span'); art.className = 'academy-avatar-thumb'; art.innerHTML = avatarSVG(id);
+        var label = document.createElement('span'); label.textContent = avatarLabel(id);
+        button.append(art, label);
+        grid.appendChild(button);
+    });
 }
-async function saveAvatar(id) {
-    if (!window.AVATARS || !window.AVATARS[id]) return;
-    var prev = __currentAvatar;
-    __currentAvatar = id; renderHeaderAvatar(id); renderProfileAvatar(id); buildAvatarPicker();
-    var msg = document.getElementById('avatarSaveMsg');
+function openAvatarPicker() {
+    var dialog = document.getElementById('avatarPickerDialog');
+    if (!dialog || dialog.open) return;
+    __draftAvatar = __currentAvatar;
+    document.getElementById('avatarPickerStatus').textContent = Object.keys(avatarCatalog()).length ? '' : 'لم تُحمّل الشخصيات. حدّث الصفحة وحاول مجددًا.';
+    buildAvatarPicker();
+    updateAvatarDraft();
+    dialog.showModal();
+    document.getElementById('profileEditPencil').setAttribute('aria-expanded', 'true');
+}
+function resetAvatarPicker() {
+    var dialog = document.getElementById('avatarPickerDialog');
+    if (!dialog || dialog.open) return;
+    __draftAvatar = null;
+    document.getElementById('avatarPickerGrid').replaceChildren();
+    document.getElementById('avatarDraftPreview').replaceChildren();
+    document.getElementById('avatarDraftName').textContent = '';
+    document.getElementById('profileEditPencil').setAttribute('aria-expanded', 'false');
+}
+function closeAvatarPicker() {
+    var dialog = document.getElementById('avatarPickerDialog');
+    if (!dialog || !dialog.open || __avatarSaving) return;
+    dialog.close();
+    resetAvatarPicker();
+}
+async function commitAvatarDraft() {
+    var pick = __draftAvatar, note = document.getElementById('avatarPickerStatus');
+    if (__avatarSaving || !avatarRecord(pick) || pick === __currentAvatar) return;
+    __avatarSaving = true; note.textContent = ''; updateAvatarDraft();
     try {
-        const res = await fetch('/api/profile/avatar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ avatar: id }) });
-        const d = await res.json().catch(function () { return {}; });
-        if (res.ok && d.status === 'success') { if (msg) { msg.style.display = 'block'; setTimeout(function () { msg.style.display = 'none'; }, 2500); } }
-        else { __currentAvatar = prev; renderHeaderAvatar(prev); renderProfileAvatar(prev); buildAvatarPicker(); showToast((d && d.message) || 'تعذّر حفظ الصورة، حاول لاحقاً', 'error'); }
-    } catch (e) { __currentAvatar = prev; renderHeaderAvatar(prev); renderProfileAvatar(prev); buildAvatarPicker(); showToast('تعذّر حفظ الصورة، تحقق من الاتصال', 'error'); }
+        var res = await fetch('/api/profile/avatar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ avatar: pick }) });
+        var data = await res.json().catch(function () { return {}; });
+        if (!res.ok || data.status !== 'success' || data.avatar !== pick) {
+            note.textContent = data.message || 'تعذّر حفظ الشخصية. يمكنك المحاولة مجددًا.';
+            return;
+        }
+        __currentAvatar = pick; renderHeaderAvatar(pick); renderProfileAvatar(pick);
+        __avatarSaving = false; closeAvatarPicker();
+        showToast('تم حفظ شخصيتك الجديدة.', 'success');
+    } catch (error) {
+        note.textContent = 'تعذّر حفظ الشخصية. تحقّق من الاتصال وحاول مجددًا.';
+    } finally {
+        __avatarSaving = false;
+        if (document.getElementById('avatarPickerDialog').open) updateAvatarDraft();
+    }
 }
+(function bindAvatarPicker() {
+    var dialog = document.getElementById('avatarPickerDialog');
+    if (!dialog) return;
+    dialog.addEventListener('cancel', function (event) { event.preventDefault(); closeAvatarPicker(); });
+    dialog.addEventListener('close', resetAvatarPicker);
+    document.getElementById('avatarPickerGrid').addEventListener('click', function (event) {
+        var option = event.target.closest('button[data-avatar]');
+        if (!option || __avatarSaving || !avatarRecord(option.dataset.avatar)) return;
+        __draftAvatar = option.dataset.avatar;
+        document.getElementById('avatarPickerStatus').textContent = '';
+        updateAvatarDraft();
+    });
+    document.getElementById('avatarPickerClose').addEventListener('click', closeAvatarPicker);
+    document.getElementById('avatarPickerCancel').addEventListener('click', closeAvatarPicker);
+    document.getElementById('avatarPickerSave').addEventListener('click', commitAvatarDraft);
+    document.getElementById('avatarPickerDetails').addEventListener('click', function () {
+        closeAvatarPicker(); revealProfileEdit(true);
+    });
+})();
 
 function setProfileVal(id, v) { var el = document.getElementById(id); if (el) { el.innerText = v; el.classList.remove('profile-loading'); } }
 async function loadProfile() {
@@ -5383,8 +5466,9 @@ async function loadProfile() {
             setProfileVal('profilePoints', p.points);
             setProfileVal('profileStreak', p.streak_days || 0);
             __currentAvatar = (data.student && data.student.avatar) || 'av-01';
-            if (!window.AVATARS[__currentAvatar]) __currentAvatar = 'av-01';
-            renderHeaderAvatar(__currentAvatar); renderProfileAvatar(__currentAvatar); buildAvatarPicker();
+            if (!avatarRecord(__currentAvatar)) __currentAvatar = 'av-01';
+            renderHeaderAvatar(__currentAvatar); renderProfileAvatar(__currentAvatar);
+            if (__draftAvatar) updateAvatarDraft();
             var _lp = (typeof p.level_progress === 'number') ? p.level_progress : ((p.points || 0) % 100);
             var _nl = p.next_level_points || ((Math.floor((p.points || 0) / 100) + 1) * 100);
             var _ring = document.getElementById('levelRingFill');
@@ -5598,7 +5682,7 @@ window.addEventListener('pageshow', function () {
     }
 });
 window.addEventListener('DOMContentLoaded', () => {
-    renderHeaderAvatar('av-01'); renderProfileAvatar('av-01'); buildAvatarPicker(); enhanceCollegeIcons();
+    renderHeaderAvatar('av-01'); renderProfileAvatar('av-01'); enhanceCollegeIcons();
     updateThemeIcon();
     syncBottomNav();
     applyYearBadges();

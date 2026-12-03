@@ -243,6 +243,31 @@ function earthwork({model:m,values:v}) {
     'ارتفاع الخط في الرسم يمثل مساحة المقطع، وليس ارتفاع الردم نفسه. يفترض النموذج تغير المساحة على خط مستقيم؛ لذلك يعطي متوسط الطرفين مع المسافة حجم الردم التقديري.',m,v);
 }
 
+function soilPorosity({model:m,values:v}) {
+  const [n,s]=v, air=m.calc(...v), pores=n*10, water=pores-air, solid=1000-pores;
+  const x=46,width=388, y=99,h=42;
+  const xp=vol=>x+width*vol/1000, seam=xp(solid), waterEnd=xp(solid+water), end=xp(1000);
+  const segment=(start,volume,color,word)=>{
+    if(volume<=0) return '';
+    const w=width*volume/1000;
+    return rect(start,y,w,h,color,'none',0,.5) + (w>=65?tx(start+w/2,y+27,word,ink,15):'');
+  };
+  const legend=(cx,color,title,volume)=>
+    rect(cx-53,178,15,15,color,'none',3,.58) +
+    tx(cx+9,190,title,ink,15) + tx(cx,211,measure(volume,'لتر'),muted,15);
+  return card('قسّم حجم العينة بين الحبيبات والماء والهواء',
+    tx(240,23,`مسامية ${input(m,0,n)} · تشبّع ${input(m,1,s)}`,ink,15) +
+    tx(240,48,'طول الشريط يمثّل 1000 لتر من الحجم الكلي',muted,14) +
+    path(`M ${seam} 90 V 77 H ${end} V 90`,muted,1.6) +
+    tx((seam+end)/2,72,'الفراغات',muted,14) +
+    segment(x,solid,line,'حبيبات') + segment(seam,water,blue,'ماء') +
+    segment(waterEnd,air,teal,'هواء') +
+    rect(x,y,width,h,'none',ink,0,1) +
+    tx(240,163,`إجمالي الفراغات: ${measure(pores,'لتر')}`,muted,14) +
+    legend(109,line,'حبيبات',solid) + legend(240,blue,'ماء',water) + legend(371,teal,'هواء',air),
+    'الشريط تمثيل لحصص الحجم، لا لمواضع الماء والحبيبات. المسامية تحدد طول قوس الفراغات؛ والتشبّع يبدّل حصتي الماء والهواء داخل القوس من دون أن يغيّر طوله.',m,v);
+}
+
 export default {
   'eng-midspan-moment': midspan,
   'eng-beam-section': section,
@@ -257,4 +282,5 @@ export default {
   'eng-permeability': seepage,
   'eng-roof-runoff': roofRunoff,
   'eng-earthwork-section': earthwork,
+  'eng-soil-porosity': soilPorosity,
 };

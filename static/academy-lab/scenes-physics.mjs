@@ -103,20 +103,35 @@ function newton({model, values:[f,m]}) {
 }
 
 function spring({model, values:[force,stiffness]}) {
-  const extension = model.calc(force,stiffness);
-  const end = 155 + extension * 2.2;
-  const springs = (x, length, c) => poly([[x,76],[x,84],
-    ...Array.from({length:18},(_,i)=>[x+(i%2 ? 10 : -10),86+i*(length-96)/18]),[x,length-6],[x,length]],c,3);
+  const extension=model.calc(force,stiffness);
+  const start=63, zero=115, y=cm=>zero+3.15*cm, end=y(extension);
+  const coil=(x,bottom,color)=>poly([[x,start],[x,start+6],
+    ...Array.from({length:14},(_,i)=>[x+(i%2?10:-10),start+9+i*(bottom-start-17)/13]),
+    [x,bottom-4],[x,bottom]],color,3);
+  const scale=Array.from({length:31},(_,cm)=>{
+    const major=cm%5===0;
+    return line(405,y(cm),major?422:414,y(cm),major?C.muted:C.line,major?1.5:1)+
+      (major?ltr(433,y(cm)+4,num(cm),C.muted,11,'start'):'');
+  }).join('');
+  const arrowHeight=12+force*.53;
   return {
-    title:'زنبرك: المرجع على اليسار ومنظومة الشد على اليمين',
-    svg: ar(126,36,'زنبرك دون حمل',C.muted)+ar(348,36,'الزنبرك في التجربة')+ltr(348,59,`Δx = ${num(extension)} cm`,C.blue)+
-      line(78,76,174,76,C.ink,4)+line(300,76,396,76,C.ink,4)+
-      springs(126,155,C.muted)+springs(348,end,C.blue)+
-      line(143,155,406,155,C.line,2,'5 5')+
-      (extension>0 ? line(381,end,406,end,C.teal,2)+arrow(398,155,398,end,C.teal,2) : '')+
-      (force>0 ? rect(331,end,34,13,C.teal,C.ink,3)+arrow(348,end+15,348,end+15+Math.min(force,18),C.teal,2) : '')+
-      ltr(126,232,`k = ${num(stiffness)} N/m`,C.muted,15),
-    caption:'الخط المتقطع يحدد موضع نهاية الزنبرك من دون حمل. الزنبرك الأزرق يتمدد وفقاً لقوة الشد وصلابته، في المجال المرن. عند تثبيت القوة، قارن مقدار التمدد لثابتَي زنبرك مختلفين.'
+    title:'زنبرك الميزان: قِس زيادة الطول من الصفر',
+    svg: ar(111,31,'الطول دون شد',C.muted,14)+ar(276,31,'بعد تعليق الحمل',C.ink,14)+
+      ar(420,32,'مسطرة الاستطالة',C.muted,14)+ltr(420,52,'cm',C.muted,12)+
+      line(70,start,153,start,C.ink,3)+line(234,start,318,start,C.ink,3)+
+      line(98,zero,423,zero,C.muted,1.3,'5 5')+
+      coil(111,zero,C.muted)+coil(276,end,C.blue)+
+      disk(111,zero,3.5,C.paper,C.muted)+disk(276,end,4,C.paper,C.teal)+
+      rect(404,zero-3,19,y(30)-zero+6,C.line,'none',3,.28)+
+      line(406,zero-2,406,y(30)+4,C.ink,1.4)+scale+
+      (extension>0?line(292,end,406,end,C.teal,2,'4 3')+path(`M401 ${r(end-3)} L407 ${r(end)} L401 ${r(end+3)} Z`,C.teal,1,C.teal):'')+
+      (force>0?rect(262,end+5,28,13,C.teal,C.ink,3)+arrow(238,end+20,238,end+20+arrowHeight,C.teal,2.3):'')+
+      ltr(106,242,`k = ${num(stiffness)} N/m`,C.ink,14)+
+      ltr(275,242,`F = ${num(force)} N`,C.teal,14)+
+      ltr(413,242,`Δx = ${num(extension)} cm`,C.blue,14),
+    caption:force===0?
+      'عند عدم الشد تتطابق نهايتا الزنبركين مع صفر المسطرة. الصفر يشير إلى عدم وجود استطالة، لا إلى أن طول الزنبرك الكلّي صفر.':
+      `خط الصفر الرمادي محاذٍ لنهاية الزنبرك قبل تعليق الحمل. يمتد الخط الأخضر من نهاية الزنبرك المشدود إلى قراءة ${num(extension)} سم؛ هذه هي زيادة الطول وحدها. طول الزنبرك الأصلي تخطيطي، وتدرّجات المسطرة تمثّل الاستطالة.`
   };
 }
 

@@ -106,9 +106,9 @@ test('checks are answerable, accept real predictions and use Western numerals',(
     }
   }
 });
-test('five nature models have individually scoped lesson prompts',()=>{
+test('nature models retain all original tailored lessons and a scene for each additional one',()=>{
   const selected=nature.filter(m=>m.lesson);
-  assert.deepEqual(selected.map(m=>m.id).filter(id=>!["nat-seismic-lag","nat-reflective-roof"].includes(id)).sort(),['nat-dew-point','nat-map-scale','nat-parallax','nat-rock-porosity','nat-tree-canopy']);
+  for(const id of ['nat-dew-point','nat-map-scale','nat-parallax','nat-rock-porosity','nat-tree-canopy','nat-seismic-lag','nat-reflective-roof'])assert.ok(selected.some(m=>m.id===id),id);
   for(const {id,lesson} of selected){
     for(const key of ['audience','context','focus'])assert.ok(lesson[key]?.trim(),id);
     assert.ok(natureScenes[id],id);
@@ -117,11 +117,14 @@ test('five nature models have individually scoped lesson prompts',()=>{
 
 test('comparison presets fit existing instruments and encode scientific reference cases',async()=>{
   const {comparisons}=await import('../static/academy-lab/compare-cases.mjs');
-  for(const [id,scenario] of Object.entries(comparisons)){
+  const authored=models.filter(m=>m.lesson?.investigation).map(m=>[m.id,m.lesson.investigation]);
+  for(const [id,scenario] of [...Object.entries(comparisons),...authored]){
     const m=models.find(m=>m.id===id);
     assert.ok(m?.lesson,id);
+    assert.ok([...Object.keys(physicsScenes),...Object.keys(chemistryScenes),...Object.keys(natureScenes),...Object.keys(engineeringScenes)].includes(id),id);
     assert.ok([2,3].includes(scenario.cases.length),id);
     assert.ok(scenario.choices[scenario.correct]&&scenario.why,id);
+    assert.equal(new Set(scenario.cases.map(([,params])=>params.join(','))).size,scenario.cases.length,id);
     for(const [,params] of scenario.cases) params.forEach((value,i)=>{
       const v=m.vars[i], n=(value-v[2])/v[4];
       assert.ok(value>=v[2]&&value<=v[3]&&Math.abs(n-Math.round(n))<1e-8,id);
@@ -140,4 +143,17 @@ test('comparison presets fit existing instruments and encode scientific referenc
   assert.deepEqual(read('eng-roof-runoff').map(v=>Number(v.toFixed(3))),[.9,1.8,1.8]);
   assert.deepEqual(read('eng-earthwork-section'),[460,460,560]);
   assert.deepEqual(read('chem-dalton'),[25,50,70]);
+});
+
+test('five authored investigations retain exact teaching cases',()=>{
+  const expected={
+    'phy-spring':[6,3,6], 'eng-soil-porosity':[300,100,300],
+    'chem-freezing-point':[-.372,-.744,-.744],
+    'nat-plate-drift':[800,800,1600], 'nat-inverse-square-light':[.5,.125,.5]
+  };
+  for(const [id,result] of Object.entries(expected)){
+    const m=models.find(m=>m.id===id);
+    assert.equal(m.lesson.investigation.cases.length,3,id);
+    assert.deepEqual(m.lesson.investigation.cases.map(([,p])=>Number(m.calc(...p).toFixed(6))),result,id);
+  }
 });

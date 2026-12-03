@@ -153,3 +153,7 @@
 .al-comparison :is(#compare-readings,#compare-feedback):not(:empty){margin-block:7px 0;padding:7px 9px;border-inline-start:3px solid var(--primary);background:var(--primary-light)}
 .al-comparison .al-action[aria-pressed=true]{border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
 .legacy-investigation:not(:empty){margin-block:12px}
+.al-comparison-progress{margin-block-start:7px!important;color:var(--text-muted);font-size:.85rem;unicode-bidi:isolate}
+.al-comparison #compare-readings{list-style:none;padding:0;margin:0}
+.al-comparison #compare-readings li{display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding-block:3px}
+.al-comparison #compare-readings li strong{color:var(--primary)}

@@ -29,3 +29,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Individual review · three-setting controlled investigations
 
 `phy-door-torque`, `phy-insulation`, `eng-roof-runoff`, `eng-earthwork-section` and `chem-dalton`: reality-based guided investigations with three measured settings to distinguish the effects of two variables, interpret matching results and address common misconceptions.
+
+## Individual review · physical interpretation across four branches
+
+`phy-spring`, `eng-soil-porosity`, `chem-freezing-point`, `nat-plate-drift` and `nat-inverse-square-light` have individual Arabic briefs, dynamic visual measurements and three-setting investigations. New investigations can be kept with their model under `lesson.investigation`; the player also supports the earlier standalone comparisons. The reading log displays case-by-case results without writing to the student's notebook.

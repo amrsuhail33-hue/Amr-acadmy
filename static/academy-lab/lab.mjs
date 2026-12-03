@@ -129,14 +129,15 @@ function catalog(){
 }
 let comparison, seenCases;
 function resetComparison(){
-  comparison=comparisons[model.id];
+  comparison=model.lesson?.investigation??comparisons[model.id];
   seenCases=new Set();
   el('comparison').hidden=!comparison;
   if(!comparison)return;
   txt('compare-title',comparison.title);
   txt('compare-instructions',comparison.instruction||'جرّب الإعدادين، قارن القراءتين، ثم اختر تفسيرك.');
-  txt('compare-readings','');txt('compare-feedback','');
-  el('compare-cases').innerHTML=comparison.cases.map(([label],i)=>'<button type="button" class="al-action" data-case="'+i+'">'+safe(label)+'</button>').join('');
+  el('compare-readings').replaceChildren();txt('compare-feedback','');
+  txt('compare-progress','0 / '+comparison.cases.length+' قراءات');
+  el('compare-cases').innerHTML=comparison.cases.map(([label],i)=>'<button type="button" class="al-action" data-case="'+i+'" aria-pressed="false">'+safe(label)+'</button>').join('');
   el('compare-choices').hidden=true;
   el('compare-choices').innerHTML=comparison.choices.map((label,i)=>'<button type="button" class="al-action" data-choice="'+i+'" aria-pressed="false">'+safe(label)+'</button>').join('');
 }
@@ -280,14 +281,24 @@ function commitValue(i, raw){
   const v=model.vars[i];
   if(!Number.isFinite(raw))raw=values[i];
   const snapped=atTick(v,Math.min(tickCount(v),Math.max(0,Math.round((raw-v[2])/v[4]))));
+  if(comparison)for(const node of el('compare-cases').children)node.setAttribute('aria-pressed','false');
   values[i]=snapped;el('slider-'+i).value=snapped;el('entry-'+i).value=snapped;renderRun();
 }
 el('compare-cases').addEventListener('click',e=>{
   const button=e.target.closest('[data-case]');if(!button||!comparison)return;
   const k=Number(button.dataset.case);seenCases.add(k);
+  for(const node of el('compare-cases').children)node.setAttribute('aria-pressed',String(node===button));
   values=[...comparison.cases[k][1]];
   values.forEach((value,i)=>{el('slider-'+i).value=value;el('entry-'+i).value=value;});
-  txt('compare-readings',comparison.cases.flatMap(([label,params],i)=>seenCases.has(i)?[label+': '+reading(model.calc(...params),model.output[1])]:[]).join(' · '));
+  const rows=comparison.cases.flatMap(([label,params],i)=>{
+    if(!seenCases.has(i))return [];
+    const row=document.createElement('li'), value=document.createElement('strong');
+    value.textContent=reading(model.calc(...params),model.output[1]);
+    row.append(document.createTextNode(label),value);
+    return [row];
+  });
+  el('compare-readings').replaceChildren(...rows);
+  txt('compare-progress',seenCases.size+' / '+comparison.cases.length+' قراءات');
   el('compare-choices').hidden=seenCases.size<comparison.cases.length;
   renderRun();
 });
@@ -295,7 +306,7 @@ el('compare-choices').addEventListener('click',e=>{
   const button=e.target.closest('[data-choice]');if(!button||!comparison)return;
   for(const node of el('compare-choices').children)node.setAttribute('aria-pressed',String(node===button));
   const ok=Number(button.dataset.choice)===comparison.correct;
-  txt('compare-feedback',(ok?'صحيح. ':'راجع القراءتين وجرّب مرة ثانية. ')+comparison.why);
+  txt('compare-feedback',(ok?'صحيح. ':'راجع القراءات وجرّب مرة ثانية. ')+comparison.why);
 });
 el('controls').addEventListener('input',e=>{if(e.target.dataset.slider!==undefined)commitValue(Number(e.target.dataset.slider),Number(e.target.value))});
 el('controls').addEventListener('change',e=>{if(e.target.dataset.entry!==undefined)commitValue(Number(e.target.dataset.entry),e.target.valueAsNumber)});

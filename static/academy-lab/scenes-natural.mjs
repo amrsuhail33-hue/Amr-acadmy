@@ -273,6 +273,39 @@ function trees({model,values:[area,coverage]}) {
       grid+badge(240,221,`${num.format(covered)} م² مغطاة`,teal))};
 }
 
+function plates({model,values:[rate,years]}) {
+  const km=model.calc(rate,years);
+  const half=13+122*Math.sqrt(pct(km,9600)), l=240-half,r=240+half;
+  const rock=(edge,side)=>{
+    const inland=side==='west'?38:442, sign=side==='west'?-1:1;
+    return `<path d="M${inland},105 H${edge+sign*20} L${edge},125 V171 H${inland} Z" fill="${amber}" stroke="${muted}" stroke-width="2" opacity=".67"/>`+
+      segment(inland,156,edge,156,paper,3,'opacity=".55"');
+  };
+  return {title:'كيف تتسع الفجوة بين صفيحتين على زمن طويل؟',
+    caption:'الفجوة الزرقاء ترمز إلى التباعد الكلي منذ البداية، ولا تعرض التضاريس الفعلية للمحيط. مقياسها البصري مضغوط؛ الرقم بالكيلومتر هو نتيجة النموذج.',
+    svg:frame(badge(124,37,`المعدل: ${num.format(rate)} سم/سنة`,blue)+badge(356,37,`الزمن: ${num.format(years)} مليون سنة`,teal)+
+      rect(38,105,404,66,blue,'rx="8" opacity=".24"')+rock(l,'west')+rock(r,'east')+
+      arrow(224,83,165,83,muted,2)+arrow(256,83,315,83,muted,2)+
+      segment(l,183,l,200,blue,1.5)+segment(r,183,r,200,blue,1.5)+segment(l,193,r,193,blue,3)+
+      badge(240,229,`${num.format(km)} كم تباعدًا`,teal))};
+}
+
+function starlight({model,values:[luminosity,distance]}) {
+  const flux=model.calc(luminosity,distance), detectorX=132+27*distance;
+  const signal=303*Math.log1p(18*flux)/Math.log1p(360), strength=pct(luminosity,20);
+  const cx=82,cy=116;
+  const rays=[-.21,-.105,0,.105,.21].map(slope=>segment(cx+19,cy+slope*19,detectorX,cy+slope*(detectorX-cx),amber,
+    1.2+1.6*strength,`opacity="${.35+.6*strength}"`)).join('');
+  return {title:'يتوزع الضوء على مساحة أكبر كلما ابتعد الكاشف',
+    caption:'يمثّل الرمز نجمًا صغيرًا مقارنةً ببُعده، والخطوط تشرح انتشار الضوء ولا تمثّل عدّ الفوتونات. الكاشف ثابت الحجم؛ شريط التدفق مضغوط بصريًا كي تظهر القيم الصغيرة.',
+    svg:frame(stars+
+      badge(121,31,`اللمعان: ${num.format(luminosity)} مرة`,teal)+badge(355,31,`البعد: ${num.format(distance)} مرة`,blue)+
+      circle(cx,cy,27,amber,`opacity="${.17+.38*strength}"`)+circle(cx,cy,16,amber)+rays+
+      rect(detectorX-5,98,10,36,blue,'rx="4"')+label(detectorX,181,'الكاشف',ink,14)+
+      segment(75,215,378,215,line,12)+segment(75,215,75+signal,215,teal,12)+
+      label(240,245,`التدفق الضوئي النسبي: ${smallNum.format(flux)} مرة`,ink,14))};
+}
+
 export default {
   'nat-hill-grade':hill,
   'nat-seismic-lag':seismic,
@@ -289,4 +322,6 @@ export default {
   'nat-dew-point':dew,
   'nat-parallax':parallax,
   'nat-tree-canopy':trees,
+  'nat-plate-drift':plates,
+  'nat-inverse-square-light':starlight,
 };

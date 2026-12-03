@@ -82,6 +82,29 @@ export default {
       number(x+w/2,240,l,'cm')+number(411,160,100*transmitted,'%');
     return {title:'مسار الضوء عبر الصبغة',svg,caption:'عرض العيّنة يمثّل طول المسار، وعمق لونها يمثّل التركيز. خروج ضوء أضعف يعني امتصاصية أعلى. نسبة النفاذية تُحسب من 10 مرفوعة للأس السالب للامتصاصية.'};
   },
+  'chem-freezing-point': ({model,values:[m,i]}) => {
+    const freezing=model.calc(m,i);
+    const left=55, rail=370, at=v=>left+rail*(-v/3);
+    const y=176, pointer=at(freezing);
+    const ticks=[0,-.5,-1,-1.5,-2,-2.5,-3].map(v=>{
+      const x=at(v);
+      return seg(x,y+7,x,y+14,muted,1.5)+tag(x,y+34,f(v),{size:13,c:muted,dir:'ltr'});
+    }).join('');
+    const svg=label(104,37,'مولالية المذاب')+number(104,64,m,'mol/kg')+
+      tag(173,64,'×',{dir:'ltr',size:19,c:muted})+
+      label(240,37,'معامل الجسيمات')+number(240,64,i)+
+      tag(308,64,'=',{dir:'ltr',size:18,c:muted})+
+      label(375,37,'مولالية فعّالة')+number(375,64,m*i,'mol/kg')+
+      seg(left,82,left+rail,82,line,1)+
+      label(107,114,'مرجع الماء النقي')+number(107,138,0,'°C')+
+      label(351,114,'تجمّد المحلول')+number(351,138,freezing,'°C')+
+      seg(left,y,left+rail,y,line,4)+seg(left,y,pointer,y,blue,4)+
+      seg(left,y-11,left,y+7,muted,2)+dot(left,y,4,muted)+
+      seg(pointer,y-17,pointer,y+6,blue,2)+dot(pointer,y,6,blue)+ticks+
+      label(240,239,'درجة التجمّد (°C): أبرد كلما اتجهنا نحو اليمين');
+    return {title:'من الجسيمات الفعّالة إلى درجة التجمّد',svg,
+      caption:'علامة الصفر هي درجة تجمّد الماء النقي، والعلامة الزرقاء درجة تجمّد المحلول. المسافة بينهما تمثّل مقدار الانخفاض. المقياس يعرض درجة التجمّد المحسوبة، لا درجة حرارة جهاز تبريد الآن.'};
+  },
   'chem-dalton': ({model,values:[x,p]}) => {
     const partialA=model.calc(x,p), partialB=p-partialA;
     const barLeft=42, barWidth=396, at=v=>barLeft+barWidth*v/160;

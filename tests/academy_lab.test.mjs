@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import physics from '../static/academy-lab/physics.mjs';
+import chemistry from '../static/academy-lab/chemistry.mjs';
+import nature from '../static/academy-lab/natural.mjs';
+import engineering from '../static/academy-lab/engineering.mjs';
+import {count,getTask,tickCount,atTick,tick} from '../static/academy-lab/protocols.mjs';
+
+const groups=[physics,chemistry,nature,engineering];
+const models=groups.flat();
+test('100 unique models, each with ten guided tasks',()=>{
+  for(const group of groups)assert.equal(group.length,25);
+  assert.equal(new Set(models.map(m=>m.id)).size,100);
+  assert.equal(new Set(models.map(m=>m.title)).size,100);
+  assert.equal(count*models.length,1000);
+  for(const m of models){
+    assert.match(m.id,/^[a-z0-9-]+$/);
+    for(const field of ['title','topic','branch','goal','setup','why'])assert.ok(m[field]?.trim(),m.id);
+    assert.equal(m.vars.length,2,m.id);
+    for(const v of m.vars){
+      const [label,unit,min,max,step,initial]=v;
+      assert.ok(label&&typeof unit==='string'&&min<max&&step>0&&tickCount(v)>=9&&min<=initial&&initial<=max,m.id);
+      assert.ok(Math.abs((max-min)/step-tickCount(v)) < 1e-7,m.id);
+    }
+    for(let x=0;x<=16;x++)for(let y=0;y<=16;y++)assert.ok(Number.isFinite(m.calc(tick(m.vars[0],x/16),tick(m.vars[1],y/16))),m.id);
+  }
+});
+test('every guided task provides scientific feedback and is actually solvable',()=>{
+  for(const m of models)for(let id=0;id<count;id++){
+    const task=getTask(m,id),v=m.vars[task.axis],start=task.start;
+    assert.ok(task.answer&&task.why&&task.predict&&task.instruction, m.id+':'+id);
+    for(const n of [undefined,'NaN','Infinity'])if(n)assert.ok(!task.answer.includes(n));
+    const pair=b=>task.axis?[start[0],b]:[b,start[1]];
+    const grid=Array.from({length:tickCount(v)+1},(_,i)=>pair(atTick(v,i)));
+    const other=m.vars[1-task.axis], gridAll=[...grid,...grid.map(p=>task.axis?[tick(other,.74),p[1]]:[p[0],tick(other,.74)])];
+    assert.ok(!task.done(start,null,[]), 'premature '+m.id+':'+id);
+    assert.ok(grid.some(values=>task.done(values,start,gridAll)), 'unsolvable '+m.id+':'+id);
+  }
+});
+test('reference numbers: Pascal multiplication and force-area units',()=>{
+  const p=models.find(m=>m.id==='phy-pascal');
+  assert.equal(p.calc(25,10),250);
+  assert.equal(p.calc(30,4),120);
+  assert.equal(p.output[1],'N');
+});

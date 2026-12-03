@@ -1,0 +1,9 @@
+.hero .lab-library-link{display:inline-flex;align-items:center;gap:.5rem;width:auto;margin-top:.5rem;text-decoration:none}
+.lab-guide{display:grid;gap:.45rem;margin:0 0 1.25rem;padding:1rem 1.1rem;border-radius:16px;border:1px solid var(--line);border-inline-start:4px solid var(--blue);background:var(--panel2);color:var(--text);line-height:1.65}
+.lab-guide p{margin:0}
+.lab-guide summary{color:var(--blue);font-weight:800;cursor:pointer}
+.sim-panel .result{color:var(--text)}
+#secondResistor[hidden]{display:none}
+#roomUndo:disabled{opacity:.55;cursor:not-allowed}
+.lab-power{margin-block-start:.9rem}
+.lab-power meter{inline-size:100%;block-size:.8rem;accent-color:var(--gold)}

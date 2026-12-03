@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10262b">
+<title>مختبر الاكتشاف | AMR ACADEMY</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='academy-lab/lab.css') }}">
+<script type="module" src="{{ url_for('static', filename='academy-lab/lab.mjs') }}"></script>
+</head>
+<body>
+<a class="skip" href="#main">انتقل للمحتوى</a>
+<header class="top"><div class="shell top-inner">
+<a href="/simulators" class="brand"><span class="mark" aria-hidden="true">∿</span><span>AMR ACADEMY<small>مختبر الاكتشاف</small></span></a>
+<a class="back" href="/simulators">المحاكيات الحالية ←</a>
+</div></header>
+<main id="main" class="shell">
+<section id="library">
+  <div class="hero">
+    <div><p class="eyebrow">مختبر افتراضي · تعلّم بالملاحظة</p><h1>ماذا يحدث لو…؟</h1>
+    <p class="intro">غيّر قيمة، اختبر توقّعك، وافهم لماذا حدثت النتيجة. لكل نموذج عشر تجارب موجّهة، من المقارنة البسيطة إلى الوصول لقيمة مستهدفة.</p>
+    <a class="primary" id="starter" href="#phy-pascal">ابدأ بتجربة باسكال ←</a></div>
+    <div class="hero-card"><span class="hero-orbit" aria-hidden="true">◎</span><strong id="model-total">…</strong><span>نموذج علمي تفاعلي</span><strong id="experiment-total">…</strong><span>تجربة تعليمية موجّهة</span></div>
+  </div>
+  <section class="catalog" aria-labelledby="catalog-title">
+   <div class="section-head"><div><p class="eyebrow">اختر مجالًا</p><h2 id="catalog-title">مكتبة التجارب</h2></div><span class="progress" id="progress" aria-live="polite"></span></div>
+   <label for="search">ابحث باسم التجربة أو الموضوع</label><input id="search" type="search" placeholder="مثلاً: الضوء، المحاليل، ضغط الماء…">
+   <div id="branches" class="chips" role="group" aria-label="فروع المختبر"></div>
+   <p class="muted" id="results" aria-live="polite">جاري تحميل النماذج…</p>
+   <div class="grid" id="model-grid"></div>
+   <nav id="pagination" class="pagination" aria-label="صفحات النماذج" hidden></nav>
+  </section>
+</section>
+<section id="experiment" hidden aria-labelledby="experiment-title">
+  <a href="#" class="back" id="back-to-library">→ العودة للمكتبة</a>
+  <div class="exp-head"><p class="eyebrow" id="crumb"></p><h1 id="experiment-title" tabindex="-1"></h1><p class="intro" id="goal"></p></div>
+  <div class="exp-grid">
+    <aside class="panel mission-panel">
+      <label for="missions">التجارب الموجّهة في هذا النموذج</label><select id="missions"></select>
+      <p class="badge" id="mode"></p><h2 id="mission-title"></h2>
+      <p id="mission-description"></p>
+      <div class="compact"><strong>توقّع قبل القياس</strong><p id="prediction"></p><button id="reveal" type="button" class="secondary" aria-expanded="false">أظهر التفسير</button><p id="answer" hidden></p></div>
+      <p id="completion" class="feedback" aria-live="polite"></p>
+      <button id="finish" type="button" class="primary" disabled>أنهيت التجربة</button>
+    </aside>
+    <div class="panel lab">
+      <h2>حرّك المؤشرات وراقب النتيجة</h2><p class="muted" id="setup"></p>
+      <div id="controls" class="controls"></div>
+      <div class="measurement"><span id="out-label"></span><strong id="out-value" dir="ltr"></strong><span id="delta"></span></div>
+      <div class="toolbar"><button type="button" id="save-a" class="secondary">سجّل القراءة A</button><button type="button" id="reset" class="secondary">أعد إعداد التجربة</button></div>
+      <figure class="demo" id="pascal-demo" hidden><svg id="pascal-picture" viewBox="0 0 420 150" role="img" aria-labelledby="pascal-title"></svg><figcaption>عرض تخطيطي: يتغيّر عرض المكبس الكبير مع نسبة المساحة. الرقم فوق كل مكبس هو مقدار القوة.</figcaption></figure>
+      <figure class="plot"><svg id="graph" viewBox="0 0 420 205" role="img" aria-labelledby="graph-title"></svg><figcaption id="graph-caption"></figcaption></figure>
+      <p class="note">هذا نموذج تعليمي مبسّط، وليس تجربة ميدانية أو توصية تصميم.</p>
+    </div>
+  </div>
+</section>
+<noscript>فعّل JavaScript لعرض التجارب التفاعلية.</noscript>
+</main>
+<footer class="shell footer">AMR ACADEMY · تعلّم بالتجربة <span>التقدّم محفوظ على هذا المتصفح فقط.</span></footer>
+</body>
+</html>

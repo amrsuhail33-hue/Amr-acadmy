@@ -71,3 +71,16 @@ test('37 dynamic scenes use the correct models, valid samples, and both inputs',
     }
   });
 });
+
+test('each applied challenge has a distinct stable entry and mounting API',async()=>{
+  const {default: challenges}=await import('../static/academy-lab/challenge-index.mjs');
+  assert.ok(challenges.length>=5);
+  assert.equal(new Set(challenges.map(x=>x.id)).size,challenges.length);
+  assert.equal(new Set(challenges.slice(0,5).map(x=>x.tag)).size,5);
+  for(const c of challenges){
+    assert.match(c.id,/^[a-z0-9-]+$/);
+    assert.match(c.icon,/^[a-z0-9-]+$/);
+    assert.equal(typeof c.mount,'function');
+    assert.ok(c.title?.trim()&&c.description?.trim()&&c.tag?.trim());
+  }
+});

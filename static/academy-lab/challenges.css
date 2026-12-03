@@ -1,0 +1,43 @@
+.acx-shelf{margin:14px 0;background:linear-gradient(140deg,var(--primary-light),transparent 58%),var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:clamp(11px,2.5vw,18px);box-shadow:var(--card-shadow)}
+.acx-shelf-head{display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:12px}
+.acx-shelf-head h3{font-size:clamp(1rem,4vw,1.4rem);font-weight:850;line-height:1.2}
+.acx-shelf-head h3+p{margin-top:4px;color:var(--text-muted);font-size:.86rem}
+.acx-shelf-head .acx-chip{white-space:nowrap}
+.acx-card-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.acx-card{display:flex;flex-direction:column;gap:6px;color:var(--text-main);text-decoration:none;border:1px solid var(--border);background:var(--bg-card);border-radius:var(--radius-md);padding:10px;min-width:0;transition:border-color .18s,box-shadow .18s}
+.acx-card:hover{border-color:var(--primary);box-shadow:var(--hover-shadow)}
+.acx-card strong{font-size:.91rem;line-height:1.35}
+.acx-card-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:.72rem;color:var(--primary);font-weight:800}
+.acx-card-description{font-size:.75rem;color:var(--text-muted);line-height:1.5;flex:1}
+.acx-card-open{font-size:.77rem;color:var(--primary);border-top:1px solid var(--border);padding-top:5px;font-weight:800}
+#challenge-title{scroll-margin-top:90px}
+.acx-mount{margin-top:12px;min-width:0}
+.acx-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(250px,1fr);gap:12px;align-items:start}
+.acx-stage,.acx-controls{min-width:0;background:var(--bg-card);color:var(--text-main);border:1px solid var(--border);border-radius:var(--radius-lg);padding:clamp(10px,2.2vw,16px);box-shadow:var(--card-shadow)}
+.acx-stage>*,.acx-controls>*{margin-block:0}
+.acx-stage>*+*,.acx-controls>*+*{margin-top:8px}
+.acx-mount :is(h3,h4){font-size:clamp(.98rem,2vw,1.07rem);line-height:1.35;font-weight:850}
+.acx-mount svg{display:block;width:100%;height:auto;max-height:350px;overflow:visible}
+.acx-mount svg text{font-family:var(--font-arabic),sans-serif}
+.acx-mount label{display:block;font-weight:750}
+.acx-mount fieldset{margin:0;border:1px solid var(--border);border-radius:12px;padding:7px 9px;min-width:0}
+.acx-mount legend{font-weight:850;padding-inline:4px}
+.acx-mount :is(input[type=number],input[type=text],select){margin-block:3px}
+.acx-mount input[type=range]{display:block;max-width:100%;direction:ltr;accent-color:var(--primary)}
+.acx-mount table{width:100%;border-collapse:collapse;text-align:start;font-size:.84rem}
+.acx-mount :is(th,td){text-align:start;padding:4px;border-bottom:1px solid var(--border)}
+.acx-actions{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.acx-mount .acx-btn{min-height:42px;border:1px solid var(--border);border-radius:10px;background:var(--bg-card);color:var(--text-main);font:inherit;font-size:.85rem;font-weight:750;padding:5px 9px;cursor:pointer}
+.acx-mount .acx-btn:hover:not(:disabled),.acx-mount .acx-btn[aria-pressed=true]{border-color:var(--primary);color:var(--primary);background:var(--primary-light)}
+.acx-mount .acx-btn.acx-primary,.acx-mount .acx-btn.acx-primary:hover:not(:disabled){background:var(--primary);border-color:var(--primary);color:white}
+.acx-mount .acx-btn:disabled{opacity:.55;cursor:not-allowed}
+.acx-chip{display:inline-flex;align-items:center;gap:4px;background:var(--primary-light);color:var(--primary);border-radius:99px;padding:3px 8px;font-size:.77rem;font-weight:850;align-self:start}
+.acx-note{color:var(--text-muted);font-size:.84rem;line-height:1.55}
+.acx-result{border:1px solid var(--border);background:var(--primary-light);color:var(--text-main);border-radius:10px;padding:6px 9px;font-size:.86rem}
+.acx-result:empty{display:none}
+.acx-outcome{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;color:var(--text-main)}
+.acx-outcome p{font-size:.86rem;color:var(--primary);font-weight:750}
+@media(max-width:1020px){.acx-card-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.acx-layout{grid-template-columns:1fr}.acx-stage,.acx-controls{border-radius:var(--radius-md)}}
+@media(max-width:560px){.acx-card-list{grid-template-columns:repeat(2,minmax(0,1fr))}.acx-card{padding:8px}.acx-card-meta{gap:3px}.acx-card-meta .al-icon{height:28px;width:28px}}
+@media(max-width:330px){.acx-card-list{grid-template-columns:1fr}}

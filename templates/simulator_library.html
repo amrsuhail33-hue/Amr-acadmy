@@ -4,6 +4,11 @@
       <div><p class="al-kicker"><i class="fa-solid fa-compass" aria-hidden="true"></i> استكشف · قِس · فسّر</p><h2 id="catalog-title">التجارب العلمية</h2><p>اختر ظاهرة، جرّبها، وقارن القياسات بنفسك.</p></div>
       <div class="al-metrics" aria-label="حجم المكتبة"><span><strong id="model-total">…</strong> نموذج</span><span><strong id="experiment-total">…</strong> تجربة موجّهة</span><span id="progress" aria-live="polite"></span></div>
     </div>
+    <section class="acx-shelf" id="challenge-shelf" aria-labelledby="challenge-shelf-title">
+      <div class="acx-shelf-head"><div><p class="al-kicker"><i class="fa-solid fa-flask-vial" aria-hidden="true"></i> مختبر تطبيقي</p><h3 id="challenge-shelf-title">جرّبها بنفسك</h3><p>مهمات علمية مختلفة: صمّم، قِس، حقّق، افرز، وتتبع.</p></div><p id="challenge-progress" class="acx-chip" aria-live="polite"></p></div>
+      <div class="acx-card-list" id="challenge-cards"></div>
+      <nav id="challenge-pagination" class="al-pagination" aria-label="دفعات التحديات" hidden></nav>
+    </section>
     <section id="featured" class="al-featured" aria-label="تجارب مقترحة"></section>
     <div class="al-catalog">
       <aside class="al-sidebar" aria-label="اختيار الفرع">
@@ -20,6 +25,16 @@
         <nav id="pagination" class="al-pagination" aria-label="صفحات النماذج" hidden></nav>
       </div>
     </div>
+  </section>
+  <section id="challenge-view" hidden aria-labelledby="challenge-title">
+    <a href="#" class="al-link al-back" id="challenge-back"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i> كل التجارب</a>
+    <div class="al-experiment-head">
+      <p class="al-kicker" id="challenge-method"></p>
+      <h2 id="challenge-title" tabindex="-1"></h2>
+      <p id="challenge-description"></p>
+    </div>
+    <div id="challenge-mount" class="acx-mount"></div>
+    <footer class="acx-outcome"><p id="challenge-done" role="status"></p><a class="al-link" id="challenge-next" hidden>انتقل للتحدي التالي ←</a></footer>
   </section>
   <section id="experiment" hidden aria-labelledby="experiment-title">
     <a href="#" class="al-link al-back" id="back-to-library"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i> كل التجارب</a>

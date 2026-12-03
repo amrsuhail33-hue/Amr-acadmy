@@ -1,3 +1,4 @@
+import challenges from './challenge-index.mjs';
 import physics from './physics.mjs';
 import chemistry from './chemistry.mjs';
 import natural from './natural.mjs';
@@ -20,7 +21,64 @@ const safe=(value)=>String(value).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;'
 const icon=(branch)=>'<i aria-hidden="true" class="fa-solid fa-'+(icons[branch]||'layer-group')+'"></i>';
 const read=key=>{try{return localStorage.getItem(key)}catch{return null}};
 const write=(key,value)=>{try{localStorage.setItem(key,value)}catch{}};
-const doneKey='amr-discovery-v1';
+const doneKey='amr-discovery-v1', challengeDoneKey='amr-challenges-v1';
+const challengeById=new Map(challenges.map(c=>['challenge-'+c.id,c]));
+let doneChallenges;
+try{
+ const values=JSON.parse(read(challengeDoneKey)||'[]');
+ doneChallenges=new Set(values.filter(id=>challengeById.has('challenge-'+id)));
+}catch{doneChallenges=new Set()}
+let activeChallenge, disposeChallenge, challengePage=0;
+
+function drawChallenges(){
+  const size=5, pages=Math.ceil(challenges.length/size);
+  challengePage=Math.max(0,Math.min(challengePage,pages-1));
+  txt('challenge-progress',number(doneChallenges.size)+' / '+number(challenges.length)+' مكتملة');
+  el('challenge-cards').innerHTML=challenges.slice(challengePage*size,(challengePage+1)*size).map(c=>
+    '<a class="acx-card" href="#challenge-'+safe(c.id)+'"><span class="acx-card-meta"><span class="al-icon"><i aria-hidden="true" class="fa-solid fa-'+safe(c.icon)+'"></i></span><span>'+safe(c.tag)+'</span></span><strong>'+safe(c.title)+'</strong><span class="acx-card-description">'+safe(c.description)+'</span><span class="acx-card-open">'+(doneChallenges.has(c.id)?'✓ مكتمل': 'ابدأ التحدي ←')+'</span></a>'
+  ).join('');
+  el('challenge-pagination').hidden=pages<=1;
+  el('challenge-pagination').innerHTML='<button type="button" class="al-action" data-batch="-1" '+(challengePage?'':'disabled')+'>الدفعة السابقة</button><span>'+number(challengePage+1)+' / '+number(pages)+'</span><button type="button" class="al-action" data-batch="1" '+(challengePage+1<pages?'':'disabled')+'>الدفعة التالية</button>';
+}
+
+function drawChallengeCompletion(c){
+  const done=doneChallenges.has(c.id);
+  const next=challenges.slice(challenges.indexOf(c)+1).find(x=>!doneChallenges.has(x.id))
+    ||challenges.find(x=>x.id!==c.id&&!doneChallenges.has(x.id));
+  txt('challenge-done',done?'✓ اكتمل هذا التحدّي. تقدمك محفوظ في هذا المتصفح.':'');
+  const link=el('challenge-next');
+  link.hidden=!done||!next;
+  if(next)link.href='#challenge-'+next.id;
+}
+function closeChallenge(){
+  if(!activeChallenge)return;
+  if(typeof disposeChallenge==='function')disposeChallenge();
+  el('challenge-mount').replaceChildren();
+  el('challenge-view').hidden=true;
+  activeChallenge=undefined;disposeChallenge=undefined;
+}
+function openChallenge(c){
+  if(activeChallenge?.id===c.id)return;
+  closeChallenge();
+  model=undefined;activeChallenge=c;
+  if(typeof window.switchTab==='function')window.switchTab('discovery');
+  el('library').hidden=true;el('experiment').hidden=true;el('challenge-view').hidden=false;
+  txt('challenge-method',c.tag+' · مختبر تطبيقي');
+  txt('challenge-title',c.title);txt('challenge-description',c.description);
+  drawChallengeCompletion(c);
+  const host=document.createElement('div');
+  el('challenge-mount').replaceChildren(host);
+  disposeChallenge=c.mount(host,{
+    saved:doneChallenges.has(c.id),
+    complete(){
+      if(activeChallenge?.id!==c.id || doneChallenges.has(c.id))return;
+      doneChallenges.add(c.id);write(challengeDoneKey,JSON.stringify([...doneChallenges]));
+      drawChallengeCompletion(c);
+    }
+  });
+  el('challenge-title').focus({preventScroll:true});
+  el('challenge-title').scrollIntoView({block:'start',behavior:'instant'});
+}
 let finished;
 try{
   const records=JSON.parse(read(doneKey)||'[]');
@@ -48,6 +106,7 @@ function catalog(){
   const filter=Boolean(branch||topic||query.length);
   el('clear-filters').hidden=!filter;
   el('featured').hidden=filter;
+  el('challenge-shelf').hidden=filter;
   const list=models.filter(m=>(!branch||m.branch===branch)&&(!topic||m.topic===topic)&&query.every(s=>arabic([m.title,m.branch,m.topic,m.goal,m.id].join(' ')).includes(s)));
   const pages=Math.ceil(list.length/pageSize);
   page=Math.max(0,Math.min(page,pages-1));
@@ -59,6 +118,7 @@ function catalog(){
   el('pagination').hidden=pages<=1;
   el('pagination').innerHTML='<button type="button" class="al-action" data-page="-1" '+(page?'':'disabled')+'>السابق</button><span>'+number(page+1)+' / '+number(pages)+'</span><button type="button" class="al-action" data-page="1" '+(page+1<pages?'':'disabled')+'>التالي</button>';
   updateProgress();
+  drawChallenges();
 }
 function selectOptions(){
   el('missions').innerHTML=Array.from({length:count},(_,i)=>'<option '+(i===missionIndex?'selected ':'')+'value="'+i+'">'+(finished.has(model.id+':'+i)?'✓ ':'')+number(i+1)+'. '+safe(getTask(model,i).title)+'</option>').join('');
@@ -79,8 +139,11 @@ function openMission(index){
 }
 function route(){
   const key=location.hash.slice(1), selected=byId.get(key);
+  const challenge=challengeById.get(key);
+  if(challenge){openChallenge(challenge);return;}
+  const wasChallenge=Boolean(activeChallenge);closeChallenge();
   if(!selected){
-    const wasOpen=Boolean(model);
+    const wasOpen=Boolean(model)||wasChallenge;
     model=undefined; el('library').hidden=false;el('experiment').hidden=true;catalog();
     if(wasOpen)el('search').focus({preventScroll:true});
     return;
@@ -184,7 +247,12 @@ el('controls').addEventListener('change',e=>{if(e.target.dataset.entry!==undefin
 el('jump-to-mission').addEventListener('click',()=>{el('missions').focus();el('missions').scrollIntoView({block:'center'});});
 el('reveal').addEventListener('click',()=>{const show=el('answer').hidden;el('answer').hidden=!show;el('reveal').setAttribute('aria-expanded',String(show));txt('reveal',show?'أخفِ التفسير':'أظهر التفسير')});
 el('finish').addEventListener('click',()=>{if(!isReady())return;finished.add(model.id+':'+missionIndex);write(doneKey,JSON.stringify([...finished]));selectOptions();renderRun()});
-el('back-to-library').addEventListener('click',event=>{
+el('challenge-pagination').addEventListener('click',event=>{
+  const button=event.target.closest('button[data-batch]');
+  if(!button)return;
+  challengePage+=Number(button.dataset.batch);drawChallenges();el('challenge-cards').querySelector('a')?.focus();
+});
+for(const id of ['back-to-library','challenge-back'])el(id).addEventListener('click',event=>{
   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
   if(location.hash)history.pushState(null,'',location.pathname+location.search);

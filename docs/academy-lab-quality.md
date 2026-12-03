@@ -93,3 +93,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Individual review · read the denominator and preserve observations
 
 `eng-sieve-pass`, `eng-leveling-hi`, `chem-buffer`, `chem-osmotic-pressure` and `chem-fluorescence` have Arabic assessments and direct readings linked to each visual. Restarting or changing the ordinary activity no longer deletes the student's in-progress inquiry readings. Clearing inquiry measurements remains an explicit separate action.
+
+## Individual review · thresholds and equilibrium
+
+`phy-parallel-resistors`, `phy-light-distance`, `eng-fluid-gauge`, `chem-gibbs` and `chem-equilibrium` add individual scenes and engineering/science interpretations. They distinguish one branch from the whole circuit, source from detector, pressure difference from absolute pressure, and thermodynamic direction from speed or net change.

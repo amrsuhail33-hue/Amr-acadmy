@@ -255,6 +255,22 @@ export default {
     return {title:'تأثير الحرارة النوعية عند الطاقة نفسها',svg,
       caption:'العينتان متساويتان في الكتلة وتستقبلان الطاقة نفسها. يعرض الشريطان مقدار الزيادة في الحرارة لا درجة الحرارة النهائية. الخواص ثابتة في هذا المثال النظري ولا يحدث تغيّر للحالة.'};
   },
+  'chem-gibbs': ({model,values:[h,t]}) => {
+    const g=model.calc(h,t), ent=0.08*t;
+    const left=47,width=386,x=v=>left+width*(v+32)/64, pointer=x(g);
+    const status=Math.abs(g)<1e-8?'لا أفضلية صافية':g<0?'الاتجاه الأمامي مفضّل':'الاتجاه العكسي مفضّل';
+    const ticks=[-32,-16,0,16,32].map(n=>seg(x(n),174,x(n),181,muted,1.4)+tag(x(n),198,f(n),{size:12,c:muted,dir:'ltr'})).join('');
+    const svg=label(106,28,'تغيّر الإنثالبي')+number(106,52,h,'kJ/mol')+
+      tag(240,48,'−',{dir:'ltr',size:19,c:muted})+
+      label(372,28,'مساهمة الحرارة والإنتروبي')+number(372,52,ent,'kJ/mol')+
+      label(240,85,'تغيّر طاقة غيبس')+number(240,111,g,'kJ/mol')+
+      label(118,145,'سالب')+label(240,145,'صفر')+label(362,145,'موجب')+
+      seg(left,166,x(0),166,teal,4)+seg(x(0),166,left+width,166,blue,4)+
+      seg(pointer,151,pointer,167,ink,2)+dot(pointer,166,5,ink)+ticks+
+      tag(240,224,status,{size:17})+label(240,249,'هذا المؤشّر لا يحدّد سرعة التحوّل');
+    return {title:'الإشارة تختار اتجاه الأفضلية الحرارية',svg,
+      caption:'يشير المؤشّر إلى ناتج طرح مساهمة الحرارة والإنتروبي من تغيّر الإنثالبي. عبور الصفر يغيّر الأفضلية بين الاتجاهين. المقياس ليس مسارًا زمنيًا ولا محاكاة لمعدل التحوّل.'};
+  },
   'chem-buffer': ({model,values:[p,r]}) => {
     const ph=model.calc(p,r), left=44, width=392, at=x=>left+width*x/14, marker=at(ph), reference=at(p);
     const share=100*r/(1+r), split=width*share/100;
@@ -435,14 +451,20 @@ export default {
         label(328,247,'الزمن بالدقائق')};
   },
   'chem-equilibrium': ({model,values:[q,k]}) => {
-    const indicator=model.calc(q,k), x=240+150*Math.log(indicator)/Math.log(40);
-    const direction=indicator<.999999?'نحو النواتج':indicator>1.000001?'نحو المتفاعلات':'عند الاتزان';
-    let svg=label(120,82,'نحو تكوين النواتج')+label(240,82,'الاتزان')+label(365,82,'نحو تكوين المتفاعلات')+
-      group(rect(90,111,149,22,teal,6),.45)+group(rect(241,111,149,22,blue,6),.45)+
-      seg(240,105,240,140,muted,2)+seg(x,101,x,141,ink,2.5)+dot(x,122,6,ink)+
-      label(90,161,'أقل من 1')+label(240,161,'1')+label(390,161,'أكبر من 1')+
-      number(240,42,indicator,'Q/K')+tag(240,209,direction,{size:20})+
-      label(240,236,'الموقع على مقياس لوغاريتمي');
-    return {title:'بوصلة اتجاه التفاعل الصافي',svg,caption:'إذا كانت النسبة أقل من واحد يكون الاتجاه الصافي نحو النواتج، وإذا كانت أكبر منه يكون نحو المتفاعلات. المؤشر لا يقيس سرعة التغير أو كمية الناتج.'};
+    const indicator=model.calc(q,k), x=240+170*Math.log(indicator)/Math.log(40);
+    const side=indicator<.999999?'f':indicator>1.000001?'r':'equal';
+    const direction=side==='f'?'التغيّر الصافي نحو B':side==='r'?'التغيّر الصافي نحو A':'اتزان: لا تغيّر صافٍ';
+    const svg=label(110,27,'الحالة الحالية')+tag(110,49,`Q = ${f(q)}`,{dir:'ltr',size:18})+
+      label(370,27,'مرجع الاتزان')+tag(370,49,`K = ${f(k)}`,{dir:'ltr',size:18})+
+      tag(90,106,'A',{dir:'ltr',size:21})+tag(390,106,'B',{dir:'ltr',size:21})+
+      group(arrow(135,84,345,84,teal),side==='r'?.25:1)+
+      group(arrow(345,114,135,114,blue),side==='f'?.25:1)+
+      label(240,147,'موقع الحالة بالنسبة إلى الاتزان')+
+      seg(70,167,240,167,teal,4)+seg(240,167,410,167,blue,4)+
+      seg(240,160,240,175,muted,1.4)+dot(x,167,5,ink)+
+      label(70,190,'أقل من 1')+tag(240,190,'1',{size:13,c:muted,dir:'ltr'})+label(410,190,'أكبر من 1')+
+      tag(240,217,`Q/K = ${f(indicator)}`,{dir:'ltr',size:18})+tag(240,245,direction,{size:16});
+    return {title:'اتجاهان دائمًا، وقد تتوازن المحصلة',svg,
+      caption:'السهم الأبرز يبيّن جهة التغيّر الصافي فقط، ولا يمثّل سرعة مقيسة. عند الاتزان يظل الاتجاهان مرسومين بالقوة نفسها، لأن معدّلَيهما متساويان. موضع نسبة Q/K على مقياس لوغاريتمي.'};
   }
 };

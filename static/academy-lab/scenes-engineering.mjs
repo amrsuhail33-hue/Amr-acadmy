@@ -570,6 +570,26 @@ function beamShear({model:m,values:v}) {
     'القص الموجب فوق خط الصفر والسالب تحته. عند الحمل يهبط المخطط فجأة بقيمة القوة نفسها: نأخذ القراءة من جانبي الحمل، لا من داخل خط القفزة. النتيجة الرئيسية هي قص المقطع قبل الحمل قرب A.',m,v);
 }
 
+function fluidGauge({model:m,values:v}) {
+  const [rho,h]=v, left=147,right=333, center=240, middle=102, sep=h*1.25;
+  const low=middle+sep, high=middle-sep, tone=.34+.43*frac(m,0,rho);
+  const tube=(a,b)=>`M ${left} ${a} V 159 Q ${left} 189 179 189 H 301 Q ${right} 189 ${right} 159 V ${b}`;
+  const pipe=tube(46,46).replace(`M ${left} 46`,`M 89 46 H ${left}`),fill=tube(low,high);
+  const wall=(d,c,w,o=1)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="butt" stroke-linejoin="round" opacity="${o}"/>`;
+  return card('فرق المنسوب والكثافة في أنبوب U',
+    tx(127,24,'اليسار: جهة الخزان',ink,14) + tx(354,24,'اليمين: مفتوح للجو',ink,14) +
+    wall(pipe,ink,27) + wall(pipe,paper,20) +
+    rect(55,32,37,28,blue,ink,5,.53) +
+    wall(fill,blue,15,tone) +
+    ln(left-7,low,left+7,low,teal,2.1) + ln(right-7,high,right+7,high,teal,2.1) +
+    ln(left+18,low,center,low,line,1.5,'4 4') + ln(center,high,right-18,high,line,1.5,'4 4') +
+    (h>0?dim(center,high,center,low,teal):circ(center,middle,3.5,teal)) +
+    tx(center+32,middle-7,`${measure(h,'سم')}`,teal,14) +
+    tx(118,217,`الكثافة: ${input(m,0,rho)}`,ink,14) +
+    tx(361,217,`الفرق الرأسي: ${measure(h/100,'م')}`,muted,14),
+    'يتبدّل فرق السطحين مع مدخل الارتفاع، وتغمق درجة لون السائل لتمييز الكثافة دون تغيير المنسوب. في الرسم الطرف الأيسر ضغطه أعلى إذا كان سطحه أخفض. القراءة مقدار الفرق وليست الضغط المطلق.',m,v);
+}
+
 export default {
   'eng-midspan-moment': midspan,
   'eng-beam-section': section,
@@ -594,5 +614,6 @@ export default {
   'eng-azimuth-east': azimuthEast,
   'eng-torsion': torsionRod,
   'eng-beam-shear': beamShear,
+  'eng-fluid-gauge': fluidGauge,
   'eng-column-ideal-buckling': idealBuckling,
 };

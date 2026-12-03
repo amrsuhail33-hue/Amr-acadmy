@@ -680,6 +680,52 @@ function expansion({model,values:[length,delta]}) {
   };
 }
 
+function parallelResistors({model,values:[r1,r2]}) {
+  const eq=model.calc(r1,r2), i1=6000/r1, i2=6000/r2, total=i1+i2;
+  const xs=[225,376];
+  const branch=(x,clr,current)=>line(x,72,x,98,C.ink,2)+line(x,136,x,161,C.ink,2)+
+    `<g transform="rotate(90 ${x} 117)">${zigzag(x-19,117,x+19,clr)}</g>`+
+    disk(x,72,3.5,C.ink)+disk(x,161,3.5,C.ink)+arrow(x+26,101,x+26,132,clr,1.7+current/30);
+  return {
+    title:'التوازي: جهد واحد وتياران يلتقيان عند المصدر',
+    svg: ar(65,29,'المصدر',C.muted,13)+ltr(65,48,'6 V',C.ink,14)+
+      ar(225,29,'الفرع الأول',C.muted,13)+ltr(225,49,`R₁ = ${num(r1)} Ω`,C.blue,14)+
+      ar(376,29,'الفرع الثاني',C.muted,13)+ltr(376,49,`R₂ = ${num(r2)} Ω`,C.teal,14)+
+      path('M65 108V72H406 M406 161H65V130',C.ink,2.2)+
+      line(51,108,79,108,C.ink,2.8)+line(57,130,73,130,C.ink,2.8)+
+      branch(xs[0],C.blue,i1)+branch(xs[1],C.teal,i2)+
+      ltr(174,127,`${num(i1)} mA`,C.blue,14)+ltr(325,127,`${num(i2)} mA`,C.teal,14)+
+      ltr(226,185,'6 V',C.ink,13)+ltr(377,185,'6 V',C.ink,13)+
+      arrow(126,72,176,72,C.ink,1.8)+ar(113,219,'تيار المصدر الكلي',C.muted,13)+
+      ltr(113,243,`${num(total)} mA`,C.ink,16)+
+      ar(345,219,'المقاومة المكافئة',C.muted,13)+ltr(345,243,`${num(eq)} Ω`,C.blue,16),
+    caption:`كلا الفرعين عند 6 فولت. تيار الأول ${num(i1)} ملّيامبير، وتيار الثاني ${num(i2)} ملّيامبير، لذلك تيار المصدر الكلي هو مجموعهما، ${num(total)} ملّيامبير. إذا بقي المجموع نفسه، تبقى المقاومة المكافئة، حتى لو تبدّل تيار كل فرع.`
+  };
+}
+
+function lightDistance({model,values:[power,distance]}) {
+  const level=model.calc(power,distance), limit=.12, detected=level>=limit;
+  const src=76, receiver=src+distance*64, y0=112, fan=(receiver-src)*.22;
+  const area=4*Math.PI*distance*distance;
+  const readLevel=value=>new Intl.NumberFormat('en',{maximumFractionDigits:3,useGrouping:false}).format(value);
+  return {
+    title:'مصباح وكاشف: العبرة بما يصل لكل متر مربع',
+    svg: ar(112,27,'قدرة الضوء المنبعث',C.muted,13)+ltr(112,49,`P = ${num(power)} W`,C.ink,15)+
+      ar(359,27,'المسافة إلى الكاشف',C.muted,13)+ltr(359,49,`r = ${num(distance)} m`,C.ink,15)+
+      `<g opacity="${r(.1+.24*power/21)}">${path(`M ${src} ${y0} L ${r(receiver)} ${r(y0-fan)} L ${r(receiver)} ${r(y0+fan)} Z`,'none',0,C.blue)}</g>`+
+      line(src,y0,receiver,y0,C.blue,1.5,'5 4')+
+      line(src,y0,receiver,y0-fan,C.blue,1.5)+line(src,y0,receiver,y0+fan,C.blue,1.5)+
+      disk(src,y0,9,C.blue,C.paper)+
+      line(receiver,y0-15,receiver,y0+15,C.ink,3)+disk(receiver,y0,4,detected?C.teal:C.muted,C.paper)+
+      ar(265,194,'العتبة 0.12 واط/م²',C.muted,13)+
+      ltr(111,224,`${readLevel(level)} W/m²`,detected?C.teal:C.ink,16)+
+      ar(111,246,'الإشعاع عند الكاشف',C.muted,12)+
+      ar(352,224,detected?'الكاشف يستجيب':'الكاشف لا يستجيب',detected?C.teal:C.muted,16)+
+      ltr(352,246,`4πr² = ${num(area)} m²`,C.ink,13),
+    caption:`القطاع الملوّن مجرد مقطع من الانتشار الكروي، لا حزمة موجّهة. عند مسافة ${num(distance)} متر تتوزع قدرة الضوء على مساحة ${num(area)} م². يصل إلى الكاشف ${readLevel(level)} واط/م²؛ ${detected?'تبلغ القراءة عتبة الاستجابة أو تتجاوزها.':'القراءة أدنى من عتبة الاستجابة.'}`
+  };
+}
+
 export default {
   'phy-pascal': pascal,
   'phy-buoyancy': buoyancy,
@@ -697,9 +743,11 @@ export default {
   'phy-refraction': refraction,
   'phy-thin-lens': thinLens,
   'phy-double-slit': doubleSlit,
+  'phy-light-distance': lightDistance,
   'phy-malus': malus,
   'phy-ohm-current': circuit,
   'phy-series-divider': divider,
+  'phy-parallel-resistors': parallelResistors,
   'phy-capacitor-charge': capacitor,
   'phy-hand-generator': handGenerator
 };

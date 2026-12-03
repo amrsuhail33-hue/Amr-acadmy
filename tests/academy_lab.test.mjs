@@ -360,3 +360,15 @@ test('graded sieve, sight height, abstract pH and light cases retain expected ph
   const [a,b,c]=v('chem-osmotic-pressure');assert.ok(Math.abs(2*a-b)<.02&&Math.abs(1.1*a-c)<.02);
   assert.deepEqual(v('chem-fluorescence'),[200,400,400]);
 });
+
+test('circuit, light threshold, fluid pressure and equilibrium cases retain their reference values',()=>{
+  const v=id=>{
+    const m=models.find(m=>m.id===id);
+    return m.lesson.investigation.cases.map(([,p])=>Number(m.calc(...p).toFixed(3)));
+  };
+  assert.deepEqual(v('phy-parallel-resistors'),[200,200,300]);
+  const [a,b,c]=v('phy-light-distance');assert.ok(a<.12&&b>=.12&&c<.12);
+  assert.deepEqual(v('eng-fluid-gauge'),[1569.6,2354.4,2354.4]);
+  assert.deepEqual(v('chem-gibbs'),[4,0,-4]);
+  assert.deepEqual(v('chem-equilibrium'),[.5,1,2]);
+});

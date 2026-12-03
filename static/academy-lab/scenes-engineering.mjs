@@ -304,6 +304,28 @@ function darcyFriction({model:m,values:v}) {
     'الأنبوبتان تقيسان ارتفاع عمود الماء عند المدخل والمخرج. الفرق الرأسي يمثّل فاقد الرأس. الرسم تخطيطي ومضخّم رأسيًا؛ طول السهم يرمز للسرعة ولا يوجد تسريب.',m,v);
 }
 
+function trapezoidArea({model:m,values:v}) {
+  const [w1,w2]=v, average=(w1+w2)/2, x1=81,x2=399,mid=(x1+x2)/2,y=112;
+  const half=w=>2.45*w;
+  const a=half(w1), b=half(w2), c=half(average);
+  const outline=`M ${x1} ${y-a} L ${x2} ${y-b} V ${y+b} L ${x1} ${y+a} Z`;
+  return card('مسقط أفقي للشريط المقاس',
+    tx(96,25,`البداية: ${input(m,0,w1)}`,ink,15) +
+    tx(384,25,`النهاية: ${input(m,1,w2)}`,ink,15) +
+    tx(240,46,'المتقطع: مستطيل بالعرض المتوسط',teal,14) +
+    path(outline,blue,2.4,blue,.16) + path(outline,blue,2.3) +
+    ln(x1,y-c,x2,y-c,teal,1.7,'6 4') + ln(x1,y+c,x2,y+c,teal,1.7,'6 4') +
+    ln(x1,y-c,x1,y+c,teal,1.7,'6 4') + ln(x2,y-c,x2,y+c,teal,1.7,'6 4') +
+    ln(x1-9,y-a,x1,y-a,muted,1) + ln(x1-9,y+a,x1,y+a,muted,1) +
+    ln(x2,y-b,x2+9,y-b,muted,1) + ln(x2,y+b,x2+9,y+b,muted,1) +
+    dim(x1-9,y-a,x1-9,y+a,muted) + dim(x2+9,y-b,x2+9,y+b,muted) +
+    dim(mid,y-c,mid,y+c,teal) +
+    ln(x1,y+a+5,x1,188,line,1,'4 3') + ln(x2,y+b+5,x2,188,line,1,'4 3') +
+    dim(x1,188,x2,188,muted) + tx(240,182,'40 م',muted,13) +
+    tx(240,213,`العرض المتوسط بين الطرفين: ${measure(average,'م')}`,ink,15),
+    'يظهر شريط الأرض النموذجي بالخط الأزرق، والمستطيل المكافئ في المساحة بالخط المتقطع. اختلاف العرضين يغيّر شكل الشريط؛ مساحة المستطيل تبقى مساوية له إذا كان عرض المستطيل هو المتوسط. الرسم تخطيطي.',m,v);
+}
+
 export default {
   'eng-midspan-moment': midspan,
   'eng-beam-section': section,
@@ -320,4 +342,5 @@ export default {
   'eng-earthwork-section': earthwork,
   'eng-soil-porosity': soilPorosity,
   'eng-darcy-head': darcyFriction,
+  'eng-trapezoid-area': trapezoidArea,
 };

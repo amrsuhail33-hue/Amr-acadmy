@@ -157,3 +157,4 @@
 .al-comparison #compare-readings{list-style:none;padding:0;margin:0}
 .al-comparison #compare-readings li{display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding-block:3px}
 .al-comparison #compare-readings li strong{color:var(--primary)}
+.al-comparison #compare-reset{min-height:40px;margin-block-start:5px}

@@ -139,6 +139,7 @@ function resetComparison(){
   txt('compare-instructions',comparison.instruction||'جرّب الإعدادين، قارن القراءتين، ثم اختر تفسيرك.');
   el('compare-readings').replaceChildren();txt('compare-feedback','');
   txt('compare-progress','0 / '+comparison.cases.length+' قراءات');
+  el('compare-reset').hidden=true;
   el('compare-cases').innerHTML=comparison.cases.map(([label],i)=>'<button type="button" class="al-action" data-case="'+i+'" aria-pressed="false">'+safe(label)+'</button>').join('');
   el('compare-choices').hidden=true;
   el('compare-choices').innerHTML=comparison.choices.map((label,i)=>'<button type="button" class="al-action" data-choice="'+i+'" aria-pressed="false">'+safe(label)+'</button>').join('');
@@ -301,8 +302,13 @@ el('compare-cases').addEventListener('click',e=>{
   });
   el('compare-readings').replaceChildren(...rows);
   txt('compare-progress',seenCases.size+' / '+comparison.cases.length+' قراءات');
+  el('compare-reset').hidden=false;
   el('compare-choices').hidden=seenCases.size<comparison.cases.length;
   renderRun();
+});
+el('compare-reset').addEventListener('click',()=>{
+  resetComparison();
+  el('compare-cases').querySelector('button')?.focus({preventScroll:true});
 });
 el('compare-choices').addEventListener('click',e=>{
   const button=e.target.closest('[data-choice]');if(!button||!comparison)return;

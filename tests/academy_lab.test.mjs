@@ -192,3 +192,14 @@ test('heat, signed grade, dilution and survey comparisons preserve their referen
   const [a,b,c]=outputs('nat-sunlight-delay');
   assert.ok(Math.abs(b-a-9.98)<.02&&Math.abs(c-a-5)<.02);
 });
+
+test('acceleration, surveyed area, saturation and wind scenarios retain their reference behavior',()=>{
+  const reads=id=>{
+    const m=models.find(m=>m.id===id);
+    return m.lesson.investigation.cases.map(([,p])=>m.calc(...p));
+  };
+  assert.deepEqual(reads('phy-newton-cart'),[4,3.6,5]);
+  assert.deepEqual(reads('eng-trapezoid-area'),[480,440,480]);
+  assert.deepEqual(reads('chem-solubility'),[100,150,150]);
+  const [a,b,c]=reads('nat-wind-material');assert.ok(Math.abs(b/a-8)<1e-9&&Math.abs(c/a-2)<1e-9);
+});

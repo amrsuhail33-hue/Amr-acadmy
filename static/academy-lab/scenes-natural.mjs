@@ -341,6 +341,29 @@ function marsSignal({model,values:[distance,processing]}) {
       label(240,247,'الدقائق منذ إرسال السؤال',muted,12))};
 }
 
+function windTurbine({model,values:[speed,area]}) {
+  const power=model.calc(speed,area), powerMax=model.calc(14,600);
+  const cx=237, cy=112, radius=19+53*Math.sqrt(pct(area,600));
+  const windLen=35+76*pct(speed-3,11), powerWidth=350*Math.log1p(power)/Math.log1p(powerMax);
+  const rotor=[0,120,240].map(a=>
+    `<path d="M ${cx-4} ${cy+3} Q ${cx-7} ${cy-radius*.35} ${cx+2} ${cy-radius} Q ${cx+12} ${cy-radius*.74} ${cx+4} ${cy-3} Z" transform="rotate(${a} ${cx} ${cy})" fill="${teal}" stroke="${ink}" stroke-width="1.35"/>`
+  ).join('');
+  return {title:'مساحة تمر بها الرياح وقدرة يلتقطها التوربين',
+    caption:'الدائرة المتقطّعة هي قرص مرور الشفرات كما نراه من الأمام. طول أسهم الرياح يرمز إلى السرعة، لا إلى طول مسارها. شريط القدرة غير خطي لتمييز القراءات الصغيرة؛ الرقم المكتوب هو الناتج بالكيلوواط.',
+    svg:frame(
+      badge(119,31,`الرياح: ${num.format(speed)} م/ث`,blue)+badge(361,31,`مساحة القرص: ${num.format(area)} م²`,teal)+
+      [83,106,129].map(y=>arrow(47,y,47+windLen,y,blue,2+pct(speed,14)*2)).join('')+
+      label(99,156,'مؤشّر السرعة',muted,12)+
+      `<path d="M ${cx-8} 176 L ${cx-4} 119 H ${cx+4} L ${cx+8} 176 Z" stroke="${muted}" fill="${line}" stroke-width="2"/>`+
+      circle(cx,cy,radius+5,teal,'opacity=".13"')+
+      circle(cx,cy,radius+5,'none',`stroke="${teal}" stroke-width="2" stroke-dasharray="5 4"`)+rotor+
+      circle(cx,cy,7,paper,`stroke="${ink}" stroke-width="2"`)+
+      segment(197,188,277,188,line,1.8)+
+      label(379,124,'القدرة التقريبية',muted,13)+label(379,147,`${num.format(power)} ك.و`,ink,18)+
+      segment(65,216,415,216,line,10)+segment(65,216,65+powerWidth,216,teal,10)+
+      label(240,245,'شريط القدرة · مقياس غير خطي',muted,12))};
+}
+
 export default {
   'nat-hill-grade':hill,
   'nat-seismic-lag':seismic,
@@ -360,4 +383,5 @@ export default {
   'nat-plate-drift':plates,
   'nat-inverse-square-light':starlight,
   'nat-sunlight-delay':marsSignal,
+  'nat-wind-material':windTurbine,
 };

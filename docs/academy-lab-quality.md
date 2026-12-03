@@ -41,3 +41,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Individual review · finding comparisons and distinguishing quantities
 
 `phy-water-heating`, `eng-road-grade`, `chem-molarity`, `nat-hill-grade` and `nat-sunlight-delay` have authored interactive lessons. The catalogue's “استقصاءات تطبيقية” filter locates models with bespoke comparisons without hiding the other activities from the default catalogue. Topic, branch and search work together with this filter.
+
+## Individual review · constraints, boundary cases, and particles
+
+`phy-newton-cart`, `eng-trapezoid-area`, `chem-solubility` and `nat-wind-material` now have individually authored visuals, controlled settings and interpretation tasks. The Academy chemistry tab has a neutral-atom practice activity alongside the original periodic table. The model comparison can be reset independently without clearing or changing notebook measurements.

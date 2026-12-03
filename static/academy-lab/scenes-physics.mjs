@@ -83,22 +83,31 @@ function pascal({model, values:[force, ratio]}) {
 }
 
 function newton({model, values:[f,m]}) {
-  const a = model.calc(f,m);
-  const time = .5;
-  const s = .5*a*time*time;
-  const x = d=>78 + d*77;
-  const ticks = Array.from({length:5},(_,i)=>line(x(i),188,x(i),196)+ltr(x(i),212,`${num(i)} m`,C.muted,12)).join('');
-  const markers = [0.25,0.5,0.75].map(t => disk(x(s*t*t),174,3,C.teal)).join('');
-  const w = 47+m*4;
+  const a=model.calc(f,m), time=.5, speed=a*time, distance=.5*a*time*time;
+  const x=d=>58+d*91;
+  const ticks=Array.from({length:5},(_,i)=>line(x(i),179,x(i),185,C.muted,1)+ltr(x(i),200,`${i} m`,C.muted,11)).join('');
+  const markers=[0,.25,.5,.75].map(t=>disk(x(distance*t*t),171,2.5,C.teal)).join('');
+  const speedX=t=>324+t*220, speedY=v=>108-v*4;
+  const cartX=x(distance), bodyWidth=35+m*2.3;
   return {
-    title:'عربة نيوتن: لقطة بعد نصف ثانية',
-    svg: ar(126,36,'القوة المحصلة')+ltr(126,62,`${num(f)} N`,C.teal)+
-      ar(355,36,'كتلة العربة والحمولة')+ltr(355,62,`${num(m)} kg`,C.blue)+
-      line(40,188,438,188,C.ink,3)+ticks+line(x(0),147,x(0),185,C.muted,1,'4 4')+
-      markers+cart(x(s),160,w)+
-      (f>0 ? arrow(x(s)-Math.min(f*2,46),135,x(s),135,C.teal) : '')+
-      ar(78,240,'نقطة البدء',C.muted,12)+ltr(244,240,`a = ${num(a)} m/s²`,C.blue),
-    caption:`بدأت العربة من السكون. بعد نصف ثانية تقطع ${num(s)} متر في النموذج. النقاط الصغيرة تمثّل مواضعها في لحظات متساوية قبل اللقطة؛ زيادة المسافات بينها تُظهر التسارع. ${f === 0 ? 'لم تتغير السرعة لعدم وجود قوة محصلة.' : 'جرّب أن تثبّت القوة وتغيّر كتلة العربة.'}`
+    title:'عربة نيوتن: الحركة خلال نصف ثانية',
+    svg: ar(98,30,'القوة المحصّلة',C.muted,14)+ltr(98,52,`F = ${num(f)} N`,C.teal,14)+
+      ar(215,30,'كتلة العربة والحمولة',C.muted,14)+ltr(215,52,`m = ${num(m)} kg`,C.ink,14)+
+      ar(120,91,'تبدأ العربة من السكون',C.muted,13)+
+      ar(378,18,'تغيّر السرعة مع الزمن',C.muted,14)+
+      line(speedX(0),speedY(15),speedX(0),speedY(0),C.ink,1.2)+line(speedX(0),speedY(0),speedX(.5),speedY(0),C.ink,1.2)+
+      line(speedX(0),speedY(15),speedX(.5),speedY(15),C.line,1,'4 4')+
+      ltr(319,speedY(15)+4,'15 m/s',C.muted,10,'end')+ltr(319,speedY(0)+4,'0',C.muted,10,'end')+
+      ltr(speedX(.5),123,'0.5 s',C.muted,10)+
+      line(speedX(0),speedY(0),speedX(.5),speedY(speed),C.blue,2.6)+disk(speedX(.5),speedY(speed),3.8,C.blue,C.paper)+
+      line(x(0),129,x(0),178,C.muted,1,'4 4')+
+      line(28,177,448,177,C.ink,2.5)+ticks+markers+cart(cartX,160,bodyWidth)+
+      (f>0?arrow(cartX-13,136,cartX-13+18+f*1.2,136,C.teal,3):'')+
+      ar(121,222,'التسارع الثابت',C.muted,13)+ltr(121,246,`a = ${num(a)} m/s²`,C.ink,16)+
+      ar(346,222,'السرعة بعد نصف ثانية',C.muted,13)+ltr(346,246,`v = ${num(speed)} m/s`,C.blue,16),
+    caption:f===0?
+      'القوة المحصّلة صفر، لذلك التسارع صفر. العربة كانت ساكنة في البداية وتظل ساكنة في هذه اللقطة. لو بدأت متحركةً بدلًا من ذلك، لبقيت سرعتها ثابتة عند انعدام القوة المحصّلة.':
+      `على المسار تتحرك العربة ${num(distance)} متر خلال نصف ثانية، والنقاط الصغيرة تشير إلى مواضعها في أزمنة متساوية. السهم الأخضر يمثل القوة، لا السرعة. في منحنى السرعة، الميل يمثل التسارع، وقيمة السرعة عند نصف ثانية هي ${num(speed)} م/ث.`
   };
 }
 

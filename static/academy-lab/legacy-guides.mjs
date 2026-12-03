@@ -1,5 +1,6 @@
 // Load each guided investigation only when its existing Academy tab is opened.
 const entries={
+  chem:['legacy-atom-task',()=>import('./legacy-atom.mjs'),'mountLegacyAtom'],
   math:['math-guided-graph',()=>import('./legacy-math.mjs'),'mountMathInvestigation'],
   electric:['legacy-electric-task',()=>import('./legacy-electric.mjs'),'mountLegacyElectric'],
   architecture:['legacy-room-task',()=>import('./legacy-room.mjs'),'mountLegacyRoom'],

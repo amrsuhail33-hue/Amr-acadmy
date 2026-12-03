@@ -69,15 +69,22 @@ export default {
       caption:'الشريط الأزرق كتلة السكّر، والأخضر كتلة الماء. الكتلة الكلّية هي طول الشريطين معًا؛ لذلك تُقسم كتلة السكّر على مجموع الكتلتين، لا على كتلة الماء وحدها.'};
   },
   'chem-solubility': ({model,values:[s,w]}) => {
-    const dissolved=model.calc(s,w), left=s-dissolved, waterTop=197-(41+w*.59);
-    const bed=Math.min(20,left/10), count=Math.max(1,Math.round(dissolved/9));
-    let svg=group(rect(70,waterTop,150,196-waterTop,blue,5),.18)+cloud(count,78,waterTop+7,132,Math.max(22,177-waterTop),blue)+
-      (left>0?rect(70,196-bed,150,bed,teal,4):'')+
-      vessel(66,66,158,132)+label(145,27,'سعة الذوبان بهذا الماء')+number(145,50,2*w,'g')+
-      key(132,221,blue,'سكر ذائب')+key(132,246,teal,'سكر غير ذائب');
-    svg += label(350,88,'كتلة السكر الذائب')+number(350,113,dissolved,'g')+
-      seg(275,132,425,132,line)+label(350,160,'السكر المتبقي في القاع')+number(350,186,left,'g');
-    return {title:'من المحلول إلى الإشباع',svg,caption:'عندما يبلغ السكر الذائب الحد الذي يسمح به الماء في هذا النموذج، يستقر السكر الزائد في القاع. عدد النقاط وسماكة طبقة القاع تمثيل تقريبي.'};
+    const capacity=2*w, dissolved=model.calc(s,w), left=s-dissolved;
+    const waterTop=174-(29+w*.55), bed=left*.1, base=173-bed;
+    const count=Math.max(1,Math.round(dissolved/10)), spare=capacity-dissolved;
+    const status=spare>0?'غير مشبع: يمكن أن يذوب المزيد':left>0?'مشبع، وفي القاع سكّر زائد':'مشبع حتى من دون سكّر في القاع';
+    const svg=group(rect(70,waterTop,150,173-waterTop,blue,5),.18)+
+      cloud(count,78,waterTop+5,132,Math.max(9,base-waterTop-10),blue)+
+      (left>0?rect(70,base,150,bed,teal,4):'')+vessel(66,62,158,113)+
+      label(145,27,'كتلة الماء')+number(145,49,w,'g')+
+      key(128,201,blue,'سكر ذائب')+key(128,225,teal,'سكر غير ذائب')+
+      label(350,31,'سعة الذوبان')+number(350,52,capacity,'g')+
+      label(350,80,'السكّر الذائب')+number(350,102,dissolved,'g')+
+      seg(275,119,425,119,line)+label(350,146,'السكّر غير الذائب')+number(350,168,left,'g')+
+      label(350,201,'سعة متبقّية')+number(350,224,spare,'g')+
+      tag(242,250,status,{c:ink,size:14});
+    return {title:'المحلول المشبع لا يحتاج إلى راسب ظاهر',svg,
+      caption:'النقاط تمثّل السكّر الذائب تقريبًا. الشريط الأخضر يمثّل الزائد غير الذائب في القاع. سعة الذوبان تخص كمية الماء عند درجة الحرارة المفترضة ولا ترتفع بمجرد إضافة المزيد من السكّر.'};
   },
   'chem-absorbance': ({model,values:[c,l]}) => {
     const A=model.calc(c,l), transmitted=10**(-A), w=54+l*37, x=157, right=x+w;

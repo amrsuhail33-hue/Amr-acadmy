@@ -310,3 +310,17 @@ test('virtual generator, temperature gap, classroom column and pressure scenario
   assert.deepEqual(v('eng-hydrostatic-wall'),[16.55,38.63,45.98]);
   assert.deepEqual(v('chem-effusion'),[1,2,.5]);
 });
+
+test('all nature models offer assessed investigations with scene and scientific readings',async()=>{
+  const {comparisons}=await import('../static/academy-lab/compare-cases.mjs');
+  assert.equal(nature.filter(m=>m.lesson?.investigation||comparisons[m.id]).length,25);
+  const values=id=>{
+    const m=nature.find(m=>m.id===id);
+    return m.lesson.investigation.cases.map(([,p])=>Number(m.calc(...p).toFixed(1)));
+  };
+  assert.deepEqual(values('nat-map-scale'),[4,8,4]);
+  assert.deepEqual(values('nat-rock-porosity'),[50,100,40]);
+  const [a,b,c]=values('nat-dew-point');assert.ok(a<18&&b>18&&c>b);
+  assert.deepEqual(values('nat-parallax'),[5,2.5,5]);
+  assert.deepEqual(values('nat-tree-canopy'),[20000,30000,40000]);
+});

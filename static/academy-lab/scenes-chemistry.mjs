@@ -156,6 +156,79 @@ export default {
     return {title:'عداد العدد ومقياس المردود الكمّي',svg,
       caption:'الأسهم على اليسار ترمز إلى الفوتونات التي امتصّتها الصبغة، لا كل الضوء الساقط. الأسهم الصفراء تمثّل ضوء التألّق الجديد، وليس ضوءًا نافذًا. الشريط يوزّع كل مئة فوتون ممتصّ إلى الحصتين. عدد الأسهم للتوضيح؛ القيم المكتوبة هي العدّ المتوقع.'};
   },
+  'chem-diffusion': ({model,values:[x,d]}) => {
+    const center=240, scale=31, edge=x*scale;
+    const extent=[.13,.24,.39,.57,.72,.85,1.01,1.18,1.39,1.62,1.88];
+    const rms=Math.sqrt(extent.reduce((acc,v)=>acc+v*v,0)/extent.length);
+    const time=model.calc(x,d);
+    const particles=points(extent.length,j=>[-1,1].map((sign,k)=>{
+      const xx=center+sign*extent[j]/rms*edge;
+      const y=92+((j*29+k*11)%34);
+      return dot(xx,y,j%4===0?3.2:2.7,teal,.76);
+    }).join(''));
+    const ticks=[-6,-4,-2,0,2,4,6].map(mm=>{
+      const xx=center+mm*scale;
+      return seg(xx,142,xx,149,muted,1.2)+tag(xx,162,f(mm),{size:11,c:muted,dir:'ltr'});
+    }).join('');
+    const l=center-edge,r=center+edge;
+    const svg=tag(center,27,'إزاحة جسيمات الصبغة حول البداية',{size:16})+
+      rect(35,52,410,91,paper,14)+border(35,52,410,91,14)+
+      group(rect(37,76,406,65,blue,10),.12)+
+      seg(center,61,center,141,muted,1.3)+
+      group(rect(l,77,2*edge,64,teal,0),.17)+
+      seg(l,77,l,141,teal,1.6)+seg(r,77,r,141,teal,1.6)+particles+
+      tag(center,69,'البداية',{size:12,c:muted})+ticks+
+      label(center,181,'إزاحة موقّعة على محور واحد (mm)')+
+      seg(48,193,432,193,line,1)+
+      label(120,215,'الزمن المميز')+number(120,239,time,'min')+
+      label(353,215,'من البداية إلى إحدى العلامتين')+number(353,239,x,'mm');
+    return {title:'الاتساع حول نقطة البداية وليس جبهة صلبة',svg,
+      caption:'النقاط عيّنة توضيحية ثابتة على محور واحد؛ مواضعها الرأسية لتفادي التراكب فقط. المسافة المميّزة تمتد من البداية إلى إحدى العلامتين، وبعض الجسيمات تتجاوزها. يبيّن المؤقّت زمن بلوغ هذا الاتساع في النموذج.'};
+  },
+  'chem-enzyme-model': ({model,values:[s,k]}) => {
+    const current=model.calc(s,k), x0=225, y0=199, w=215, h=135;
+    const x=s=>x0+w*s/12, y=p=>y0-h*p/100;
+    const graph=points(49,i=>`${x(i/4)},${y(model.calc(i/4,k))} `);
+    const pieces=points(20,i=>{
+      const px=44+(i%5)*23, py=77+Math.floor(i/5)*23, filled=Math.max(0,Math.min(1,current/5-i));
+      return group(rect(px,py,19,19,line,3),.32)+(filled?rect(px,py+19-19*filled,19,19*filled,teal,2):'')+
+        border(px,py,19,19,3);
+    });
+    const yTicks=[0,50,100].map(v=>seg(x0,y(v),x0+w,y(v),line,1)+
+      tag(x0-15,y(v)+4,f(v)+'٪',{size:11,dir:'ltr',c:muted})).join('');
+    const kmGuides=seg(x(k),y(50),x(k),y0,muted,1.6)+dot(x(k),y(50),5,muted);
+    return {title:'سرعة ترتفع، ثم يقترب المنحنى من سقفه',
+      caption:'المربّعات تبيّن نسبة السرعة من حدها الأعلى فقط؛ لا تمثّل جزيئات أو مواقع حقيقية. النقطة الخضراء قراءتك، والرمادية عند S = Km وحيث السرعة 50٪.',
+      svg:label(98,33,'نسبة السرعة')+pieces+number(99,194,current,'٪')+
+        tag(99,234,`Km تساوي ${f(k)}`,{size:14,c:muted})+
+        label(334,33,'السرعة مقارنةً بحدها الأعلى')+yTicks+
+        seg(x0,y0,x0+w,y0,muted,1.5)+seg(x0,y0-h,x0,y0,muted,1.5)+
+        points(5,i=>tag(x(i*3),220,f(i*3),{size:12,c:muted,dir:'ltr'}))+
+        `<polyline points="${graph}" fill="none" stroke="${blue}" stroke-width="3" stroke-linejoin="round"/>`+
+        kmGuides+seg(x(s),y0,x(s),y(current),teal,1.7)+dot(x(s),y(current),5.7,teal)+
+        label(334,247,'تركيز S (mmol/L)')};
+  },
+  'chem-arrhenius': ({model,values:[e,t]}) => {
+    const current=model.calc(e,t), left=62, right=425, top=72, bottom=199;
+    const x=temp=>left+(right-left)*(temp-250)/200;
+    const y=value=>bottom-(bottom-top)*value/60;
+    const curve=points(61,i=>{
+      const temp=250+200*i/60;
+      return `${x(temp).toFixed(2)},${y(model.calc(e,temp)).toFixed(2)} `;
+    });
+    const grid=[0,15,30,45,60].map(value=>seg(left,y(value),right,y(value),line,1)+
+      tag(45,y(value)+4,f(value)+'%',{dir:'ltr',size:12,c:muted})).join('');
+    const marks=[250,300,350,400,450].map(temp=>seg(x(temp),bottom,x(temp),bottom+6,muted,1.3)+
+      tag(x(temp),222,f(temp),{dir:'ltr',size:12,c:muted})).join('');
+    const svg=label(103,24,'الحاجز الطاقي')+number(103,49,e,'kJ/mol')+
+      label(366,24,'قيمة العامل عند المؤشّر')+number(366,49,current,'%')+grid+marks+
+      seg(left,top,left,bottom,muted,1.4)+seg(left,bottom,right,bottom,muted,1.4)+
+      `<polyline points="${curve}" fill="none" stroke="${blue}" stroke-width="3" stroke-linejoin="round"/>`+
+      seg(x(t),bottom,x(t),y(current),teal,2)+dot(x(t),y(current),5,teal)+
+      label(243,248,'الحرارة المطلقة (K)');
+    return {title:'منحنى عامل أرهينيوس، لا منحنى الاتزان',svg,
+      caption:'كل منحنى يخص الحاجز المختار. تغيير الحرارة يحرّك نقطة القراءة على المنحنى؛ تغيير الحاجز يغيّر المنحنى. القيم ليست زمنًا ولا نسبة نواتج.'};
+  },
   'chem-absorbance': ({model,values:[c,l]}) => {
     const A=model.calc(c,l), transmitted=10**(-A), w=54+l*37, x=157, right=x+w;
     const bar={x:45,y:224,w:390,h:16};

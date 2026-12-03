@@ -726,15 +726,75 @@ function lightDistance({model,values:[power,distance]}) {
   };
 }
 
+function momentumCart({model,values:[m1,m2]}) {
+  const common=model.calc(m1,m2), total=m1+m2;
+  const momentum=2*m1, beforeKE=2*m1, afterKE=.5*total*common**2;
+  const w1=38+m1*16, w2=38+m2*16;
+  const left=241-w1/2, right=241+w2/2+4;
+  return {
+    title:'التحام عربتين: زخم النظام محفوظ والطاقة الحركية تنقص',
+    svg: ar(78,25,'قبل التلامس',C.muted,14)+
+      ltr(152,53,`m₁ = ${num(m1)} kg`,C.blue,14)+ltr(344,53,`m₂ = ${num(m2)} kg`,C.teal,14)+
+      line(39,103,439,103,C.ink,2.1)+cart(152,86,w1,C.blue)+cart(344,86,w2,C.teal)+
+      arrow(183,86,227,86,C.blue,2.5)+ltr(247,91,'2 m/s',C.ink,11,'start')+
+      ltr(412,91,'0 m/s',C.muted,11)+
+      ar(78,132,'بعد الالتحام',C.muted,14)+ltr(242,135,`${num(total)} kg`,C.ink,14)+
+      line(39,184,439,184,C.ink,2.1)+cart(left,167,w1,C.blue)+cart(right,167,w2,C.teal)+
+      line(238,168,248,168,C.ink,3)+
+      arrow(318,167,322+common*33,167,C.blue,2.6)+ltr(425,151,`v = ${num(common)} m/s`,C.blue,13)+
+      ar(129,213,'الزخم قبل وبعد',C.muted,13)+ltr(129,237,`${num(momentum)} kg·m/s`,C.ink,14)+
+      ar(357,213,'الطاقة الحركية',C.muted,13)+ltr(357,237,`${num(beforeKE)} → ${num(afterKE)} J`,C.teal,14),
+    caption:`السهم يدلّ على اتجاه الحركة. زخم النظام ${num(momentum)} كغ·م/ث قبل التصادم وبعده؛ والكتلة المجمّعة تحدد سرعة العربتين الملتحمتين. نقصت الطاقة الحركية بمقدار ${num(beforeKE-afterKE)} جول وتحولت إلى أشكال أخرى كالحرارة والتشوه.`
+  };
+}
+
+function gasPiston({model,values:[volume,temp]}) {
+  const pressure=model.calc(volume,temp), reference=model.calc(1,240);
+  const capX=42+volume*48,Y=p=>196-p*.42,X=v=>205+(v-.5)*118;
+  const samples=t=>Array.from({length:141},(_,i)=>{
+    const v=.5+2*i/140;
+    return [X(v),Y(model.calc(v,t))];
+  });
+  const dots=Array.from({length:16},(_,i)=>{
+    const px=45+(capX-50)*((i*.618034+.07)%1);
+    const py=86+57*((i*.381966+.2)%1);
+    return disk(px,py,2.1,C.teal);
+  }).join('');
+  return {
+    title:'المكبس المثالي: طريقان لمضاعفة الضغط',
+    svg: ar(104,27,'كمية الغاز ثابتة',C.muted,14)+ltr(104,50,'0.04 mol',C.ink,14)+
+      rect(42,76,capX-42,74,C.teal,'none',2,.17)+dots+
+      path('M176 75H42V151H176',C.ink,2)+
+      line(capX,76,capX,150,C.ink,4)+line(capX,112,183,112,C.ink,2)+
+      ltr(111,174,`V = ${num(volume)} L`,C.ink,14)+ltr(111,195,`T = ${num(temp)} K`,C.teal,14)+
+      ar(326,27,'الضغط عند ثبات الحرارة المختارة',C.muted,13)+
+      line(X(.5),Y(0),X(2.5),Y(0),C.ink,1.2)+line(X(.5),Y(0),X(.5),Y(320),C.ink,1.2)+
+      ltr(199,Y(320)+4,'320',C.muted,10,'end')+ltr(199,Y(0)+4,'0',C.muted,10,'end')+ltr(204,53,'kPa',C.muted,10)+
+      Array.from({length:5},(_,i)=>{
+        const vol=.5+i*.5;
+        return line(X(vol),Y(0),X(vol),Y(0)+5,C.muted,1)+ltr(X(vol),214,num(vol),C.muted,10);
+      }).join('')+
+      line(X(.5),Y(2*reference),X(2.5),Y(2*reference),C.teal,1.3,'4 5')+
+      `<g stroke-dasharray="4 4">${poly(samples(240),C.muted,1.4)}</g>`+
+      poly(samples(temp),C.blue,2.6)+
+      disk(X(1),Y(reference),3.8,C.paper,C.muted)+disk(X(volume),Y(pressure),4.4,C.teal,C.paper)+
+      ltr(132,244,`P = ${num(pressure)} kPa`,C.blue,15)+
+      ltr(363,244,`2P₀ = ${num(2*reference)} kPa`,C.teal,13),
+    caption:`عدد النقاط لا يتغيّر؛ تحرّك المكبس في الرسم يغيّر الحجم فقط. المنحنى الأزرق عند الحرارة المختارة، والرمادي عند 240 كلفن. النقطة الجوفاء تمثّل أ (1 لتر، 240 كلفن) بضغط ${num(reference)} كيلوباسكال. الخط الأخضر المتقطّع يقع عند ضعف هذا الضغط.`
+  };
+}
+
 export default {
   'phy-pascal': pascal,
   'phy-buoyancy': buoyancy,
   'phy-newton-cart': newton,
+  'phy-momentum-cart': momentumCart,
   'phy-door-torque': doorTorque,
   'phy-pendulum': pendulum,
   'phy-insulation': insulation,
   'phy-water-heating': waterHeating,
   'phy-expansion': expansion,
+  'phy-gas-piston': gasPiston,
   'phy-spring': spring,
   'phy-sound-wave': waves,
   'phy-string-frequency': stringFrequency,

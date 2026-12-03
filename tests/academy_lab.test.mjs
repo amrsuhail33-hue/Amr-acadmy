@@ -372,3 +372,27 @@ test('circuit, light threshold, fluid pressure and equilibrium cases retain thei
   assert.deepEqual(v('chem-gibbs'),[4,0,-4]);
   assert.deepEqual(v('chem-equilibrium'),[.5,1,2]);
 });
+
+test('all 100 models retain individually authored instruction, assessment and dynamic visuals',async()=>{
+  const {comparisons}=await import('../static/academy-lab/compare-cases.mjs');
+  const scenes={...physicsScenes,...engineeringScenes,...chemistryScenes,...natureScenes};
+  for(const m of models){
+    const inquiry=m.lesson?.investigation??comparisons[m.id];
+    assert.ok(m.lesson?.audience&&m.lesson?.context&&m.lesson?.focus,m.id);
+    assert.ok(inquiry?.choices[inquiry.correct]&&inquiry.why,m.id);
+    assert.equal(typeof scenes[m.id],'function',m.id);
+  }
+  assert.equal(Object.keys(scenes).length,100);
+});
+
+test('the final five models have validated reasoning cases',()=>{
+  const v=id=>{
+    const m=models.find(m=>m.id===id);
+    return m.lesson.investigation.cases.map(([,p])=>Number(m.calc(...p).toFixed(2)));
+  };
+  assert.deepEqual(v('phy-momentum-cart'),[1.33,.8,1]);
+  const [a,b,c]=v('phy-gas-piston');assert.ok(Math.abs(b-2*a)<.02);assert.equal(b,c);
+  assert.deepEqual(v('chem-arrhenius').map(Math.round),[20,30,9]);
+  assert.deepEqual(v('chem-enzyme-model'),[50,66.67,80]);
+  assert.deepEqual(v('chem-diffusion'),[6,24,12]);
+});

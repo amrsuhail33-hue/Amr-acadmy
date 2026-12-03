@@ -97,3 +97,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Individual review · thresholds and equilibrium
 
 `phy-parallel-resistors`, `phy-light-distance`, `eng-fluid-gauge`, `chem-gibbs` and `chem-equilibrium` add individual scenes and engineering/science interpretations. They distinguish one branch from the whole circuit, source from detector, pressure difference from absolute pressure, and thermodynamic direction from speed or net change.
+
+## Final coverage · all 100 models
+
+`phy-momentum-cart`, `phy-gas-piston`, `chem-arrhenius`, `chem-enzyme-model` and `chem-diffusion` complete the individual model review. Every catalogue model has a tailored Arabic brief, a dynamic scene, and a three- or two-setting assessed investigation (embedded with the model or in the comparison registry). The original ten guided tasks per model and the ten standalone challenges remain intact. Continue routine scientific/accessibility regression checks when modifying the catalogue; do not count a shared interface change as a new model.

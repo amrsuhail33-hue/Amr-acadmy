@@ -21,3 +21,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Individual review · five model comparisons
 
 `phy-pendulum`, `phy-string-frequency`, `eng-soil-dry-density`, `eng-permeability`, and `chem-mass-percent` have individual context, diagrams, a two-preset guided comparison using the same instruments, and a retryable interpretation with an explanation. The presets do not mark the regular activities complete or save fake readings.
+
+## Individual review · two nature models and three existing tools
+
+`nat-seismic-lag` and `nat-reflective-roof` now have model-specific scenes and guided comparisons. The existing Mathematics, Electricity and Architecture tabs gain individual investigations (slope and intercept; resistor topology at fixed voltage; furniture placement and drawing scale). Their existing tools remain accessible without moving to another tab or site.

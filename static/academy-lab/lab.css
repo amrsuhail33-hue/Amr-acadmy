@@ -152,3 +152,4 @@
 .al-comparison h4{margin:0;font-size:1.03rem;color:var(--text-main)}
 .al-comparison :is(#compare-readings,#compare-feedback):not(:empty){margin-block:7px 0;padding:7px 9px;border-inline-start:3px solid var(--primary);background:var(--primary-light)}
 .al-comparison .al-action[aria-pressed=true]{border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+.legacy-investigation:not(:empty){margin-block:12px}

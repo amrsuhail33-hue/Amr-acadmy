@@ -133,4 +133,6 @@ test('comparison presets fit existing instruments and encode scientific referenc
   const [e,f]=read('eng-permeability');assert.ok(Math.abs(e/2-f)<1e-10);
   const [g,h]=read('phy-pendulum');assert.ok(Math.abs(h/g-Math.sqrt(2))<1e-10);
   const [j,k]=read('phy-string-frequency');assert.ok(Math.abs(j-k)<1e-10);
+  const [l,m]=read('nat-seismic-lag');assert.ok(Math.abs(2*l-m)<1e-10);
+  assert.deepEqual(read('nat-reflective-roof'),[600,200]);
 });

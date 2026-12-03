@@ -37,19 +37,27 @@ function hill({model,values:[rise,run]}) {
 }
 
 function seismic({model,values:[lag,vs]}) {
-  const d=model.calc(lag,vs), tP=d/6, tS=d/vs, domain=tS+Math.max(2,.13*tS); const fx=(t)=>72+t/domain*337;
-  const wave=(ey,t,col,w,wavelength)=> {
-    const end=fx(t); let path=`M72,${ey}`;
-    for(let x=74;x<end;x+=2)path+=` L${x},${(ey+8*Math.sin((x-72)/wavelength)).toFixed(2)}`;
-    return segment(72,ey,426,ey,line,1)+`<path d="${path} L${end},${ey}" fill="none" stroke="${col}" stroke-width="${w}"/>`+circle(end,ey,5,col)+segment(end,ey,end,183,col,1.7,'stroke-dasharray="4 4"');
+  const d=model.calc(lag,vs), tP=d/6, tS=d/vs;
+  const left=72, right=432, fx=t=>left+(right-left)*pct(t,180);
+  const timing=(t,y,color)=>{
+    const x=fx(t);
+    return segment(left,y,right,y,line,2)+segment(left,y,x,y,color,4)+circle(x,y,6,color)
+      +segment(x,y+8,x,151,color,1.5,'stroke-dasharray="4 5"');
   };
-  return {title:'مخطط زمني لوصول الموجتين', caption:'تبدأ الموجتان معًا. النقطة الأخيرة على كل صف هي لحظة وصولها إلى المحطة؛ المحور يعيد ضبط مداه مع التجربة. الخط المتعرّج رسم توضيحي وليس تسجيلًا زلزاليًا.',
-    svg:frame(badge(240,29,`البُعد: ${num.format(d)} كم`,teal)+
-      label(38,88,'P',blue,18)+label(38,145,'S',teal,18)+wave(85,tP,blue,2.7,7)+wave(141,tS,teal,2.7,5)+
-      label(fx(tP),70,`${num.format(tP)} ث`,ink,14)+label(fx(tS),125,`${num.format(tS)} ث`,ink,14)+
-      arrow(72,183,435,183,muted,2)+segment(fx(tP),199,fx(tS),199,amber,3)+
-      segment(fx(tP),193,fx(tP),204,amber,2)+segment(fx(tS),193,fx(tS),204,amber,2)+
-      label(241,231,`تأخُّر الموجة S: ${num.format(lag)} ث`))};
+  const timeTicks=[0,30,60,90,120,150,180].map(t=>{
+    const x=fx(t);
+    return segment(x,151,x,158,line,1.5)+label(x,176,num.format(t),muted,12);
+  }).join('');
+  return {title:'المحطة نفسها تسجّل وصولين مختلفين', caption:'كل صف يبدأ وقت حدوث الزلزال، ونقطته الملوّنة تمثّل لحظة الوصول إلى المحطة. محور الزمن ثابت لتقارن المحاولات. الفرق بين الوصولين يساعد في تقدير البُعد، لا اتجاه المصدر، ولا يمثّل مقدار الزلزال.',
+    svg:frame(
+      badge(137,35,`وصول P: ${num.format(tP)} ث`,blue)+badge(343,35,`وصول S: ${num.format(tS)} ث`,teal)+
+      label(42,85,'P',blue,18)+label(42,126,'S',teal,18)+timing(tP,80,blue)+timing(tS,121,teal)+
+      segment(left,151,right,151,muted,1.5)+timeTicks+
+      label(256,194,'الزمن منذ حدوث الزلزال (ثانية)',muted,12)+
+      segment(fx(tP),207,fx(tS),207,amber,4)+
+      segment(fx(tP),201,fx(tP),213,amber,2)+segment(fx(tS),201,fx(tS),213,amber,2)+
+      label(119,239,`فرق الوصول: ${num.format(lag)} ث`,ink,14)+
+      label(350,239,`البُعد المقدّر: ${num.format(d)} كم`,ink,14))};
 }
 
 function geothermal({model,values:[depth,gradient]}) {
@@ -159,14 +167,22 @@ function solar({model,values:[area,sun]}) {
 }
 
 function reflect({model,values:[sun,reflected]}) {
-  const intensity=sun/1000, R=reflected/100, heat=model.calc(sun,reflected);
-  return {title:'تقسيم الأشعة الشمسية عند السطح',caption:'السهم الأصفر يدخل إلى السطح، والأزرق يخرج منه، والأحمر يرمز إلى الطاقة الممتصّة. السطح معتم فلا يمر الضوء من خلاله. هذا ليس نموذجًا لدرجة حرارة السطح.',
-    svg:frame(rect(68,155,344,37,ink,`rx="8" opacity="${.23+(1-R)*.67}"`)+
-      arrow(165,66,229,149,amber,4+9*intensity)+arrow(239,148,308,68,blue,2+11*intensity*R)+
-      arrow(235,158,235,204,'#c85848',2+11*intensity*(1-R))+
-      label(123,49,`ساقط: ${num.format(sun)} واط/م²`,ink,15)+
-      label(344,49,`منعكس: ${num.format(sun*R)} واط/م²`,ink,15)+
-      badge(235,232,`ممتص: ${num.format(heat)} واط/م²`,teal))};
+  const heat=model.calc(sun,reflected), returned=sun-heat, R=reflected/100;
+  const barX=52, barW=376, reflectX=barW*pct(returned,1000), absorbedX=barW*pct(heat,1000);
+  const warm='#c85848';
+  return {title:'ميزانية الإشعاع عند سطح معتم',caption:'السهم الأصفر يسقط على السطح، والأزرق يرتد منه. تحت الرسم، مجموع الجزأين الملونين يساوي الإشعاع الساقط. الأحمر يمثّل ما يمتصه السطح، لا ضوءًا يعبر السقف، ولا يحسب النموذج درجة حرارته.',
+    svg:frame(
+      label(130,37,`ساقط: ${num.format(sun)} واط/م²`,ink,14)+
+      label(350,37,`معامل الانعكاس: ${num.format(reflected)}٪`,ink,14)+
+      arrow(144,60,233,119,amber,3+8*pct(sun,1000))+arrow(241,118,324,63,blue,2+9*pct(returned,1000))+
+      segment(237,62,237,130,muted,1.5,'stroke-dasharray="4 5"')+
+      rect(86,126,308,22,ink,`rx="6" opacity="${.17+(1-R)*.72}"`)+
+      rect(86,126,308,22,'none',`rx="6" stroke="${muted}" stroke-width="1.5"`)+
+      label(240,174,'تقسيم القدرة الشمسية الساقطة لكل متر مربع',muted,13)+
+      rect(barX,190,barW,20,line,'rx="4" opacity=".24"')+
+      rect(barX,190,reflectX,20,blue)+rect(barX+reflectX,190,absorbedX,20,warm)+
+      circle(61,233,6,blue)+label(151,238,`منعكس: ${num.format(returned)} واط/م²`,ink,13)+
+      circle(263,233,6,warm)+label(355,238,`ممتص: ${num.format(heat)} واط/م²`,ink,13))};
 }
 
 

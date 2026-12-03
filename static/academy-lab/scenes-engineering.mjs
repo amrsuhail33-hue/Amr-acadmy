@@ -432,6 +432,25 @@ function nominalStrain({model:m,values:v}) {
     'العلامتان تحدان منطقة القياس الفعلية، والجزء الملوّن الزائد يرمز إلى الاستطالة المكبَّرة، لا إلى بدء تغيّر شكل المقطع. الانفعال يقارن هذه الزيادة بطول المنطقة الأصلية.',m,v);
 }
 
+function azimuthEast({model:m,values:v}) {
+  const [length,angle]=v, a=angle*Math.PI/180;
+  const x=240,y=121, r=length*.78, endX=x+r*Math.sin(a), endY=y-r*Math.cos(a);
+  const e=m.calc(...v), north=length*Math.cos(a), hasEast=Math.abs(e)>1e-8, arc=24;
+  const cx=x+arc*Math.sin(a), cy=y-arc*Math.cos(a), projectionY=Math.abs(y-endY)<3?y+11:y;
+  const eastText=hasEast?(`${measure(Math.abs(e),'م')} ${e>0?'شرقًا':'غربًا'} من نقطة البداية`):'لا انتقال شرقًا أو غربًا';
+  const cardinal=(n)=>Math.abs(n)<1e-8?'لا انتقال شمالًا أو جنوبًا':`${measure(Math.abs(n),'م')} ${n>0?'شمالًا':'جنوبًا'}`;
+  return card('إسقاط المسار على محور الشرق والغرب',
+    tx(240,22,`المسار: ${input(m,0,length)} · السمت: ${input(m,1,angle)}`,ink,15) +
+    ln(x,36,x,204,line,1.6) + ln(104,y,376,y,line,1.6) +
+    tx(208,42,'شمال',muted,14) + tx(272,202,'جنوب',muted,14) +
+    tx(403,y+5,'شرق (+)',muted,14) + tx(74,y+5,'غرب (−)',muted,14) +
+    (angle>0?path(`M ${x} ${y-arc} A ${arc} ${arc} 0 ${angle>180?1:0} 1 ${cx} ${cy}`,muted,1.75,'none',.86):'') +
+    (hasEast?ln(endX,endY,endX,projectionY,teal,1.7,'4 4')+arrow(x,projectionY,endX,projectionY,teal,2.6)+circ(endX,projectionY,4,teal,paper):'') +
+    arrow(x,y,endX,endY,blue,3) + circ(x,y,4.5,ink,paper) + circ(endX,endY,4,blue,paper) +
+    tx(107,211,cardinal(north),muted,13) + tx(362,211,eastText,teal,13),
+    'قوس السمت يبدأ من أعلى المخطط (الشمال) ويدور مع عقارب الساعة. نسقط رأس المسار الأزرق عموديًا على المحور الأفقي لقراءة المركبة الشرقية، ويُزاح سهمها الأخضر قليلًا إذا تطابق مع المسار حتى يبقى واضحًا. المحوران لهما المقياس نفسه.',m,v);
+}
+
 export default {
   'eng-midspan-moment': midspan,
   'eng-beam-section': section,
@@ -453,4 +472,5 @@ export default {
   'eng-thermal-expansion': thermalExpansion,
   'eng-reynolds': reynoldsPipe,
   'eng-nominal-strain': nominalStrain,
+  'eng-azimuth-east': azimuthEast,
 };

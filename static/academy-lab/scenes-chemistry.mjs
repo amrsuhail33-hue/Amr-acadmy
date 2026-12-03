@@ -261,22 +261,24 @@ export default {
       caption:'الأزرق للأخفّ والأخضر للأثقل. الشريط العلوي يعرض نصيب كل نظير من عدد الذرات؛ السهم السفلي يعرض متوسط الكتلة، وليس كتلة نظير ثالث. عند تغيير الوفرة وحدها تبقى علامتا النظيرين في مكانهما.'};
   },
   'chem-ion-electrons': ({model,values:[z,q]}) => {
-    const e=model.calc(z,q), cx=132, cy=133;
-    const shells=[2,8,8,20], radii=[24,43,63,85];
-    let remaining=e;
-    let svg=points(radii.length,i=>`<circle cx="${cx}" cy="${cy}" r="${radii[i]}" fill="none" stroke="${line}" stroke-width="1.5" stroke-dasharray="4 4"/>`);
-    svg += dot(cx,cy,12,teal);
-    svg += radii.map((r,i)=>{
-      const n=Math.min(remaining,shells[i]); remaining-=n;
-      return points(n,j=>{
-        const angle=2*Math.PI*j/n+i*.53;
-        return dot(cx+Math.cos(angle)*r,cy+Math.sin(angle)*r,3.5,blue);
-      });
-    }).join('');
-    svg+=key(128,241,blue,'إلكترون')+label(353,76,'بروتونات النواة')+number(353,101,z)+
-      label(353,134,'إلكترونات الأيون')+number(353,159,e)+
-      label(353,192,'الشحنة الصافية')+tag(353,221,`${q>0?'+':''}${f(q)} e`,{size:18,dir:'ltr'});
-    return {title:'عدّ الإلكترونات والبروتونات',svg,caption:'كل نقطة زرقاء إلكترون، والمركز يمثّل النواة مجتمعة. حلقات الرسم تنظّم العدّ فقط، ولا تمثّل المدارات أو التوزيع الإلكتروني الحقيقي في الذرة.'};
+    const e=model.calc(z,q), paired=Math.min(z,e);
+    const counter=(n,x,y,color,symbol,kind)=>points(n,i=>{
+      const xx=x+(i%10)*16, yy=y+Math.floor(i/10)*18;
+      return `<g data-particle="${kind}">${i>=paired?`<circle cx="${xx}" cy="${yy}" r="7" fill="none" stroke="${ink}" stroke-width="1" stroke-dasharray="2 1"/>`:''}${
+        dot(xx,yy,5,color)}${tag(xx,yy+3.1,symbol,{size:9,c:paper,weight:800,dir:'ltr'})}</g>`;
+    });
+    const charge=`${q>0?'+':''}${f(q)} e`;
+    const status=q===0?'يتساوى العددان: ذرّة متعادلة':q>0?'فائض في عدد البروتونات: أيون موجب':'فائض في عدد الإلكترونات: أيون سالب';
+    const svg=label(132,28,'بروتونات (+)')+number(132,52,z)+
+      label(352,28,'إلكترونات (−)')+number(352,52,e)+
+      rect(41,67,181,96,paper,9)+border(41,67,181,96,9)+
+      rect(261,67,181,96,paper,9)+border(261,67,181,96,9)+
+      counter(z,60,89,teal,'+','p')+counter(e,280,89,blue,'−','e')+
+      label(240,187,'الشحنة الصافية: البروتونات ناقص الإلكترونات')+
+      tag(240,218,charge,{size:21,dir:'ltr'})+
+      label(240,246,status);
+    return {title:'ميزان البروتونات والإلكترونات',svg,
+      caption:'كل علامة تمثّل جسيمًا واحدًا، والإطار المتقطّع يميّز الجسيمات التي ليس لها مقابل في العدّ. الصندوقان لترتيب العدّ وليسا رسمًا لمواضع الجسيمات داخل الذرّة.'};
   },
   'chem-first-order': ({model,values:[t,k]}) => {
     const x0=64, y0=205, w=365, h=146, x=s=>x0+w*s/24, y=c=>y0-h*c/100;

@@ -286,19 +286,36 @@ function divider({model,values:[r1,r2]}) {
 }
 
 function capacitor({model,values:[cap,t]}) {
-  const v=model.calc(cap,t);
-  const x = time=>60+time*72;
-  const y = value=>204-value*29;
-  const trace=poly(Array.from({length:151},(_,i)=>[x(i/30),y(model.calc(cap,i/30))]));
+  const v=model.calc(cap,t), threshold=3, source=5;
+  const tau=cap*0.001; // 1000 Ω × capacitance in farads
+  const crossing=-tau*Math.log1p(-threshold/source);
+  const X=time=>185+time*51;
+  const Y=value=>189-value*24;
+  const trace=poly(Array.from({length:201},(_,i)=>[X(i/40),Y(model.calc(cap,i/40))]));
+  const timingOK=crossing>=.5&&crossing<=1;
+  const ticks=Array.from({length:6},(_,i)=>ltr(175,Y(i)+4,num(i),C.muted,11,'end')+ltr(X(i),207,num(i),C.muted,11)).join('');
   return {
-    title:'منحنى شحن المكثّف مع الزمن',
-    svg: ar(215,31,'الخط المتقطع هو جهد البطارية',C.muted,13)+ltr(397,31,`C = ${num(cap)} µF`,C.ink,14)+
-      line(60,y(0),60,y(5),C.ink)+line(60,y(0),426,y(0),C.ink)+line(62,y(5),425,y(5),C.line,2,'5 4')+
-      Array.from({length:6},(_,i)=>ltr(48,y(i)+4,num(i),C.muted,12,'end')+ltr(x(i),222,num(i),C.muted,12)).join('')+
-      ltr(41,54,'V',C.muted,12)+ar(370,245,'الزمن بالثواني',C.muted,12)+trace+
-      line(x(t),y(v),x(t),204,C.teal,1.5,'4 4')+disk(x(t),y(v),5,C.teal,C.paper)+
-      ltr(198,245,`${num(t)} s → ${num(v)} V`,C.blue,15),
-    caption:'تتقدم النقطة الخضراء على المنحنى عند تغيير لحظة القياس. تغيير سعة المكثّف يعيد رسم المنحنى نفسه: السعة الأكبر تشحن أبطأ في هذه الدائرة.'
+    title:'شحن المكثّف: متى يعبر المنحنى جهد تشغيل المؤشّر؟',
+    svg: ar(89,29,'دائرة افتراضية',C.muted,14)+ltr(89,50,`C = ${num(cap)} µF`,C.ink,14)+
+      path('M45 114V88H69 M117 88H140V124 M140 140V169H45V134',C.ink,2.1)+
+      zigzag(69,88,117,C.blue)+
+      line(33,114,57,114,C.ink,2.8)+line(38,134,52,134,C.ink,2.8)+
+      line(127,124,153,124,C.teal,2.9)+line(127,140,153,140,C.teal,2.9)+
+      ltr(91,75,'1 kΩ',C.blue,12)+ltr(80,132,'5 V',C.ink,14)+
+      ltr(89,194,`τ = ${num(tau)} s`,C.muted,13)+
+      ar(312,28,'جهد المكثّف مع الزمن (فولت)',C.muted,14)+
+      rect(X(.5),Y(source),X(1)-X(.5),Y(0)-Y(source),C.teal,'none',0,.15)+
+      line(X(0),Y(0),X(5),Y(0),C.ink,1.3)+line(X(0),Y(0),X(0),Y(source),C.ink,1.3)+ticks+
+      line(X(0),Y(source),X(5),Y(source),C.line,1.4,'5 4')+
+      line(X(0),Y(threshold),X(5),Y(threshold),C.muted,1.2,'4 5')+
+      ltr(415,Y(threshold)-7,'3 V',C.muted,11)+
+      trace+line(X(crossing),Y(threshold),X(crossing),Y(0),C.teal,1.3,'3 4')+
+      disk(X(crossing),Y(threshold),4.3,C.teal,C.paper)+
+      line(X(t),Y(v),X(t),Y(0),C.muted,1,'3 4')+disk(X(t),Y(v),4.2,C.blue,C.paper)+
+      ar(417,225,'الزمن بالثواني',C.muted,12)+
+      ltr(155,246,`${num(t)} s → ${num(v)} V`,C.blue,14)+
+      ltr(364,246,`3 V → ${crossing.toFixed(3)} s`,C.teal,14),
+    caption:`النقطة الزرقاء قراءة عند لحظة القياس التي اخترتها، بينما الخضراء تحدّد أول بلوغ لـ3 فولت. الشريط المظلّل هو وقت التشغيل المطلوب (0.5 إلى 1 ثانية). ${timingOK?'يبلغ المكثّف جهد التشغيل داخل النافذة.':crossing<.5?'يبلغ المكثّف جهد التشغيل قبل النافذة.':'يبلغ المكثّف جهد التشغيل بعد النافذة.'}`
   };
 }
 

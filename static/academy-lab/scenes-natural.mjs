@@ -168,20 +168,28 @@ function roofRain({model,values:[rain,area]}) {
 }
 
 function lake({model,values:[rain,evap]}) {
-  const diff=model.calc(rain,evap), water=151-diff/80*53;
-  const left=(y)=>47+(y-94)*90/121, right=(y)=>434-(y-94)*86/121;
+  const diff=model.calc(rain,evap), startY=146, water=startY-diff/80*52;
+  const left=y=>47+(y-88)*90/119, right=y=>434-(y-88)*86/119;
   const drops=Array.from({length:Math.round(rain/8)},(_,i)=>{
-    const x=102+(i*37)%150, y=65+(i*29)%40;
-    return segment(x,y,x-6,y+12,blue,2,'opacity=".76"');
+    const x=103+(i*37)%140,y=57+(i*29)%23;
+    return segment(x,y,x-5,y+11,blue,2,'opacity=".8"');
   }).join('');
-  const v=Array.from({length:Math.round(evap/16)},(_,i)=>arrow(283+i*19,143,283+i*19,117-evap/80*29,amber,2)).join('');
-  return {title:'ميزان ماء بحيرة خلال فترة واحدة',caption:'الخط المتقطع هو منسوب البداية. الماء فوقه إذا غلب المطر، وتحته إذا غلب التبخّر؛ السهام الصفراء تشير إلى ماء يغادر البحيرة.',
+  const vapour=Array.from({length:Math.ceil(evap/20)},(_,i)=>{
+    const x=268+i*20, y2=Math.max(54,water-19-evap*.35);
+    return arrow(x,water-4,x,y2,amber,2.25);
+  }).join('');
+  const status=diff>0?'ارتفاع':diff<0?'هبوط':'لا تغيّر';
+  const mark=diff===0?'':arrow(238,startY,238,water,ink,1.8);
+  return {title:'المطر والتبخّر يغيّران المنسوب في اتجاهين متعاكسين',
+    caption:'الخط المتقطع يحدّد المنسوب في بداية كل حالة. الأسهم البرتقالية تمثّل التبخّر. المشهد يقارن التغير الرأسي بالمليمتر لا أحجام المياه الكلية في بحيرة حقيقية.',
     svg:frame(
-      `<path d="M47 94 L137 215 H348 L434 94 V229 H47 Z" fill="${ink}" opacity=".21"/>`+
-      `<path d="M ${left(water)} ${water} H ${right(water)} L348 215 H137 Z" fill="${blue}" opacity=".4"/>`+
-      segment(left(151),151,right(151),151,ink,1.6,'stroke-dasharray="5 6"')+
-      drops+v+badge(128,36,`مطر: ${num.format(rain)} ملم`)+badge(352,36,`تبخّر: ${num.format(evap)} ملم`,teal)+
-      label(240,204,`تغيّر المنسوب: ${num.format(diff)} ملم`,ink,17))};
+      `<path d="M47 88 L137 207 H348 L434 88 V216 H47 Z" fill="${ink}" opacity=".18"/>`+
+      `<path d="M ${left(water)} ${water} H ${right(water)} L348 207 H137 Z" fill="${blue}" opacity=".35"/>`+
+      segment(left(startY),startY,right(startY),startY,ink,1.5,'stroke-dasharray="5 5"')+
+      segment(left(water),water,right(water),water,blue,2.5)+mark+
+      drops+vapour+badge(125,34,`مطر: ${num.format(rain)} ملم`,blue)+badge(355,34,`تبخّر: ${num.format(evap)} ملم`,teal)+
+      label(113,226,'الخط المتقطع: البداية',muted,12)+
+      badge(329,231,diff===0?'لا تغيّر: 0 ملم':`${status}: ${num.format(Math.abs(diff))} ملم`,teal))};
 }
 
 function solar({model,values:[area,sun]}) {
@@ -458,6 +466,36 @@ function slopeAir({model,values:[elevation,gradient]}) {
       badge(340,241,`القمة: ${num.format(summit)} °م`,teal))};
 }
 
+function applianceEnergy({model,values:[watts,hours]}) {
+  const energy=model.calc(watts,hours), cx=94,cy=110;
+  const x0=207,x1=444,y0=201,y1=72, end=x0+(x1-x0)*pct(hours,24), top=y0-(y0-y1)*pct(watts,600);
+  const blades=[0,120,240].map(a=>
+    `<path d="M91 113 Q87 98 97 78 Q111 84 100 104 L97 113 Z" fill="${blue}" stroke="${paper}" stroke-width="1" transform="rotate(${a} ${cx} ${cy})"/>`
+  ).join('');
+  const timeTicks=[0,6,12,18,24].map(t=>{
+    const x=x0+(x1-x0)*t/24;
+    return segment(x,y0,x,y0+7,muted,1)+label(x,y0+23,num.format(t),muted,11);
+  }).join('');
+  const powerTicks=[0,300,600].map(t=>{
+    const y=y0-(y0-y1)*t/600;
+    return segment(x0-5,y,x1,y,line,1,'stroke-dasharray="4 4"')+label(x0-21,y+4,num.format(t),muted,11);
+  }).join('');
+  return {title:'الطاقة هي مساحة الرسم: القدرة × الزمن',
+    caption:'عرض المستطيل هو عدد ساعات التشغيل وارتفاعه القدرة الثابتة. حاصل الضرب بالواط·ساعة نقسمه على 1000 لنقرأ الطاقة بالكيلوواط·ساعة. منحنى اليوم يبدأ من لحظة تشغيل المروحة في النموذج.',
+    svg:frame(
+      badge(125,35,`القدرة: ${num.format(watts)} واط`,blue)+badge(357,35,`التشغيل: ${num.format(hours)} ساعة`,teal)+
+      circle(cx,cy,40,blue,'opacity=".13"')+circle(cx,cy,38,'none',`stroke="${blue}" stroke-width="2"`)+
+      blades+circle(cx,cy,7,teal)+
+      segment(cx,151,cx,171,muted,4)+segment(cx-21,174,cx+21,174,muted,4)+
+      label(cx,192,hours===0?'لا تشغيل':'وقت تشغيل',muted,12)+
+      label(211,57,'واط',muted,12)+powerTicks+
+      rect(x0,top,end-x0,y0-top,teal,'opacity=".38"')+
+      (hours>0?segment(x0,top,end,top,teal,3)+segment(end,top,end,y0,teal,2,'stroke-dasharray="4 4"'):'')+
+      arrow(x0,y0,x1+8,y0,ink,1.6)+arrow(x0,y0,x0,y1-6,ink,1.6)+timeTicks+
+      label(323,244,'الوقت (ساعة)',muted,12)+
+      badge(104,236,`${num.format(energy)} ك.و.س يوميًا`,teal))};
+}
+
 export default {
   'nat-hill-grade':hill,
   'nat-seismic-lag':seismic,
@@ -481,4 +519,5 @@ export default {
   'nat-planet-density':densityPlanet,
   'nat-sorting-bin':wasteSorting,
   'nat-temperature-altitude':slopeAir,
+  'nat-motor-energy':applianceEnergy,
 };

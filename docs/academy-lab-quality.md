@@ -61,3 +61,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Individual review · sound, strain, flow, visible light and atmosphere
 
 `phy-beat-frequency`, `eng-reynolds`, `eng-nominal-strain`, `chem-spectral-energy` and `nat-temperature-altitude` have Arabic investigations with dedicated visual feedback. The beats experiment can optionally play a brief low-gain pair of tones only on request. The strain investigation asks students to convert a percent strain into a dimensionless ratio before recording completion.
+
+## Individual review · time, direction, charge and balances
+
+`phy-capacitor-charge`, `eng-azimuth-east`, `chem-ion-electrons`, `nat-motor-energy` and `nat-water-balance` have individually assessed Arabic investigations and dynamic visual readings. All remain inside the Academy layout and preserve the original model calculations and IDs.

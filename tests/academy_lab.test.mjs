@@ -262,3 +262,15 @@ test('sound, flow, strain, light and altitude cases preserve expected scientific
   const [a,b,c]=reads('chem-spectral-energy');assert.ok(Math.abs(a-c)<1e-9&&a>b);
   assert.deepEqual(reads('nat-temperature-altitude'),[15,10,1]);
 });
+
+test('timing, azimuth, ion count and energy/water balance decisions preserve expected values',()=>{
+  const reads=id=>{
+    const m=models.find(m=>m.id===id);
+    return m.lesson.investigation.cases.map(([,p])=>Number(m.calc(...p).toFixed(2)));
+  };
+  assert.deepEqual(reads('phy-capacitor-charge'),[4.82,3.8,2.68]);
+  assert.deepEqual(reads('eng-azimuth-east'),[20,20,-20]);
+  assert.deepEqual(reads('chem-ion-electrons'),[12,10,10]);
+  assert.deepEqual(reads('nat-motor-energy'),[.2,.8,.4]);
+  assert.deepEqual(reads('nat-water-balance'),[10,0,-10]);
+});

@@ -17,3 +17,7 @@ The shared activity flow updates every activity, but does not automatically coun
 - Hands-on: Pascal, manometer, beam, sieve, optics, leveling, tensile, flow, circuit and chromatography have experiment-specific clarity improvements. Keep their unique interactions and the shared site styling.
 - Tailored visual model briefs: `nat-map-scale`, `nat-rock-porosity`, `nat-dew-point`, `nat-parallax`, `nat-tree-canopy`.
 - The other catalogue models inherit clearer prediction, measurement and explanation, but still need subject-by-subject review. The legacy tool tabs also remain in scope. Start the next batch with unreviewed models or tools, not a repeat of the first pass.
+
+## Individual review · five model comparisons
+
+`phy-pendulum`, `phy-string-frequency`, `eng-soil-dry-density`, `eng-permeability`, and `chem-mass-percent` have individual context, diagrams, a two-preset guided comparison using the same instruments, and a retryable interpretation with an explanation. The presets do not mark the regular activities complete or save fake readings.

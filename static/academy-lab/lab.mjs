@@ -1,5 +1,6 @@
 import challenges from './challenge-index.mjs';
 import {challengeGoals} from './lesson-guides.mjs';
+import {comparisons} from './compare-cases.mjs';
 import physics from './physics.mjs';
 import chemistry from './chemistry.mjs';
 import natural from './natural.mjs';
@@ -126,6 +127,18 @@ function catalog(){
   updateProgress();
   drawChallenges(labs);
 }
+let comparison, seenCases;
+function resetComparison(){
+  comparison=comparisons[model.id];
+  seenCases=new Set();
+  el('comparison').hidden=!comparison;
+  if(!comparison)return;
+  txt('compare-title',comparison.title);
+  txt('compare-readings','');txt('compare-feedback','');
+  el('compare-cases').innerHTML=comparison.cases.map(([label],i)=>'<button type="button" class="al-action" data-case="'+i+'">'+safe(label)+'</button>').join('');
+  el('compare-choices').hidden=true;
+  el('compare-choices').innerHTML=comparison.choices.map((label,i)=>'<button type="button" class="al-action" data-choice="'+i+'" aria-pressed="false">'+safe(label)+'</button>').join('');
+}
 function selectOptions(){
   el('missions').innerHTML=Array.from({length:count},(_,i)=>'<option '+(i===missionIndex?'selected ':'')+'value="'+i+'">'+(finished.has(model.id+':'+i)?'✓ ':'')+number(i+1)+'. '+safe(getTask(model,i).title)+'</option>').join('');
 }
@@ -146,7 +159,7 @@ function openMission(index){
   txt('save-label',task.mode===0?'سجّل القراءة الأولى':'سجّل قراءة');
   el('controls').innerHTML=model.vars.map((v,i)=>'<div class="al-control"><label for="slider-'+i+'">'+safe(v[0])+'</label><input id="slider-'+i+'" data-slider="'+i+'" type="range" min="'+v[2]+'" max="'+v[3]+'" step="'+v[4]+'" value="'+values[i]+'"><div class="al-number"><input aria-label="'+safe('قيمة '+v[0])+'" id="entry-'+i+'" data-entry="'+i+'" type="number" inputmode="decimal" dir="ltr" min="'+v[2]+'" max="'+v[3]+'" step="'+v[4]+'" value="'+values[i]+'"><span>'+safe(v[1])+'</span></div></div>').join('');
   el('readings-head').innerHTML='<tr><th scope="col">القياس</th>'+[...model.vars.map(v=>v.slice(0,2)),model.output].map(([name,unit])=>'<th scope="col">'+safe(name)+(unit?' ('+safe(unit)+')':'')+'</th>').join('')+'</tr>';
-  renderRun();
+  resetComparison();renderRun();
 }
 function route(restoreFocus=true){
   const key=location.hash.slice(1), selected=byId.get(key);
@@ -268,6 +281,21 @@ function commitValue(i, raw){
   const snapped=atTick(v,Math.min(tickCount(v),Math.max(0,Math.round((raw-v[2])/v[4]))));
   values[i]=snapped;el('slider-'+i).value=snapped;el('entry-'+i).value=snapped;renderRun();
 }
+el('compare-cases').addEventListener('click',e=>{
+  const button=e.target.closest('[data-case]');if(!button||!comparison)return;
+  const k=Number(button.dataset.case);seenCases.add(k);
+  values=[...comparison.cases[k][1]];
+  values.forEach((value,i)=>{el('slider-'+i).value=value;el('entry-'+i).value=value;});
+  txt('compare-readings',comparison.cases.flatMap(([label,params],i)=>seenCases.has(i)?[label+': '+reading(model.calc(...params),model.output[1])]:[]).join(' · '));
+  el('compare-choices').hidden=seenCases.size<comparison.cases.length;
+  renderRun();
+});
+el('compare-choices').addEventListener('click',e=>{
+  const button=e.target.closest('[data-choice]');if(!button||!comparison)return;
+  for(const node of el('compare-choices').children)node.setAttribute('aria-pressed',String(node===button));
+  const ok=Number(button.dataset.choice)===comparison.correct;
+  txt('compare-feedback',(ok?'صحيح. ':'راجع القراءتين وجرّب مرة ثانية. ')+comparison.why);
+});
 el('controls').addEventListener('input',e=>{if(e.target.dataset.slider!==undefined)commitValue(Number(e.target.dataset.slider),Number(e.target.value))});
 el('controls').addEventListener('change',e=>{if(e.target.dataset.entry!==undefined)commitValue(Number(e.target.dataset.entry),e.target.valueAsNumber)});
 function recordNumericPrediction(){

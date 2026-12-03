@@ -157,6 +157,50 @@ function continuity({model:m,values:v}) {
     'عندما يصغر مقطع الخروج تزداد سرعة الماء عند ثبات جريان المدخل. طول الأسهم تخطيطي؛ عرض الأنبوب يتغير مع القطر.',m,v);
 }
 
+function drySoil({model:m,values:v}) {
+  const [wet,moisture]=v, dry=m.calc(...v), water=wet-dry;
+  const x=47, maxWidth=386, scale=maxWidth/m.vars[0][3], soilW=dry*scale, waterW=water*scale;
+  const waterLabel=waterW>=65?tx(x+soilW+waterW/2,115,'ماء',ink,15):'';
+  return card('من أي جزء جاء وزن العينة؟',
+    tx(240,23,`محتوى الماء: ${input(m,1,moisture)} من كتلة الحبيبات`,muted,15) +
+    rect(x,41,14,14,teal,'none',3,.66) + tx(120,53,'كتلة الحبيبات',ink,14) +
+    rect(x+161,41,14,14,blue,'none',3,.47) + tx(281,53,'كتلة الماء',ink,14) +
+    tx(240,80,`القراءة الرطبة: ${input(m,0,wet)}`,ink,15) +
+    rect(x,92,maxWidth,35,line,'none',5,.19) +
+    rect(x,92,soilW,35,teal,'none',4,.55) +
+    rect(x+soilW,92,waterW,35,blue,'none',3,.48) +
+    ln(x+soilW,92,x+soilW,127,paper,2) +
+    tx(x+soilW/2,115,'حبيبات',ink,15) + waterLabel +
+    tx(240,152,`الماء وحده: ${measure(water,'كغ لكل م³')}`,blue,15) +
+    rect(x,165,maxWidth,25,line,'none',4,.19) +
+    rect(x,165,soilW,25,teal,'none',4,.55) +
+    tx(240,213,'بعد استبعاد كتلة الماء: حبيبات فقط',muted,15),
+    'عرض الشريط يمثّل الكتلة في متر مكعب من الحجم الكلي نفسه، لا المسامية أو انكماش التربة. الجزآن العلويان يجمعان إلى الكتلة الرطبة، والسفلي يحتفظ بكتلة الحبيبات وحدها.',m,v);
+}
+
+function seepage({model:m,values:v}) {
+  const [head,length]=v, hRight=107, hLeft=hRight-14-58*frac(m,0,head);
+  const yc=149,left=48,right=432, plug=102+107*frac(m,1,length), plugL=240-plug/2, plugR=240+plug/2;
+  const q=m.calc(...v), maxQ=m.calc(m.vars[0][3],m.vars[1][2]), run=14+64*q/maxQ;
+  const dots=Array.from({length:Math.floor((plug-12)/15)},(_,i)=>[0,1,2].map(j=>circ(plugL+12+15*i+(j%2)*3,136+j*12,2,teal)).join('')).join('');
+  return card('قياس الجريان خلال عمود تربة',
+    tx(240,21,`فرق الرأس: ${input(m,0,head)}`,blue,15) +
+    rect(left,hLeft,58,174-hLeft,blue,'none',0,.2) +
+    rect(right-58,hRight,58,174-hRight,blue,'none',0,.2) +
+    path(`M ${left} 43 V 174 H 106 V ${yc+21} M 106 ${yc-21} V 43 M 374 43 V ${yc-21} M 374 ${yc+21} V 174 H ${right} V 43`,ink,2.5) +
+    ln(left,hLeft,106,hLeft,blue,2) + ln(374,hRight,right,hRight,blue,2) +
+    ln(107,hLeft,122,hLeft,muted,1,'3 3') + ln(107,hRight,122,hRight,muted,1,'3 3') +
+    dim(122,hLeft,122,hRight,blue) +
+    rect(106,yc-21,268,42,blue,'none',0,.19) +
+    rect(plugL,yc-21,plug,42,teal,'none',0,.29) +
+    ln(106,yc-21,374,yc-21,ink,2.5) + ln(106,yc+21,374,yc+21,ink,2.5) +
+    ln(plugL,yc-21,plugL,yc+21,teal,1.5) + ln(plugR,yc-21,plugR,yc+21,teal,1.5) + dots +
+    arrow(240-run/2,yc,240+run/2,yc,blue,2.8) +
+    dim(plugL,184,plugR,184,muted) +
+    tx(240,205,`طول التربة: ${input(m,1,length)} · الميل: ${measure(head/length,'')}`,ink,15),
+    'الماء يجري من الرأس الأعلى إلى الأدنى. طول العينة في الرسم تخطيطي، والسهم يطول عندما يزيد التصريف. الرقم بجانب الطول هو الميل الهيدروليكي، وهو نسبة بلا وحدة: فرق الرأس مقسومًا على مسافة المرور.',m,v);
+}
+
 export default {
   'eng-midspan-moment': midspan,
   'eng-beam-section': section,
@@ -167,4 +211,6 @@ export default {
   'eng-tape-slope': tape,
   'eng-sieve-pass': sieve,
   'eng-continuity-pipe': continuity,
+  'eng-soil-dry-density': drySoil,
+  'eng-permeability': seepage,
 };

@@ -252,11 +252,78 @@ function capacitor({model,values:[cap,t]}) {
   };
 }
 
+function pendulum({model, values:[length,gravity]}) {
+  const period=model.calc(length,gravity);
+  const amplitude=12;
+  const pivot=[98,66];
+  const sketchLength=49+length*36;
+  const bobAt=deg=>[pivot[0]+sketchLength*Math.sin(rad(deg)),pivot[1]+sketchLength*Math.cos(rad(deg))];
+  const [bobX,bobY]=bobAt(amplitude);
+  const [otherX,otherY]=bobAt(-amplitude);
+  const x=t=>207+22.8*t;
+  const y=theta=>132-theta*3.8;
+  const trace=poly(Array.from({length:401},(_,i)=>{
+    const t=i/40;
+    return [x(t),y(amplitude*Math.cos(2*Math.PI*t/period))];
+  }),C.blue,2.7);
+  const ticks=[0,2,4,6,8,10].map(t=>line(x(t),186,x(t),191)+ltr(x(t),207,num(t),C.muted,11)).join('');
+  const oneCycle=x(period);
+  return {
+    title:'البندول: دورة = عودة إلى الموضع والحالة نفسيهما',
+    svg: ar(99,32,'نقطة التعليق',C.muted,14)+
+      line(61,60,135,60,C.ink,3)+disk(...pivot,4,C.ink)+
+      line(...pivot,pivot[0],pivot[1]+sketchLength+8,C.muted,1,'4 4')+
+      path(`M${r(otherX)} ${r(otherY)} A${r(sketchLength)} ${r(sketchLength)} 0 0 0 ${r(bobX)} ${r(bobY)}`,C.line,1.8)+
+      line(...pivot,bobX,bobY,C.blue,2.8)+disk(bobX,bobY,8,C.teal,C.paper)+
+      ltr(100,242,`L = ${num(length)} m`,C.ink,15)+
+      ar(319,32,'زاوية ميل الثقل مع الزمن',C.muted,15)+
+      ltr(319,55,`g = ${num(gravity)} m/s²`,C.ink,14)+
+      line(x(0),y(amplitude)-4,x(0),186,C.ink,1.4)+line(x(0),186,x(10),186,C.ink,1.4)+
+      line(x(0),y(0),x(10),y(0),C.line,1.5,'4 4')+
+      ltr(199,y(amplitude)+4,'+12°',C.muted,11,'end')+ltr(199,y(0)+4,'0°',C.muted,11,'end')+ltr(199,y(-amplitude)+4,'−12°',C.muted,11,'end')+
+      trace+disk(x(0),y(amplitude),3.5,C.teal)+disk(oneCycle,y(amplitude),3.5,C.teal)+
+      line(oneCycle,y(amplitude),oneCycle,y(-amplitude)+5,C.teal,1.2,'3 4')+ticks+
+      ar(411,229,'الزمن بالثواني',C.muted,12)+ltr(280,242,`T = ${num(period)} s`,C.teal,16),
+    caption:`المشهد الأيسر لقطة التحرير قرب أحد الطرفين. القمتان الملوّنتان في المنحنى هما بدايتا دورتين متتاليتين؛ تفصل بينهما ${num(period)} ثانية. بلوغ الطرف المقابل وحده يستغرق نصف دورة. طول الخيط في الرسم تخطيطي، وزمن المنحنى محسوب بالنموذج.`
+  };
+}
+
+function stringFrequency({model,values:[length,tension]}) {
+  const frequency=model.calc(length,tension);
+  const speed=Math.sqrt(tension/0.01);
+  const visualStart=49, visualEnd=visualStart+length*315;
+  const visualMid=(visualStart+visualEnd)/2;
+  const y0=73;
+  const stringPoints=Array.from({length:61},(_,i)=>[visualStart+(visualEnd-visualStart)*i/60,Math.sin(Math.PI*i/60)*23]);
+  const x=tms=>52+tms*4.7;
+  const y=norm=>164-norm*24;
+  const trace=poly(Array.from({length:481},(_,i)=>{
+    const tms=i/6;
+    return [x(tms),y(Math.cos(2*Math.PI*frequency*tms/1000))];
+  }),C.blue,2.5);
+  const ticks=[0,20,40,60,80].map(t=>line(x(t),196,x(t),202)+ltr(x(t),217,num(t),C.muted,11)).join('');
+  return {
+    title:'الوتر: شكل الاهتزاز وتردّده',
+    svg: ar(240,23,'النمط الأساسي: الطرفان ثابتان',C.muted,15)+
+      line(visualStart,y0,visualEnd,y0,C.line,1.5,'5 4')+
+      poly(stringPoints.map(([x,a])=>[x,y0+a]),C.line,2)+
+      poly(stringPoints.map(([x,a])=>[x,y0-a]),C.teal,3)+
+      line(visualStart,y0-10,visualStart,y0+10,C.ink,4)+line(visualEnd,y0-10,visualEnd,y0+10,C.ink,4)+
+      disk(visualMid,y0-23,4,C.blue,C.paper)+
+      ltr(118,111,`L = ${num(length)} m`,C.ink,13)+ltr(339,111,`F = ${num(tension)} N`,C.ink,13)+
+      line(x(0),y(1)-5,x(0),196,C.ink,1.4)+line(x(0),196,x(80),196,C.ink,1.4)+line(x(0),y(0),x(80),y(0),C.line,1.5,'5 4')+trace+ticks+
+      ltr(119,242,`f = ${num(frequency)} Hz`,C.blue,15)+ar(353,241,'زمن اهتزاز منتصف الوتر (ملّي ثانية)',C.muted,13),
+    caption:`الشكل العلوي يوضح وضعين متقابلين للوتر، والنقطة الملوّنة عند منتصفه حيث تكون الحركة أكبر. سرعة الموجة على الوتر ${num(speed)} م/ث. تحت الرسم ترى حركة النقطة نفسها خلال 80 ملّي ثانية؛ زيادة عدد الدورات في النافذة نفسها تعني نغمة أحدّ، حتى لو بقيت السعة المرسومة ثابتة.`
+  };
+}
+
 export default {
   'phy-pascal': pascal,
   'phy-newton-cart': newton,
+  'phy-pendulum': pendulum,
   'phy-spring': spring,
   'phy-sound-wave': waves,
+  'phy-string-frequency': stringFrequency,
   'phy-echo': echo,
   'phy-refraction': refraction,
   'phy-malus': malus,

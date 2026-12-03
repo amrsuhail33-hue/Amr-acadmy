@@ -78,6 +78,15 @@
         <div class="al-measurement"><div><span id="out-label"></span><strong id="out-value" dir="ltr"></strong></div><span id="delta"></span></div>
         <div id="controls" class="al-controls"></div>
         <div class="al-observe"><button type="button" id="save-a" class="al-action"><i class="fa-solid fa-plus" aria-hidden="true"></i> <span id="save-label">سجّل القراءة</span></button><button type="button" id="reset" class="al-action"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> أعد الإعداد</button></div>
+        <section id="comparison" class="al-comparison" aria-labelledby="compare-title" hidden>
+          <p class="al-kicker">مقارنة على نفس الأدوات</p>
+          <h4 id="compare-title"></h4>
+          <p>جرّب الإعدادين، قارن القراءتين، ثم اختر تفسيرك.</p>
+          <div id="compare-cases" class="al-prediction" role="group" aria-label="إعدادات المقارنة"></div>
+          <p id="compare-readings" aria-live="polite"></p>
+          <div id="compare-choices" class="al-prediction" aria-label="اختر النتيجة" role="group" hidden></div>
+          <p id="compare-feedback" role="status"></p>
+        </section>
         <figure class="al-plot" id="plot"><svg id="graph" viewBox="0 0 460 220" role="img" aria-labelledby="graph-title"></svg><figcaption id="graph-caption"></figcaption></figure>
         <div id="readings" class="al-readings" hidden><table><caption>دفتر القياسات</caption><thead id="readings-head"></thead><tbody id="readings-body"></tbody></table></div>
         <details class="al-assumptions"><summary>الأداة والافتراضات</summary><p id="setup"></p><p>النتائج من نموذج تعليمي مبسّط؛ استخدمها لفهم العلاقة بين المتغيرات.</p></details>

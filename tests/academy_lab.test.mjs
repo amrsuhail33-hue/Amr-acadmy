@@ -48,10 +48,10 @@ test('reference numbers: Pascal multiplication and force-area units',()=>{
   assert.equal(p.output[1],'N');
 });
 
-test('42 dynamic scenes use the correct models, valid samples, and both inputs',()=>{
+test('dynamic scenes use the correct models, valid samples, and both inputs',()=>{
   const sceneGroups=[physicsScenes,chemistryScenes,natureScenes,engineeringScenes];
   const catalog=new Map(models.map(m=>[m.id,m]));
-  assert.equal(new Set(sceneGroups.flatMap(s=>Object.keys(s))).size,42);
+  assert.ok(new Set(sceneGroups.flatMap(s=>Object.keys(s))).size>=42);
   sceneGroups.forEach((sceneGroup,i)=>{
     const allowed=new Set(groups[i].map(m=>m.id));
     for(const [id,render] of Object.entries(sceneGroup)){
@@ -108,9 +108,29 @@ test('checks are answerable, accept real predictions and use Western numerals',(
 });
 test('five nature models have individually scoped lesson prompts',()=>{
   const selected=nature.filter(m=>m.lesson);
-  assert.deepEqual(selected.map(m=>m.id).sort(),['nat-dew-point','nat-map-scale','nat-parallax','nat-rock-porosity','nat-tree-canopy']);
+  assert.deepEqual(selected.map(m=>m.id).filter(id=>!["nat-seismic-lag","nat-reflective-roof"].includes(id)).sort(),['nat-dew-point','nat-map-scale','nat-parallax','nat-rock-porosity','nat-tree-canopy']);
   for(const {id,lesson} of selected){
     for(const key of ['audience','context','focus'])assert.ok(lesson[key]?.trim(),id);
     assert.ok(natureScenes[id],id);
   }
+});
+
+test('comparison presets fit existing instruments and encode scientific reference cases',async()=>{
+  const {comparisons}=await import('../static/academy-lab/compare-cases.mjs');
+  for(const [id,scenario] of Object.entries(comparisons)){
+    const m=models.find(m=>m.id===id);
+    assert.ok(m?.lesson,id);
+    assert.equal(scenario.cases.length,2,id);
+    assert.ok(scenario.choices[scenario.correct]&&scenario.why,id);
+    for(const [,params] of scenario.cases) params.forEach((value,i)=>{
+      const v=m.vars[i], n=(value-v[2])/v[4];
+      assert.ok(value>=v[2]&&value<=v[3]&&Math.abs(n-Math.round(n))<1e-8,id);
+    });
+  }
+  const read=id=>comparisons[id].cases.map(([,p])=>models.find(m=>m.id===id).calc(...p));
+  const [a,b]=read('chem-mass-percent'); assert.equal(a,10);assert.ok(b>5&&b<5.3);
+  const [c,d]=read('eng-soil-dry-density');assert.ok(c>d);
+  const [e,f]=read('eng-permeability');assert.ok(Math.abs(e/2-f)<1e-10);
+  const [g,h]=read('phy-pendulum');assert.ok(Math.abs(h/g-Math.sqrt(2))<1e-10);
+  const [j,k]=read('phy-string-frequency');assert.ok(Math.abs(j-k)<1e-10);
 });

@@ -147,3 +147,8 @@
 .al-experiment-head .al-challenge-goal{padding:9px 0 0;margin-block:9px 2px!important;border:0;border-block-start:1px solid var(--border);border-radius:0;background:none}
 #challenge-back,#back-to-library,#challenge-mount,#challenge-mount .acx-controls{scroll-margin-top:90px}
 #jump-to-challenge{min-height:40px}
+
+.al-comparison{margin-block:12px;padding:12px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg-card-inner)}
+.al-comparison h4{margin:0;font-size:1.03rem;color:var(--text-main)}
+.al-comparison :is(#compare-readings,#compare-feedback):not(:empty){margin-block:7px 0;padding:7px 9px;border-inline-start:3px solid var(--primary);background:var(--primary-light)}
+.al-comparison .al-action[aria-pressed=true]{border-color:var(--primary);background:var(--primary-light);color:var(--primary)}

@@ -36,6 +36,30 @@ export default {
       label(359,109,'التركيز في كل لتر')+number(359,146,model.calc(n,v),'mol/L');
     return {title:'توزيع المذاب داخل المحلول',svg,caption:'ارتفاع السائل يبيّن الحجم، والنقاط تمثّل كمية المذاب على سبيل التقريب. زد الحجم مع تثبيت عدد المولات لتلاحظ كيف تتباعد النقاط وينخفض التركيز.'};
   },
+  'chem-mass-percent': ({model,values:[s,w]}) => {
+    const mass=s+w, percent=model.calc(s,w);
+    const x=42, full=396, y=149, unit=full/280;
+    const dissolved=s*unit, water=w*unit;
+    // A single fixed mass scale makes water additions and mass conservation visible.
+    const axis=[0,70,140,210,280].map(g=>{
+      const xx=x+g*unit;
+      return seg(xx,183,xx,190,muted,1.5)+tag(xx,207,f(g),{size:12,c:muted,dir:'ltr'});
+    }).join('');
+    const svg=label(92,36,'كتلة السكّر')+number(92,62,s,'g')+
+      tag(165,61,'+',{dir:'ltr',size:20,c:muted})+
+      label(237,36,'كتلة الماء')+number(237,62,w,'g')+
+      tag(308,61,'=',{dir:'ltr',size:20,c:muted})+
+      label(383,36,'كتلة المحلول')+number(383,62,mass,'g')+
+      seg(42,82,438,82,line,1)+
+      tag(240,116,'النسبة الكتلية للسكّر: '+f(percent)+'٪',{size:18})+
+      group(rect(x,y,full,22,line,5),.15)+
+      rect(x,y,dissolved,22,blue)+rect(x+dissolved,y,water,22,teal)+
+      seg(x+mass*unit,y-3,x+mass*unit,177,ink,1.5)+axis+
+      label(240,226,'مقياس الكتلة بالغرام')+
+      key(135,249,blue,'السكّر المذاب')+key(315,249,teal,'الماء المذيب');
+    return {title:'ماذا يدخل في كتلة المحلول؟',svg,
+      caption:'الشريط الأزرق كتلة السكّر، والأخضر كتلة الماء. الكتلة الكلّية هي طول الشريطين معًا؛ لذلك تُقسم كتلة السكّر على مجموع الكتلتين، لا على كتلة الماء وحدها.'};
+  },
   'chem-solubility': ({model,values:[s,w]}) => {
     const dissolved=model.calc(s,w), left=s-dissolved, waterTop=197-(41+w*.59);
     const bed=Math.min(20,left/10), count=Math.max(1,Math.round(dissolved/9));

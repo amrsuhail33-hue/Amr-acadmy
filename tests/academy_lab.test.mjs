@@ -324,3 +324,15 @@ test('all nature models offer assessed investigations with scene and scientific 
   assert.deepEqual(values('nat-parallax'),[5,2.5,5]);
   assert.deepEqual(values('nat-tree-canopy'),[20000,30000,40000]);
 });
+
+test('Pascal work, angle references, shear, stress and heating decisions have expected readings',()=>{
+  const v=id=>{
+    const m=models.find(m=>m.id===id);
+    return m.lesson.investigation.cases.map(([,p])=>Number(m.calc(...p).toFixed(2)));
+  };
+  assert.deepEqual(v('phy-pascal'),[100,100,200]);
+  assert.deepEqual(v('phy-refraction'),[29.63,25.37,35.26]);
+  assert.deepEqual(v('eng-beam-shear'),[13.5,4.5,9]);
+  assert.deepEqual(v('eng-tensile-section'),[79.58,39.79,79.58]);
+  assert.deepEqual(v('chem-heat-capacity'),[20.92,20.92,41.84]);
+});

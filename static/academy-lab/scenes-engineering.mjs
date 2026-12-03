@@ -64,14 +64,19 @@ function section({model:m,values:v}) {
 }
 
 function tensile({model:m,values:v}) {
-  const [f,d]=v, r=11+22*frac(m,1,d), end=20+38*frac(m,0,f);
-  return card('شد عينة دائرية ومقطعها الأصلي',
-    tx(240,27,`قوة الشد: ${input(m,0,f)}`,blue) +
-    arrow(132,90,132-end,90,blue,3) + arrow(348,90,348+end,90,blue,3) +
-    rect(132,90-r,216,2*r,blue,blue,3,.17) + rect(132,90-r,216,2*r,'none',blue,3) +
-    ln(129,90,351,90,muted,1.5,'5 4') + circ(232,180,r,teal,teal) + circ(232,180,r-2,paper,teal) +
-    dim(232-r,180,232+r,180,teal) + tx(352,184,`القطر: ${input(m,1,d)}`,muted),
-    'السهمان يمثلان الشد، والدائرة هي المقطع قبل الاختبار. عرض العينة في الرسم لا يصف انكماشها تحت الحمل.',m,v);
+  const [f,d]=v, r=1.62*d, reach=19+46*frac(m,0,f), area=Math.PI*d*d/4;
+  return card('كيف تتوزع قوة الشد على المقطع الأصلي؟',
+    tx(126,24,`قوة الشد: ${input(m,0,f)}`,blue,15) +
+    tx(356,24,`القطر الأصلي: ${input(m,1,d)}`,ink,15) +
+    arrow(131,85,131-reach,85,blue,3) + arrow(349,85,349+reach,85,blue,3) +
+    rect(131,85-r,218,2*r,blue,blue,3,.18) + rect(131,85-r,218,2*r,'none',blue,3) +
+    ln(125,85,355,85,muted,1.4,'5 4') +
+    circ(159,174,r,teal,teal) + circ(159,174,r-1.5,paper,teal) +
+    dim(159-r,174,159+r,174,teal) +
+    tx(317,162,'مساحة المقطع الأصلي',ink,15) +
+    tx(317,183,measure(area,'مم²'),teal,16) +
+    tx(317,207,'نقسم القوة على مساحة الدائرة',muted,14),
+    'السهمان المتعاكسان يبيّنان الشد المحوري. الدائرة تمثّل المقطع قبل الشد وسهم القياس يبيّن قطره. طول السهم يتغير مع القوة وحجم الدائرة يتغير مع القطر، ولا يصف الرسم انكماشها أو فشلها تحت الحمل.',m,v);
 }
 
 function hydro({model:m,values:v}) {
@@ -512,6 +517,30 @@ function idealBuckling({model:m,values:v}) {
     'الخط المستقيم هو محور العمود، والمنحنى يرسم شكلًا ممكنًا للانبعاج المرن فقط، لا مقدار الانحراف. تغيّر الطول وعزم المساحة يغيران الحمل النظري. النموذج يقتصر على المثال الدراسي ولا يحكم على الأمان الحقيقي.',m,v);
 }
 
+function beamShear({model:m,values:v}) {
+  const [p,a]=v, left=m.calc(p,a), right=-(p-left);
+  const xL=75,xR=405, load=xL+(xR-xL)*a/6, top=81, zero=165;
+  const yp=zero-left*.95, yn=zero-right*.95;
+  const signed=n=>n>0?'+'+measure(n,'كيلونيوتن'):measure(n,'كيلونيوتن');
+  return card('قصٌ ثابت بين القوى وقفزة عند الحمل',
+    tx(119,24,`الحمل: ${input(m,0,p)}`,blue,15) +
+    tx(352,24,`بعده عن A: ${input(m,1,a)}`,ink,15) +
+    ln(xL,top,xR,top,ink,6) + base(xL,top+4) + base(xR,top+4) +
+    tx(xL,124,'A',muted,14) + tx(xR,124,'B',muted,14) +
+    arrow(load,47,load,top-5,blue,2.9) +
+    arrow(xL-18,109,xL-18,109-(16+22*(left/p)),teal,2.5) +
+    arrow(xR+18,109,xR+18,109-(16+22*(-right/p)),teal,2.5) +
+    ln(xL,zero,xR,zero,line,1.6,'5 4') + tx(56,zero+5,'0',muted,14) +
+    rect(xL,yp,load-xL,zero-yp,teal,'none',0,.20) +
+    rect(load,zero,xR-load,yn-zero,blue,'none',0,.17) +
+    ln(load,top+6,load,yp,muted,1.1,'4 4') +
+    path(`M ${xL} ${zero} V ${yp} H ${load}`,teal,2.8) +
+    ln(load,yp,load,yn,ink,2.1) + path(`M ${load} ${yn} H ${xR} V ${zero}`,blue,2.8) +
+    tx(124,216,`قبل الحمل: ${signed(left)}`,teal,13) +
+    tx(355,216,`بعد الحمل: ${signed(right)}`,blue,13),
+    'القص الموجب فوق خط الصفر والسالب تحته. عند الحمل يهبط المخطط فجأة بقيمة القوة نفسها: نأخذ القراءة من جانبي الحمل، لا من داخل خط القفزة. النتيجة الرئيسية هي قص المقطع قبل الحمل قرب A.',m,v);
+}
+
 export default {
   'eng-midspan-moment': midspan,
   'eng-beam-section': section,
@@ -535,5 +564,6 @@ export default {
   'eng-nominal-strain': nominalStrain,
   'eng-azimuth-east': azimuthEast,
   'eng-torsion': torsionRod,
+  'eng-beam-shear': beamShear,
   'eng-column-ideal-buckling': idealBuckling,
 };

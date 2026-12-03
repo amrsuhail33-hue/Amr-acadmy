@@ -1,5 +1,11 @@
 // Optional transfer questions are separate from the instrument settings and reading log.
 export const measurementChecks={
+  'eng-tensile-section':{
+    prompt:'احسب مساحة المقطع الأصلي للعينة في الحالة الأولى، بالملّيمتر المربّع.',
+    unit:'mm²',target:16*Math.PI,tolerance:.15,
+    hint:'القطر 8 mm؛ نصف القطر 4 mm. مساحة الدائرة تساوي π × مربع نصف القطر.',
+    why:'صحيح: مساحة الدائرة π × 4² تساوي نحو 50.27 mm²، وهي المساحة الأصلية المستخدمة في الإجهاد الاسمي.'
+  },
   'phy-series-divider':{
     prompt:'في الإعداد الناجح، كم تبلغ المقاومة الكلّية التي تراها بطارية 6 V؟',
     unit:'Ω',target:1200,tolerance:1,

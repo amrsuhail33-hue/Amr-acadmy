@@ -81,3 +81,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Follow-up · assessed investigations for all nature models
 
 `nat-map-scale`, `nat-rock-porosity`, `nat-dew-point`, `nat-parallax` and `nat-tree-canopy` already had individually authored visuals and now add a concrete three-setting assessment. The nature group has 23 authored investigations embedded with models and 2 standalone comparisons (seismic lag and roof reflection): all 25 are available in the investigation filter.
+
+## Individual review · different angles, stresses and heat responses
+
+`phy-pascal` and `phy-refraction` complement the flagship challenges by focusing on ideal work and the angle reference, not repeating the challenge. `eng-beam-shear`, `eng-tensile-section` and `chem-heat-capacity` address signed shear, original cross-sectional area, and the distinction between heating energy and temperature rise; all are model-specific investigations.

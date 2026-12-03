@@ -170,6 +170,21 @@ export default {
     return {title:'مقارنة ضغط البخار بضغط الجو',svg,
       caption:'الشريطان يستخدمان مقياس الضغط نفسه. عند ٩٠°م مثلًا، خفض ضغط الجو يقصّر الشريط الأخضر من غير أن يغيّر ضغط البخار الأزرق. تقارب الطولين يبيّن قرب البداية التقريبية للغليان.'};
   },
+  'chem-heat-capacity': ({model,values:[m,d]}) => {
+    const Q=model.calc(m,d), other=Q/(m*2.092);
+    const left=47, width=386, at=t=>left+width*t/80;
+    const track=(y,value,color)=>group(rect(left,y,width,15,line,5),.55)+rect(left,y,at(value)-left,15,color,4)+
+      seg(at(value),y-5,at(value),y+19,ink,1.3);
+    const ticks=[0,20,40,60,80].map(v=>seg(at(v),170,at(v),177,muted,1.3)+tag(at(v),194,f(v),{size:12,c:muted,dir:'ltr'})).join('');
+    const svg=label(126,25,'كتلة كل عيّنة')+number(126,46,m,'kg')+
+      label(348,25,'طاقة كل عيّنة')+number(348,46,Q,'kJ')+
+      label(125,80,'الماء')+number(370,79,d,'°C')+track(91,d,blue)+
+      label(125,132,'مادة افتراضية')+number(370,131,other,'°C')+track(143,other,teal)+
+      ticks+label(240,221,'مقياس ارتفاع درجة الحرارة (°C)')+
+      tag(240,247,'الحرارة النوعية للمادة الافتراضية نصف قيمة الماء',{size:13,c:muted});
+    return {title:'تأثير الحرارة النوعية عند الطاقة نفسها',svg,
+      caption:'العينتان متساويتان في الكتلة وتستقبلان الطاقة نفسها. يعرض الشريطان مقدار الزيادة في الحرارة لا درجة الحرارة النهائية. الخواص ثابتة في هذا المثال النظري ولا يحدث تغيّر للحالة.'};
+  },
   'chem-buffer': ({model,values:[p,r]}) => {
     const ph=model.calc(p,r), left=44, width=392, at=x=>left+width*x/14, marker=at(ph), reference=at(p);
     let svg=tag(240,30,'مقياس الرقم الهيدروجيني')+

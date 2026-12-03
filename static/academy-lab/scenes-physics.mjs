@@ -52,33 +52,25 @@ function zigzag(x1,y,x2,color=C.ink) {
   return poly(pts,color,2);
 }
 
-function pascal({model, values:[force, ratio]}) {
-  const output = model.calc(force, ratio);
-  const areaSmall = 20; // illustrative square centimetres; does not change the selected force ratio.
-  const areaBig = areaSmall * ratio;
-  const pressureKPa = force / (areaSmall / 10000) / 1000;
-  const load = 1000; // downwards reference load of a virtual light demonstration trolley
-  const widthB = 22 * Math.sqrt(ratio);
-  const a = 122;
-  const b = 355;
-  const result = output === load ? 'يتوازن الحمل المثالي' :
-    output > load ? 'قوة الخرج تكفي لرفع حمل النموذج' : 'قوة الخرج لا تكفي لرفع حمل النموذج بعد';
+function pascal({model, values:[force,ratio]}) {
+  const output=model.calc(force,ratio);
+  const areaSmall=20, inputCM=4, travel=inputCM/ratio, work=force*inputCM/100;
+  const pressureKPa=force/(areaSmall/10000)/1000;
+  const widthB=21*Math.sqrt(ratio);
+  const a=113,b=350;
   return {
-    title:'رافعة باسكال: السائل يحمل الضغط نفسه',
-    svg: path(`M ${a} 126 V 194 H ${b} V 138`,C.blue,21) +
-      rect(a-11,114,22,81,C.blue,C.ink,2,.92) +
-      rect(b-widthB/2,146,widthB,49,C.blue,C.ink,2,.92) +
-      rect(a-13,111,26,9,C.ink,'none',2) + rect(b-widthB/2-3,142,widthB+6,9,C.ink,'none',2) +
-      rect(b-51,118,102,6,C.ink,'none',3) + rect(b-5,124,10,20,C.ink) +
-      car(b,105) + arrow(a,105-clamp(force*.48,5,48),a,105,C.teal) +
-      arrow(274,154,274,153-clamp(output*.022,5,55),C.teal) +
-      ar(a,22,'المدخل: قوة اليد') + ltr(a,43,`${num(force)} N`,C.teal) +
-      ar(b,23,'حمل افتراضي للتجربة') + ltr(b,44,`${num(load)} N`) +
-      ar(221,87,'قوة الخرج',C.muted,13) + ltr(221,105,`${num(output)} N`,C.teal,16) +
-      ar(a,225,'مساحة المكبس الصغير',C.muted,13)+ltr(a,246,`${num(areaSmall)} cm²`,C.ink,15)+
-      ar(b,225,'مساحة المكبس الكبير',C.muted,13)+ltr(b,246,`${num(areaBig)} cm²`,C.ink,15)+
-      ar(240,190,'الضغط نفسه',C.paper,12) + ltr(240,212,`${num(pressureKPa)} kPa`,C.blue,14),
-    caption:`يضغط المكبس الصغير السائل، فينتقل الضغط نفسه إلى المكبس الكبير. عند هذه المساحة والقوة: ${result}. الرسم يوضح اتجاه القوى ولا يحاكي الحركة أو الإزاحة. مثّلنا المساحتين بمقطعين دائريين، لذلك عرض المكبس يتبع جذر المساحة.`
+    title:'مكبسا باسكال: تكبير القوة لا يعني تكبير الشغل',
+    svg: ar(a,24,'قوة المكبس الصغير',C.muted,14)+ltr(a,45,`F₁ = ${num(force)} N`,C.teal,16)+
+      ar(b,24,'قوة المكبس الكبير',C.muted,14)+ltr(b,45,`F₂ = ${num(output)} N`,C.blue,16)+
+      path(`M ${a} 101 V 160 H ${b} V 101`,C.blue,15)+
+      rect(a-10.5,105,21,57,C.blue,C.ink,2,.8)+rect(b-widthB/2,105,widthB,57,C.blue,C.ink,2,.8)+
+      rect(a-12.5,99,25,8,C.ink,'none',2)+rect(b-widthB/2-2,99,widthB+4,8,C.ink,'none',2)+
+      arrow(a,75,a,96,C.teal,3)+arrow(b,96,b,72,C.blue,3)+
+      ar(229,113,'زيادة الضغط نفسها',C.muted,13)+ltr(229,136,`${num(pressureKPa)} kPa`,C.ink,14)+
+      ar(a,185,'مشوار المكبس الصغير',C.muted,13)+ltr(a,205,`${num(inputCM)} cm`,C.teal,15)+
+      ar(b,185,'مشوار المكبس الكبير',C.muted,13)+ltr(b,205,`${num(travel)} cm`,C.blue,15)+
+      ar(186,238,'الشغل الداخل = الشغل الخارج',C.muted,13)+ltr(365,240,`${num(work)} J`,C.ink,16),
+    caption:`نسبة المساحتين ${num(ratio)}. عرضا المكبسين يمثّلان قطرين فتتبع الأقطار الجذر التربيعي لنسبة المساحتين. يزيح دخول المكبس 4 سم حجم السائل نفسه الذي يستقبله مكبس الخرج. الشغل الداخل والخارج كلاهما ${num(work)} جول في النموذج المثالي.`
   };
 }
 
@@ -199,24 +191,28 @@ function echo({model,values:[distance,speed]}) {
   };
 }
 
-function refraction({model, values:[inc,nIndex]}) {
-  const ang = model.calc(inc,nIndex);
-  const px=240,py=130;
-  const x0 = px-98*Math.sin(rad(inc));
-  const y0 = py-98*Math.cos(rad(inc));
-  const x1 = px+104*Math.sin(rad(ang));
-  const y1 = py+104*Math.cos(rad(ang));
+function refraction({model,values:[inc,nIndex]}) {
+  const theta=model.calc(inc,nIndex), surfaceAngle=90-theta;
+  const px=238,py=106;
+  const inX=px-79*Math.sin(rad(inc)), inY=py-79*Math.cos(rad(inc));
+  const outX=px+104*Math.sin(rad(theta)), outY=py+104*Math.cos(rad(theta));
+  const accepted=surfaceAngle>=54&&surfaceAngle<=56;
   return {
-    title:'انكسار الشعاع على سطح مادة شفافة',
-    svg: rect(30,130,420,115,C.blue,'none',5,.1)+
-      line(30,py,450,py,C.ink,2)+line(px,24,px,237,C.muted,2,'5 5')+
-      arrow(x0,y0,px,py,C.teal)+arrow(px,py,x1,y1,C.blue)+
-      (inc ? path(angleFromVertical(px,py,41,-inc,0),C.teal,2) : '')+
-      (ang ? path(angleFromVertical(px,py,43,180-ang,180),C.blue,2) : '')+
-      ar(92,36,'الهواء')+ar(399,211,'المادة الشفافة')+ltr(399,235,`n = ${num(nIndex)}`,C.blue,14)+
-      ar(91,192,'زاوية السقوط',C.muted,12)+ltr(91,213,`${num(inc)}°`,C.teal,15)+
-      ar(387,58,'زاوية الانكسار',C.muted,12)+ltr(387,78,`${num(ang)}°`,C.blue,15),
-    caption:inc ? 'السهم الأخضر يسير من الهواء، ثم ينكسر داخل المادة ويظهر بالأزرق. الزاويتان مقاسوَتان من الخط العمودي المتقطع. جرّب زيادة معامل الانكسار عند زاوية سقوط ثابتة.' : 'عند السقوط العمودي يواصل الشعاع السير في الخط نفسه، حتى عندما يتغير معامل انكسار المادة.'
+    title:'انكسار الضوء: شعاع واحد، وزاويتان حسب المرجع',
+    svg: rect(32,py,416,131,C.blue,'none',5,.11)+
+      line(32,py,448,py,C.ink,2.1)+line(px,19,px,224,C.muted,1.5,'5 5')+
+      ar(93,30,'هواء',C.muted,13)+ltr(93,48,'n ≈ 1',C.ink,13)+
+      ar(91,138,'مادة شفافة',C.muted,13)+ltr(91,157,`n = ${num(nIndex)}`,C.ink,14)+
+      ar(363,27,'السقوط من العمود',C.muted,13)+ltr(363,47,`${num(inc)}°`,C.teal,15)+
+      ar(109,187,'الانكسار من العمود',C.muted,13)+ltr(109,209,`${num(theta)}°`,C.blue,16)+
+      ar(382,151,'الانكسار من السطح',C.muted,13)+ltr(382,173,`${num(surfaceAngle)}°`,C.teal,16)+
+      ar(372,214,accepted?'داخل نافذة الحساس':'خارج نافذة الحساس',C.muted,12)+
+      ar(240,252,'زاوية السطح = 90° − زاوية العمود',C.muted,14)+
+      arrow(inX,inY,px,py,C.teal,3)+arrow(px,py,outX,outY,C.blue,3)+
+      (inc>0?path(angleFromVertical(px,py,34,-inc,0),C.teal,1.8):'')+
+      (theta>0?path(angleFromVertical(px,py,37,180-theta,180),C.blue,2.1):'')+
+      path(angleFromVertical(px,py,57,90,180-theta),C.teal,2.1)+disk(px,py,4,C.paper,C.ink),
+    caption:`القوس الأزرق يبدأ من العمود والقوس الأخضر السفلي يبدأ من سطح المادة. يقيس قانون سنيل ${num(theta)}° من العمود، فيقيس الحساس ${num(surfaceAngle)}° من السطح للشعاع نفسه. نافذة الحساس التعليمية هي 54–56° من السطح.`
   };
 }
 

@@ -326,6 +326,29 @@ function trapezoidArea({model:m,values:v}) {
     'يظهر شريط الأرض النموذجي بالخط الأزرق، والمستطيل المكافئ في المساحة بالخط المتقطع. اختلاف العرضين يغيّر شكل الشريط؛ مساحة المستطيل تبقى مساوية له إذا كان عرض المستطيل هو المتوسط. الرسم تخطيطي.',m,v);
 }
 
+function weightedEstimate({model:m,values:v}) {
+  const [n,mean]=v, result=m.calc(n,mean), total=20+n, share=20/total;
+  const left=55, right=425, split=left+(right-left)*share;
+  const axis=(value)=>140+(426-140)*(value-10)/60;
+  const plotTick=(value)=>ln(axis(value),98,axis(value),195,line,1,'4 4') + tx(axis(value),211,measure(value,''),muted,12);
+  const plot=(label,value,y,color)=>
+    tx(77,y+5,`${label}: ${measure(value,'')}`,ink,14) +
+    ln(axis(10),y,axis(70),y,line,1.5) +
+    circ(axis(value),y,6,color,paper);
+  return card('وزن كل فريق وموقع المتوسط',
+    tx(240,22,`عدد القراءات: ${measure(total,'قراءة')}`,ink,15) +
+    rect(left,32,split-left,28,blue,'none',0,.49) +
+    rect(split,32,right-split,28,teal,'none',0,.50) +
+    rect(left,32,right-left,28,'none',ink,0) +
+    ln(split,32,split,60,ink,1.2) +
+    tx(146,80,'الأول: 20 قراءة',blue,14) + tx(335,80,`الثاني: ${measure(n,'قراءة')}`,teal,14) +
+    [10,20,30,40,50,60,70].map(plotTick).join('') +
+    plot('الأول',30,108,blue) +
+    plot('الثاني',mean,143,teal) +
+    plot('المجمّع',result,178,ink),
+    'الشريط يبيّن حصة كل فريق من عدد القراءات. موضع المتوسط المجمّع يقترب من علامة الفريق صاحب الحصة الأكبر، إلا إذا تطابق المتوسطان أصلًا. الرسم لا يعرض توزيع القراءات داخل الفريقين.',m,v);
+}
+
 export default {
   'eng-midspan-moment': midspan,
   'eng-beam-section': section,
@@ -343,4 +366,5 @@ export default {
   'eng-soil-porosity': soilPorosity,
   'eng-darcy-head': darcyFriction,
   'eng-trapezoid-area': trapezoidArea,
+  'eng-weighted-estimate': weightedEstimate,
 };

@@ -179,6 +179,29 @@ export default {
       tag(220,230,'عدد الجسيمات ثابت، لكن حركة الجسيمات تتغير.',{size:15,c:muted});
     return {title:'جسيمات الغاز داخل وعاء بمكبس',svg,caption:'يتغير عرض الحيّز مع الحجم، ويطول أثر حركة كل جسيم مع ارتفاع الحرارة. ضغط الغاز ناتج عن تصادم الجسيمات مع جدران الوعاء.'};
   },
+  'chem-isotope-average': ({model,values:[m,p]}) => {
+    const mean=model.calc(m,p);
+    const light=24, start=53, width=374, x=v=>start+width*(v-light)/6;
+    const lightWidth=width*(1-p/100), h=13;
+    const meanLabel=new Intl.NumberFormat('ar',{maximumFractionDigits:3}).format(mean);
+    const axis=points(7,i=>{
+      const xx=x(light+i);
+      return seg(xx,186,xx,193,muted,1.3)+tag(xx,211,f(light+i),{size:13,c:muted,dir:'ltr'});
+    });
+    const svg=label(118,25,'النظير الأخفّ')+number(118,50,light,'u')+
+      label(359,25,'النظير الأثقل')+number(359,50,m,'u')+
+      rect(start,78,lightWidth,h,blue,3)+rect(start+lightWidth,78,width-lightWidth,h,teal,3)+
+      number(118,116,100-p,'%')+number(359,116,p,'%')+
+      label(240,142,'موقع متوسط الكتلة')+
+      seg(start,180,start+width,180,line,4)+
+      seg(x(light),180,x(m),180,muted,2)+
+      dot(x(light),180,5,blue)+dot(x(m),180,5,teal)+
+      seg(x(mean),159,x(mean),175,ink,2)+
+      `<path d="M ${x(mean)-5} 173 L ${x(mean)} 181 L ${x(mean)+5} 173 Z" fill="${ink}"/>`+
+      axis+tag(240,244,`${meanLabel} u`,{dir:'ltr',size:19});
+    return {title:'بين كتلتين ثابتتين: أين يقع المتوسط؟',svg,
+      caption:'الأزرق للأخفّ والأخضر للأثقل. الشريط العلوي يعرض نصيب كل نظير من عدد الذرات؛ السهم السفلي يعرض متوسط الكتلة، وليس كتلة نظير ثالث. عند تغيير الوفرة وحدها تبقى علامتا النظيرين في مكانهما.'};
+  },
   'chem-ion-electrons': ({model,values:[z,q]}) => {
     const e=model.calc(z,q), cx=132, cy=133;
     const shells=[2,8,8,20], radii=[24,43,63,85];

@@ -364,6 +364,45 @@ function windTurbine({model,values:[speed,area]}) {
       label(240,245,'شريط القدرة · مقياس غير خطي',muted,12))};
 }
 
+function densityPlanet({model,values:[mass,radius]}) {
+  const density=model.calc(mass,radius), maxDensity=model.calc(4,.7);
+  const cx=124,cy=122, earthR=33, r=earthR*radius;
+  const power=155*Math.log1p(density)/Math.log1p(maxDensity);
+  return {title:'كيف تغيّر كتلة الكرة وحجمها متوسط الكثافة؟',
+    caption:'الدائرة المتقطّعة تبيّن نصف قطر الأرض للمقارنة. حجم الكرة ثلاثي الأبعاد؛ المساحة التي تراها هنا ليست حجمها. لون الرسم لا يحدد تركيب الجسم، وشريط الكثافة غير خطي.',
+    svg:frame(stars+
+      label(125,34,'مقارنة الأحجام',ink,15)+
+      circle(cx,cy,r+6,blue,'opacity=".12"')+circle(cx,cy,r,blue,'opacity=".56"')+
+      `<path d="M${cx-r*.65} ${cy-r*.36} Q${cx} ${cy-r*.72} ${cx+r*.61} ${cy-r*.37} M${cx-r*.63} ${cy+r*.34} Q${cx} ${cy+r*.74} ${cx+r*.57} ${cy+r*.36}" fill="none" stroke="${paper}" stroke-width="3" opacity=".75"/>`+
+      circle(cx,cy,earthR,'none',`stroke="${ink}" stroke-width="2" stroke-dasharray="4 4"`)+
+      segment(cx,cy,cx+r,cy,ink,2)+circle(cx,cy,3,ink)+circle(cx+r,cy,4,blue,`stroke="${paper}" stroke-width="1.5"`)+
+      label(126,223,`نصف القطر: ${num.format(radius)} × الأرض`,ink,13)+
+      label(338,50,`الكتلة: ${num.format(mass)} × الأرض`,ink,15)+
+      label(337,79,`الحجم: ${num.format(radius**3)} × الأرض`,ink,15)+
+      label(335,118,'متوسط الكثافة',muted,14)+
+      label(335,150,`${num.format(density)} غ/سم³`,ink,22)+
+      segment(257,180,412,180,line,8)+segment(257,180,257+power,180,teal,8)+
+      label(335,221,'الكتلة ÷ الحجم',muted,14))};
+}
+
+function wasteSorting({model,values:[mass,diverted]}) {
+  const leftover=model.calc(mass,diverted), other=mass-leftover;
+  const split=(x,y1,y2,c)=>arrow(240,y1,x,y2,c,2+5*pct(mass,150));
+  const bin=(x,kg,paint)=>{
+    const h=51*pct(kg,150), bottom=189;
+    return rect(x-45,130,90,62,line,'rx="5" opacity=".3"')+
+      rect(x-41,bottom-h,82,h,paint,'rx="2" opacity=".72"')+
+      `<path d="M ${x-47} 126 H ${x+47} M ${x-12} 126 V 120 H ${x+12} V 126" fill="none" stroke="${paint}" stroke-width="3" stroke-linecap="round"/>`;
+  };
+  return {title:'إجمالي واحد ينقسم بين مسارين', caption:'مستوى التعبئة في الوعاءين يقارن الكتلتين على التدريج نفسه؛ لا يدلّ على حجم النفايات أو سعة الوعاء. المسار الآخر يمثّل التحويل عن الحاوية العامة، ولا يضمن إعادة التدوير.',
+    svg:frame(badge(240,31,`قبل الفرز: ${num.format(mass)} كغ`,teal)+
+      label(240,72,`نسبة التحويل: ${num.format(diverted)}٪`,ink,15)+
+      split(124,86,112,blue)+split(356,86,112,teal)+
+      bin(124,leftover,blue)+bin(356,other,teal)+
+      label(124,211,'متبقٍّ في الحاوية العامة',ink,13)+label(356,211,'محوَّل إلى مسار آخر',ink,13)+
+      label(124,238,`${num.format(leftover)} كغ`,ink,16)+label(356,238,`${num.format(other)} كغ`,ink,16))};
+}
+
 export default {
   'nat-hill-grade':hill,
   'nat-seismic-lag':seismic,
@@ -384,4 +423,6 @@ export default {
   'nat-inverse-square-light':starlight,
   'nat-sunlight-delay':marsSignal,
   'nat-wind-material':windTurbine,
+  'nat-planet-density':densityPlanet,
+  'nat-sorting-bin':wasteSorting,
 };

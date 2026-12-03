@@ -203,3 +203,15 @@ test('acceleration, surveyed area, saturation and wind scenarios retain their re
   assert.deepEqual(reads('chem-solubility'),[100,150,150]);
   const [a,b,c]=reads('nat-wind-material');assert.ok(Math.abs(b/a-8)<1e-9&&Math.abs(c/a-2)<1e-9);
 });
+
+test('echo, weighted measures, and volume-related teaching cases yield their reference values',()=>{
+  const reads=id=>{
+    const m=models.find(m=>m.id===id);
+    return m.lesson.investigation.cases.map(([,p])=>Number(m.calc(...p).toFixed(5)));
+  };
+  assert.deepEqual(reads('phy-echo'),[.11765,.14706,.125]);
+  assert.deepEqual(reads('eng-weighted-estimate'),[40,43.33333,30]);
+  assert.deepEqual(reads('chem-isotope-average'),[24.8,26,27.2]);
+  assert.deepEqual(reads('nat-planet-density'),[5.51,.68875,11.02]);
+  assert.deepEqual(reads('nat-sorting-bin'),[30,20,40]);
+});

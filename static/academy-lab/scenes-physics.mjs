@@ -168,18 +168,30 @@ function waves({model, values:[f,speed]}) {
 }
 
 function echo({model,values:[distance,speed]}) {
-  const time = model.calc(distance,speed);
-  const left=66, right=120+distance*2.65;
+  const ms=1000*model.calc(distance,speed), outMS=ms/2, limit=120;
+  const left=64, wall=105+distance*2.85;
+  const mid=(left+wall)/2;
+  const xt=t=>54+t*.465;
+  const ticks=[0,200,400,600,800].map(t=>line(xt(t),198,xt(t),205,C.muted,1)+ltr(xt(t),218,num(t),C.muted,10)).join('');
+  const separate=ms>=limit;
   return {
-    title:'الصدى: رحلة من خطوتين',
-    svg: ar(left+1,41,'مصدر الصوت')+ar(right,41,'السطح العاكس')+
-      rect(right-4,62,12,115,C.muted,'none',2)+
-      disk(left,117,16,C.ink)+disk(left+3,117,7,C.paper)+
-      arrow(left+20,99,right-7,99,C.blue,3)+arrow(right-7,157,left+20,157,C.teal,3)+
-      ar((right+left)/2,87,'ذهاب',C.blue,13)+ar((right+left)/2,147,'عودة',C.teal,13)+
-      ltr(117,218,`d = ${num(distance)} m`,C.ink,15)+ltr(357,218,`v = ${num(speed)} m/s`,C.ink,15)+
-      ltr(240,243,`Δt = ${num(time)} s`,C.blue,17),
-    caption:`يقطع الصوت المسافة ${num(distance)} متر مرتين، مرة نحو السطح ومرة عند العودة. إذا ثبتت المسافة، فإن الصوت الأسرع يعود في زمن أقصر. الأسهم توضح مسار الرحلة لا حركة جدار النفق.`
+    title:'الصدى: زمن الطريق إلى الجدار وزمن الرحلة الكاملة',
+    svg: ar(123,26,'بعد السطح العاكس',C.muted,14)+ltr(123,47,`d = ${num(distance)} m`,C.ink,14)+
+      ar(356,26,'سرعة الصوت',C.muted,14)+ltr(356,47,`c = ${num(speed)} m/s`,C.ink,14)+
+      rect(36,62,408,68,C.paper,C.line,10)+
+      rect(wall-3,71,8,49,C.muted,'none',2)+
+      disk(left,97,12,C.ink)+disk(left+2,97,4.5,C.paper)+
+      arrow(left+15,84,wall-8,84,C.blue,2.7)+arrow(wall-8,112,left+15,112,C.teal,2.7)+
+      ar(mid,79,'ذهاب',C.blue,11)+ar(mid,107,'عودة',C.teal,11)+
+      ar(239,151,'الزمن منذ إطلاق الصوت (ملّي ثانية)',C.muted,13)+
+      line(xt(0),198,xt(800),198,C.ink,1.3)+ticks+
+      line(xt(limit),161,xt(limit),198,C.muted,1.7,'4 4')+
+      line(xt(0),173,xt(outMS),173,C.blue,2.7)+disk(xt(outMS),173,3.5,C.blue,C.paper)+
+      line(xt(0),186,xt(ms),186,C.teal,2.7)+disk(xt(ms),186,3.7,C.teal,C.paper)+
+      ltr(98,240,`${Math.round(outMS)} ms`,C.blue,15)+ar(98,255,'الانعكاس',C.muted,11)+
+      ltr(245,240,`${Math.round(ms)} ms`,C.teal,15)+ar(245,255,'العودة إلى المصدر',C.muted,11)+
+      ltr(392,240,'120 ms',C.ink,15)+ar(392,255,'حدّ فصل الحساس',C.muted,11),
+    caption:`طول المسار ذهابًا وعودة ${num(distance*2)} متر. الشريط الأزرق يبيّن زمن بلوغ الجدار، والأخضر زمن عودة الصوت إلى المصدر. ${separate?'يستطيع حساس التمرين فصل الصدى عن النبضة الأصلية عند هذه القراءة.':'يعود الصوت قبل حد الحساس في التمرين، فلا يميّزه عن النبضة الأصلية. لا يعني ذلك أن الانعكاس اختفى.'}`
   };
 }
 

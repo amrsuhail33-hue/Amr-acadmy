@@ -45,3 +45,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Individual review · constraints, boundary cases, and particles
 
 `phy-newton-cart`, `eng-trapezoid-area`, `chem-solubility` and `nat-wind-material` now have individually authored visuals, controlled settings and interpretation tasks. The Academy chemistry tab has a neutral-atom practice activity alongside the original periodic table. The model comparison can be reset independently without clearing or changing notebook measurements.
+
+## Individual review · choosing what a measurement means
+
+`phy-echo` tests a virtual round-trip sensor, `eng-weighted-estimate` distinguishes observation count from group count, `chem-isotope-average` uses fictional masses to explain weighted averages, `nat-planet-density` illustrates volume scaling, and `nat-sorting-bin` compares percentages with absolute amounts. All five keep the original model IDs and equations.

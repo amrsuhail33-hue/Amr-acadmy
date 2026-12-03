@@ -1,61 +1,51 @@
-<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#10262b">
-<title>مختبر الاكتشاف | AMR ACADEMY</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='academy-lab/lab.css') }}">
-<script type="module" src="{{ url_for('static', filename='academy-lab/lab.mjs') }}"></script>
-</head>
-<body>
-<a class="skip" href="#main">انتقل للمحتوى</a>
-<header class="top"><div class="shell top-inner">
-<a href="/simulators" class="brand"><span class="mark" aria-hidden="true">∿</span><span>AMR ACADEMY<small>مختبر الاكتشاف</small></span></a>
-<a class="back" href="/simulators">المحاكيات الحالية ←</a>
-</div></header>
-<main id="main" class="shell">
-<section id="library">
-  <div class="hero">
-    <div><p class="eyebrow">مختبر افتراضي · تعلّم بالملاحظة</p><h1>ماذا يحدث لو…؟</h1>
-    <p class="intro">غيّر قيمة، اختبر توقّعك، وافهم لماذا حدثت النتيجة. لكل نموذج عشر تجارب موجّهة، من المقارنة البسيطة إلى الوصول لقيمة مستهدفة.</p>
-    <a class="primary" id="starter" href="#phy-pascal">ابدأ بتجربة باسكال ←</a></div>
-    <div class="hero-card"><span class="hero-orbit" aria-hidden="true">◎</span><strong id="model-total">…</strong><span>نموذج علمي تفاعلي</span><strong id="experiment-total">…</strong><span>تجربة تعليمية موجّهة</span></div>
-  </div>
-  <section class="catalog" aria-labelledby="catalog-title">
-   <div class="section-head"><div><p class="eyebrow">اختر مجالًا</p><h2 id="catalog-title">مكتبة التجارب</h2></div><span class="progress" id="progress" aria-live="polite"></span></div>
-   <label for="search">ابحث باسم التجربة أو الموضوع</label><input id="search" type="search" placeholder="مثلاً: الضوء، المحاليل، ضغط الماء…">
-   <div id="branches" class="chips" role="group" aria-label="فروع المختبر"></div>
-   <p class="muted" id="results" aria-live="polite">جاري تحميل النماذج…</p>
-   <div class="grid" id="model-grid"></div>
-   <nav id="pagination" class="pagination" aria-label="صفحات النماذج" hidden></nav>
-  </section>
-</section>
-<section id="experiment" hidden aria-labelledby="experiment-title">
-  <a href="#" class="back" id="back-to-library">→ العودة للمكتبة</a>
-  <div class="exp-head"><p class="eyebrow" id="crumb"></p><h1 id="experiment-title" tabindex="-1"></h1><p class="intro" id="goal"></p></div>
-  <div class="exp-grid">
-    <aside class="panel mission-panel">
-      <label for="missions">التجارب الموجّهة في هذا النموذج</label><select id="missions"></select>
-      <p class="badge" id="mode"></p><h2 id="mission-title"></h2>
-      <p id="mission-description"></p>
-      <div class="compact"><strong>توقّع قبل القياس</strong><p id="prediction"></p><button id="reveal" type="button" class="secondary" aria-expanded="false">أظهر التفسير</button><p id="answer" hidden></p></div>
-      <p id="completion" class="feedback" aria-live="polite"></p>
-      <button id="finish" type="button" class="primary" disabled>أنهيت التجربة</button>
-    </aside>
-    <div class="panel lab">
-      <h2>حرّك المؤشرات وراقب النتيجة</h2><p class="muted" id="setup"></p>
-      <div id="controls" class="controls"></div>
-      <div class="measurement"><span id="out-label"></span><strong id="out-value" dir="ltr"></strong><span id="delta"></span></div>
-      <div class="toolbar"><button type="button" id="save-a" class="secondary">سجّل القراءة A</button><button type="button" id="reset" class="secondary">أعد إعداد التجربة</button></div>
-      <figure class="demo" id="pascal-demo" hidden><svg id="pascal-picture" viewBox="0 0 420 150" role="img" aria-labelledby="pascal-title"></svg><figcaption>عرض تخطيطي: يتغيّر عرض المكبس الكبير مع نسبة المساحة. الرقم فوق كل مكبس هو مقدار القوة.</figcaption></figure>
-      <figure class="plot"><svg id="graph" viewBox="0 0 420 205" role="img" aria-labelledby="graph-title"></svg><figcaption id="graph-caption"></figcaption></figure>
-      <p class="note">هذا نموذج تعليمي مبسّط، وليس تجربة ميدانية أو توصية تصميم.</p>
+<section id="discovery" class="sim-panel active al-lab">
+  <section id="library" aria-labelledby="catalog-title">
+    <div class="al-library-intro">
+      <div><p class="al-kicker"><i class="fa-solid fa-compass" aria-hidden="true"></i> استكشف · قِس · فسّر</p><h2 id="catalog-title">التجارب العلمية</h2><p>اختر ظاهرة، جرّبها، وقارن القياسات بنفسك.</p></div>
+      <div class="al-metrics" aria-label="حجم المكتبة"><span><strong id="model-total">…</strong> نموذج</span><span><strong id="experiment-total">…</strong> تجربة موجّهة</span><span id="progress" aria-live="polite"></span></div>
     </div>
-  </div>
+    <section id="featured" class="al-featured" aria-label="تجارب مقترحة"></section>
+    <div class="al-catalog">
+      <aside class="al-sidebar" aria-label="اختيار الفرع">
+        <h3>الفروع العلمية</h3>
+        <div id="branches" class="al-branches" role="group" aria-label="فروع المختبر"></div>
+      </aside>
+      <div class="al-collection">
+        <div class="al-filters">
+          <div><label for="search">ابحث في التجارب</label><div class="al-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input id="search" type="search" placeholder="الضوء، المحاليل، ضغط الماء…"></div></div>
+          <div><label for="lab-topic">الموضوع</label><select id="lab-topic"><option value="">كل المواضيع</option></select></div>
+        </div>
+        <div class="al-results"><p id="results" aria-live="polite">جاري تحميل النماذج…</p><button class="al-link" id="clear-filters" type="button" hidden>مسح التصفية</button></div>
+        <div class="al-grid" id="model-grid"></div>
+        <nav id="pagination" class="al-pagination" aria-label="صفحات النماذج" hidden></nav>
+      </div>
+    </div>
+  </section>
+  <section id="experiment" hidden aria-labelledby="experiment-title">
+    <a href="#" class="al-link al-back" id="back-to-library"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i> كل التجارب</a>
+    <div class="al-experiment-head"><p class="al-kicker" id="crumb"></p><h2 id="experiment-title" tabindex="-1"></h2><p id="goal"></p></div>
+    <div class="al-bench">
+      <div class="al-stage al-box">
+        <header class="al-stage-head"><div><p class="al-kicker">سطح التجربة</p><h3 id="stage-title">المشاهدة والقياس</h3></div><div class="al-stage-tools"><span class="al-live"><i aria-hidden="true"></i> قراءة حيّة</span><button class="al-link" id="jump-to-mission" type="button">تعليمات التجربة</button></div></header>
+        <figure class="al-scene" id="scene" hidden><svg id="scene-picture" viewBox="0 0 480 260" role="img" aria-labelledby="scene-title"></svg><figcaption id="scene-caption"></figcaption></figure>
+        <div class="al-measurement"><div><span id="out-label"></span><strong id="out-value" dir="ltr"></strong></div><span id="delta"></span></div>
+        <div id="controls" class="al-controls"></div>
+        <div class="al-observe"><button type="button" id="save-a" class="al-action"><i class="fa-solid fa-plus" aria-hidden="true"></i> <span id="save-label">سجّل القراءة</span></button><button type="button" id="reset" class="al-action"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> أعد الإعداد</button></div>
+        <figure class="al-plot" id="plot"><svg id="graph" viewBox="0 0 460 220" role="img" aria-labelledby="graph-title"></svg><figcaption id="graph-caption"></figcaption></figure>
+        <div id="readings" class="al-readings" hidden><table><caption>دفتر القياسات</caption><thead id="readings-head"></thead><tbody id="readings-body"></tbody></table></div>
+        <details class="al-assumptions"><summary>الأداة والافتراضات</summary><p id="setup"></p><p>النتائج من نموذج تعليمي مبسّط؛ استخدمها لفهم العلاقة بين المتغيرات.</p></details>
+      </div>
+      <aside class="al-guide al-box" aria-label="دليل النشاط">
+        <div class="al-guide-heading"><p class="al-kicker">دفتر النشاط</p><label for="missions">اختر التجربة داخل النموذج</label><select id="missions"></select></div>
+        <div class="al-steps">
+          <div class="al-step"><span class="al-step-num">١</span><div><p class="al-step-label">المهمة <span class="al-mode" id="mode"></span></p><h3 id="mission-title"></h3><p id="mission-description"></p></div></div>
+          <div class="al-step"><span class="al-step-num">٢</span><div><p class="al-step-label">توقّع وجرّب</p><p id="prediction"></p><div id="prediction-buttons" class="al-prediction" hidden role="group" aria-label="توقّعي"></div><p id="prediction-result" hidden aria-live="polite"></p></div></div>
+          <div class="al-step"><span class="al-step-num">٣</span><div><p class="al-step-label">فسّر النتيجة</p><button id="reveal" type="button" class="al-link" aria-expanded="false">أظهر التفسير</button><p id="answer" hidden></p></div></div>
+        </div>
+        <p id="completion" class="al-feedback" aria-live="polite"></p>
+        <div class="al-guide-actions"><button id="finish" type="button" class="al-action al-solid" disabled>أنهيت التجربة</button><button id="next-mission" type="button" class="al-action" hidden>التجربة التالية <span aria-hidden="true">←</span></button></div>
+      </aside>
+    </div>
+  </section>
+  <noscript>فعّل JavaScript لعرض التجارب التفاعلية.</noscript>
 </section>
-<noscript>فعّل JavaScript لعرض التجارب التفاعلية.</noscript>
-</main>
-<footer class="shell footer">AMR ACADEMY · تعلّم بالتجربة <span>التقدّم محفوظ على هذا المتصفح فقط.</span></footer>
-</body>
-</html>

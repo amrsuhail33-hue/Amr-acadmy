@@ -2,116 +2,194 @@ import physics from './physics.mjs';
 import chemistry from './chemistry.mjs';
 import natural from './natural.mjs';
 import engineering from './engineering.mjs';
-import {count,number,reading,getTask,vlsEqual} from './protocols.mjs';
+import physicsScenes from './scenes-physics.mjs';
+import chemistryScenes from './scenes-chemistry.mjs';
+import naturalScenes from './scenes-natural.mjs';
+import engineeringScenes from './scenes-engineering.mjs';
+import {count,number,reading,getTask,vlsEqual,tickCount,atTick} from './protocols.mjs';
 
-const models=[...physics,...chemistry,...engineering,...natural], byId=new Map(models.map(m=>[m.id,m]));
+const models=[...physics,...chemistry,...engineering,...natural];
+const scenes={...physicsScenes,...chemistryScenes,...naturalScenes,...engineeringScenes};
+const byId=new Map(models.map(m=>[m.id,m]));
+const icons={'الفيزياء':'wave-square','الكيمياء':'flask','الهندسة المدنية':'bridge','الرياضيات التطبيقية':'chart-line','علوم الأرض':'mountain','الفلك':'moon','علوم البيئة':'leaf'};
+const priorities=['phy-pascal', 'chem-absorbance', 'eng-midspan-moment'];
+const labelFor=m=>scenes[m.id]?'مشهد تفاعلي':'تحليل بياني';
 const el=id=>document.getElementById(id);
 const txt=(id,value)=>{el(id).textContent=value};
-const write=(key,value)=>{try{localStorage.setItem(key,value)}catch{}};
+const safe=(value)=>String(value).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+const icon=(branch)=>'<i aria-hidden="true" class="fa-solid fa-'+(icons[branch]||'layer-group')+'"></i>';
 const read=key=>{try{return localStorage.getItem(key)}catch{return null}};
-if(read('theme')==='dark')document.documentElement.dataset.theme='dark';
+const write=(key,value)=>{try{localStorage.setItem(key,value)}catch{}};
+const doneKey='amr-discovery-v1';
 let finished;
-try{const records=JSON.parse(read('amr-discovery-v1')||'[]');finished=new Set(records.filter(k=>typeof k==='string'&&byId.has(k.split(':')[0])&&/:[0-9]$/.test(k)))}catch{finished=new Set()}
-const escape=value=>String(value).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
-const attr=escape;
+try{
+  const records=JSON.parse(read(doneKey)||'[]');
+  finished=new Set(records.filter(k=>typeof k==='string'&&byId.has(k.split(':')[0])&&/:[0-9]$/.test(k)));
+}catch{finished=new Set()}
 const arabic=s=>String(s).normalize('NFKC').replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase().trim();
 const branches=[...new Set(models.map(m=>m.branch))], pageSize=12;
-let branch='', page=0, model, missionIndex, task, values, baseline, saved;
-function updateProgress(){txt('progress',number(finished.size)+' / '+number(models.length*count)+' تجربة مكتملة')}
+let branch='',topic='',page=0,model,missionIndex,task,values,baseline,saved,prediction;
+function updateProgress(){txt('progress',finished.size?number(finished.size)+' مكتملة':'')}
 function drawBranches(){
-  el('branches').innerHTML=['',...branches].map(b=>'<button type="button" data-branch="'+attr(b)+'" aria-pressed="'+(b===branch)+'">'+escape(b||'كل الفروع')+'</button>').join('');
+  el('branches').innerHTML=['',...branches].map(b=>'<button type="button" data-branch="'+safe(b)+'" aria-pressed="'+(b===branch)+'">'+icon(b)+safe(b||'كل الفروع')+'<small>'+number(b?models.filter(m=>m.branch===b).length:models.length)+'</small></button>').join('');
+}
+function drawTopics(){
+  const list=[...new Set(models.filter(m=>!branch||m.branch===branch).map(m=>m.topic))].sort((a,b)=>a.localeCompare(b,'ar'));
+  el('lab-topic').innerHTML='<option value="">كل المواضيع</option>'+list.map(t=>'<option value="'+safe(t)+'">'+safe(t)+'</option>').join('');
+  el('lab-topic').value=topic;
+}
+function drawFeatured(){
+  const featured=priorities.map(id=>byId.get(id)).filter(Boolean);
+  for(const m of models)if(featured.length<3&&scenes[m.id]&&!featured.some(x=>x.branch===m.branch))featured.push(m);
+  el('featured').innerHTML=featured.map(m=>'<a href="#'+safe(m.id)+'"><span class="al-icon">'+icon(m.branch)+'</span><span><small>'+safe(m.branch)+' · تجربة مقترحة</small><strong>'+safe(m.title)+'</strong></span><i class="fa-solid fa-arrow-left al-arrow" aria-hidden="true"></i></a>').join('');
 }
 function catalog(){
   const query=arabic(el('search').value).split(/\s+/).filter(Boolean);
-  const list=models.filter(m=>(!branch||m.branch===branch)&&query.every(s=>arabic([m.title,m.branch,m.topic,m.goal,m.id].join(' ')).includes(s)));
+  const filter=Boolean(branch||topic||query.length);
+  el('clear-filters').hidden=!filter;
+  el('featured').hidden=filter;
+  const list=models.filter(m=>(!branch||m.branch===branch)&&(!topic||m.topic===topic)&&query.every(s=>arabic([m.title,m.branch,m.topic,m.goal,m.id].join(' ')).includes(s)));
   const pages=Math.ceil(list.length/pageSize);
   page=Math.max(0,Math.min(page,pages-1));
   txt('results',number(list.length)+' نموذج · '+number(list.length*count)+' تجربة');
-  el('model-grid').innerHTML=list.slice(page*pageSize,(page+1)*pageSize).map(m=>'<a class="card" href="#'+attr(m.id)+'"><span class="badge">'+escape(m.branch+' · '+m.topic)+'</span><h3>'+escape(m.title)+'</h3><p>'+escape(m.goal)+'</p><span class="card-cta">افتح النموذج · '+number(count)+' تجارب ←</span></a>').join('')||'<p>ما لقينا نموذجًا مطابقًا. جرّب كلمة أقصر أو غيّر الفرع.</p>';
+  el('model-grid').innerHTML=list.slice(page*pageSize,(page+1)*pageSize).map(m=>{
+    const complete=Array.from({length:count},(_,i)=>finished.has(m.id+':'+i)).filter(Boolean).length;
+    return '<a class="al-model" href="#'+safe(m.id)+'"><div class="al-model-meta"><span class="al-icon">'+icon(m.branch)+'</span><span>'+safe(m.topic)+' · '+labelFor(m)+'</span></div><h3>'+safe(m.title)+'</h3><p>'+safe(m.goal)+'</p><div class="al-model-bottom"><span>افتح التجربة <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span><small>'+ (complete?number(complete)+' / '+number(count)+' مكتملة':number(count)+' أنشطة')+'</small></div></a>';
+  }).join('')||'<p>ما لقينا نموذجًا مطابقًا. امسح التصفية أو جرّب كلمة ثانية.</p>';
   el('pagination').hidden=pages<=1;
-  el('pagination').innerHTML='<button data-page="-1" '+(page?'':'disabled')+'>السابق</button><span>'+number(page+1)+' / '+number(pages)+'</span><button data-page="1" '+(page+1<pages?'':'disabled')+'>التالي</button>';
+  el('pagination').innerHTML='<button type="button" class="al-action" data-page="-1" '+(page?'':'disabled')+'>السابق</button><span>'+number(page+1)+' / '+number(pages)+'</span><button type="button" class="al-action" data-page="1" '+(page+1<pages?'':'disabled')+'>التالي</button>';
   updateProgress();
 }
 function selectOptions(){
-  el('missions').innerHTML=Array.from({length:count},(_,i)=>'<option '+(i===missionIndex?'selected ':'')+'value="'+i+'">'+(finished.has(model.id+':'+i)?'✓ ':'')+number(i+1)+'. '+escape(getTask(model,i).title)+'</option>').join('');
+  el('missions').innerHTML=Array.from({length:count},(_,i)=>'<option '+(i===missionIndex?'selected ':'')+'value="'+i+'">'+(finished.has(model.id+':'+i)?'✓ ':'')+number(i+1)+'. '+safe(getTask(model,i).title)+'</option>').join('');
 }
 function openMission(index){
-  missionIndex=index;
-  task=getTask(model,index);
-  values=[...task.start];baseline=null;saved=[];
+  missionIndex=index;task=getTask(model,index);
+  values=[...task.start];baseline=null;saved=[];prediction=undefined;
   selectOptions();
-  txt('mode',task.label);txt('mission-title',task.title);
-  txt('mission-description',task.instruction);txt('prediction',task.predict);
+  txt('mode',task.label);txt('mission-title',task.title);txt('mission-description',task.instruction);txt('prediction',task.predict);
   txt('answer',task.answer+' '+task.why);
-  el('answer').hidden=true;el('reveal').setAttribute('aria-expanded','false');txt('reveal','أظهر التفسير');
-  txt('save-a',task.mode>=3?'سجّل قراءة':'سجّل القراءة A');
-  el('controls').innerHTML=model.vars.map((v,i)=>'<div class="control"><div class="control-top"><label for="slider-'+i+'">'+escape(v[0])+'</label><output dir="ltr" id="value-'+i+'" for="slider-'+i+'"></output></div><input id="slider-'+i+'" data-slider="'+i+'" type="range" min="'+v[2]+'" max="'+v[3]+'" step="'+v[4]+'" value="'+values[i]+'"></div>').join('');
+  el('answer').hidden=true; el('reveal').setAttribute('aria-expanded','false'); txt('reveal','أظهر التفسير');
+  el('prediction-buttons').hidden=task.mode!==0;
+  el('prediction-buttons').innerHTML=[[1,'يزيد'],[0,'لا يتغيّر'],[-1,'ينقص']].map(([value,label])=>'<button class="al-action" type="button" data-guess="'+value+'" aria-pressed="false">'+label+'</button>').join('');
+  txt('save-label',task.mode===0?'سجّل القراءة الأولى':'سجّل قراءة');
+  el('controls').innerHTML=model.vars.map((v,i)=>'<div class="al-control"><label for="slider-'+i+'">'+safe(v[0])+'</label><input id="slider-'+i+'" data-slider="'+i+'" type="range" min="'+v[2]+'" max="'+v[3]+'" step="'+v[4]+'" value="'+values[i]+'"><div class="al-number"><input aria-label="'+safe('قيمة '+v[0])+'" id="entry-'+i+'" data-entry="'+i+'" type="number" inputmode="decimal" dir="ltr" min="'+v[2]+'" max="'+v[3]+'" step="'+v[4]+'" value="'+values[i]+'"><span>'+safe(v[1])+'</span></div></div>').join('');
+  el('readings-head').innerHTML='<tr><th scope="col">القياس</th>'+[...model.vars.map(v=>v.slice(0,2)),model.output].map(([name,unit])=>'<th scope="col">'+safe(name)+(unit?' ('+safe(unit)+')':'')+'</th>').join('')+'</tr>';
   renderRun();
 }
 function route(){
   const key=location.hash.slice(1), selected=byId.get(key);
-  if(!selected){model=undefined;el('library').hidden=false;el('experiment').hidden=true;catalog();return;}
+  if(!selected){
+    const wasOpen=Boolean(model);
+    model=undefined; el('library').hidden=false;el('experiment').hidden=true;catalog();
+    if(wasOpen)el('search').focus({preventScroll:true});
+    return;
+  }
   model=selected;
+  if(typeof window.switchTab==='function')window.switchTab('discovery');
   el('library').hidden=true;el('experiment').hidden=false;
   txt('crumb',model.branch+' / '+model.topic);
-  txt('experiment-title',model.title);txt('goal',model.goal);txt('setup',model.setup);txt('out-label',model.output[0]);
+  txt('experiment-title',model.title);txt('goal','هدف التعلّم: '+model.goal);txt('setup',model.setup);txt('out-label',model.output[0]);
   const next=Array.from({length:count},(_,i)=>i).find(i=>!finished.has(model.id+':'+i));
   openMission(next??0);
-  window.scrollTo(0,0);el('experiment-title').focus({preventScroll:true});
+  el('experiment-title').focus({preventScroll:true});
+  el('experiment-title').scrollIntoView({block:'start',behavior:'instant'});
 }
+function drawScene(){
+  const fn=scenes[model.id];
+  el('scene').hidden=!fn;
+  if(!fn){txt('stage-title','منحنى القياس');return;}
+  const scene=fn({model,values});
+  txt('stage-title',scene.title);
+  el('scene-picture').innerHTML='<title id="scene-title">'+safe(scene.title)+'</title>'+scene.svg;
+  txt('scene-caption',scene.caption);
+}
+const [plotL,plotR,plotT,plotB]=[86,440,22,180];
 function drawPlot(){
   const axis=task.axis,v=model.vars[axis],fixed=values[1-axis],lo=v[2],hi=v[3];
-  const pts=Array.from({length:41},(_,i)=>{
-    const x=lo+(hi-lo)*i/40,y=axis?model.calc(fixed,x):model.calc(x,fixed);return [x,y];
+  const refValue=baseline?.[1-axis], hasRef=Number.isFinite(refValue)&&Math.abs(refValue-fixed)>model.vars[1-axis][4]/10;
+  const f=(value,other)=>axis?model.calc(other,value):model.calc(value,other);
+  const samples=(other)=>Array.from({length:49},(_,i)=>{
+    const x=lo+(hi-lo)*i/48;return [x,f(x,other)];
   }).filter(([,y])=>Number.isFinite(y));
-  const curr=model.calc(...values), ys=pts.map(([x,y])=>y).concat(curr).filter(Number.isFinite);
+  const curve=samples(fixed), ref=hasRef?samples(refValue):[];
+  const curr=model.calc(...values);
+  const ys=[...curve,...ref].map(([,y])=>y).concat(curr).filter(Number.isFinite);
   let ymin=Math.min(...ys),ymax=Math.max(...ys);
   if(!ys.length){ymin=0;ymax=1}
   if(ymin===ymax){const pad=Math.max(Math.abs(ymin)*.08,1e-6);ymin-=pad;ymax+=pad}
-  const sx=x=>72+315*(x-lo)/(hi-lo), sy=y=>162-132*(y-ymin)/(ymax-ymin);
-  const mk=(p,r,style)=>Number.isFinite(p[1])?'<circle class="'+style+'" cx="'+sx(p[0]).toFixed(2)+'" cy="'+sy(p[1]).toFixed(2)+'" r="'+r+'"/>':'';
-  const points=pts.map(([x,y])=>sx(x).toFixed(2)+','+sy(y).toFixed(2)).join(' ');
-  const marks=saved.filter(sample=>Math.abs(sample[1-axis]-fixed)<model.vars[1-axis][4]/10).map(sample=>mk([sample[axis],model.calc(...sample)],4,'current')).join('');
-  el('graph').innerHTML='<title id="graph-title">'+escape(model.output[0]+' حسب '+v[0])+'</title><path d="M72 26 V162 H392" fill="none" class="axis"/><text x="67" y="33" text-anchor="end">'+escape(number(ymax))+'</text><text x="67" y="165" text-anchor="end">'+escape(number(ymin))+'</text><text x="72" y="184" text-anchor="middle">'+escape(number(lo))+'</text><text x="387" y="184" text-anchor="middle">'+escape(number(hi))+'</text><polyline class="curve" points="'+points+'"/>'+marks+mk([values[axis],curr],6,'current');
-  txt('graph-caption','أفقيًا: '+v[0]+(v[1]?' ('+v[1]+')':'')+' · رأسيًا: '+model.output[0]+(model.output[1]?' ('+model.output[1]+')':'')+' · النقطة الكبيرة هي قراءتك الحالية.');
+  const sx=x=>plotL+(plotR-plotL)*(x-lo)/(hi-lo), sy=y=>plotB-(plotB-plotT)*(y-ymin)/(ymax-ymin);
+  const poly=(cls,pts)=>'<polyline class="'+cls+'" points="'+pts.map(([x,y])=>sx(x).toFixed(2)+','+sy(y).toFixed(2)).join(' ')+'"/>';
+  const mark=(x,y,r,style)=>Number.isFinite(y)?'<circle class="'+style+'" cx="'+sx(x).toFixed(2)+'" cy="'+sy(y).toFixed(2)+'" r="'+r+'"/>':'';
+  const grid=Array.from({length:5},(_,i)=>{
+    const py=plotB-(plotB-plotT)*i/4;
+    const px=plotL+(plotR-plotL)*i/4;
+    return '<path d="M'+plotL+' '+py+' H'+plotR+' M'+px+' '+plotT+' V'+plotB+'" class="gridline"/><text x="'+(plotL-8)+'" y="'+(py+4)+'" text-anchor="end">'+safe(number(ymin+(ymax-ymin)*i/4))+'</text><text x="'+px+'" y="202" text-anchor="middle">'+safe(number(lo+(hi-lo)*i/4))+'</text>';
+  }).join('');
+  const readouts=saved.filter(p=>Math.abs(p[1-axis]-fixed)<model.vars[1-axis][4]/10||(hasRef&&Math.abs(p[1-axis]-refValue)<model.vars[1-axis][4]/10)).map(p=>mark(p[axis],model.calc(...p),4,'sample')).join('');
+  el('graph').innerHTML='<title id="graph-title">'+safe(model.output[0]+' بدلالة '+v[0])+'</title>'+grid+'<path d="M'+plotL+' '+plotT+' V'+plotB+' H'+plotR+'" fill="none" class="axis"/>'+poly('curve',curve)+(hasRef?poly('reference',ref):'')+readouts+mark(values[axis],curr,6,'current');
+  txt('graph-caption','أفقيًا: '+v[0]+(v[1]?' ('+v[1]+')':'')+' · رأسيًا: '+model.output[0]+(model.output[1]?' ('+model.output[1]+')':'')+(hasRef?' · الخط المتقطّع: حالة القياس الأول.':' · النقطة الكبيرة: قراءتك الحالية.'));
 }
-
-function drawPascal(force, ratio){
-  const demo=el('pascal-demo');
-  demo.hidden=model.id!=='phy-pascal';
-  if(demo.hidden)return;
-  const small=28,big=small*Math.sqrt(ratio);
-  const cylinder=(x,width)=>'<rect x="'+(x-width/2)+'" y="65" width="'+width+'" height="57" class="liquid"/><path d="M'+(x-width/2)+' 60 h'+width+'" class="piston"/>';
-  const label=(x,y,content)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle">'+escape(content)+'</text>';
-  el('pascal-picture').innerHTML='<title id="pascal-title">رافعة هيدروليكية: '+escape(reading(force,'N')+' قوة اليد، '+reading(force*ratio,'N')+' قوة الرفع')+'</title><rect x="94" y="105" width="221" height="17" rx="6" class="liquid"/>'+cylinder(95,small)+cylinder(315,big)+'<path d="M95 25 v24 m-5 -5 l5 5 l5 -5 M315 49 v-24 m-5 5 l5 -5 l5 5" class="force"/>'+label(95,17,reading(force,'N'))+label(315,17,reading(force*ratio,'N'))+label(95,144,'المكبس الصغير')+label(315,144,'المكبس الكبير');
+function drawReadings(){
+  el('readings').hidden=!saved.length;
+  el('readings-body').innerHTML=saved.slice(-8).map((p,i)=>'<tr><th scope="row">'+number(Math.max(0,saved.length-8)+i+1)+'</th>'+[...p,model.calc(...p)].map(v=>'<td><bdi>'+safe(number(v))+'</bdi></td>').join('')+'</tr>').join('');
 }
-
+const isReady=()=>task.done(values,baseline,saved)&&(task.mode!==0||saved.some(p=>vlsEqual(model,p,values)));
 function renderRun(){
-  values.forEach((value,i)=>txt('value-'+i,reading(value,model.vars[i][1])));
   const curr=model.calc(...values);
   txt('out-value',reading(curr,model.output[1]));
-  txt('delta', baseline&&task.mode<3?'A = '+reading(model.calc(...baseline),model.output[1])+' · الفرق: '+reading(curr-model.calc(...baseline),model.output[1]):task.mode>=3&&saved.length?'قراءات مسجّلة: '+number(saved.length):'');
-  const completed=finished.has(model.id+':'+missionIndex), ready=task.done(values,baseline,saved);
+  txt('delta',baseline?'الفرق عن القياس الأول: '+reading(curr-model.calc(...baseline),model.output[1]):'');
+  const completed=finished.has(model.id+':'+missionIndex), ready=isReady();
+  if(task.mode===0)txt('save-label',baseline&&vlsEqual(model,baseline,task.start)?'سجّل القراءة الثانية':'سجّل القراءة الأولى');
   el('finish').disabled=completed||!ready;
   txt('finish',completed?'✓ تجربة مكتملة':'أنهيت التجربة');
-  txt('completion',completed?'حُفظ تقدّمك على هذا المتصفح.':ready?'وصلت للنقطة المطلوبة. اقرأ التفسير ثم أنهِ التجربة.':task.hint);
-  drawPascal(...values);
-  drawPlot();
+  el('next-mission').hidden=!completed||missionIndex>=count-1;
+  txt('completion',completed?'حُفظ تقدّمك في هذا المتصفح.':ready?'أكملت القياسات. قارن النتيجة بتوقّعك واقرأ التفسير.':task.mode===0&&task.done(values,baseline,saved)?'وصلت للقيمة المطلوبة؛ سجّل القراءة الثانية لتقارن القياسين.':task.hint);
+  el('prediction-result').hidden=task.mode!==0||prediction===undefined;
+  const delta=baseline?curr-model.calc(...baseline):0;
+  const actual=Math.abs(delta)<Math.max(1e-10,Math.abs(curr)*1e-9)?0:Math.sign(delta);
+  txt('prediction-result',ready&&prediction!==undefined?(actual===prediction?'القياس وافق توقعك.':'القياس اختلف عن توقعك. راجع التفسير لترى السبب.'):'سُجّل توقعك. أكمل القياسين لتتحقق منه.');
+  drawScene();drawPlot();drawReadings();
+}
+function clearFilters(){
+  page=0;branch='';topic='';el('search').value='';drawBranches();drawTopics();catalog();
 }
 el('search').addEventListener('input',()=>{page=0;catalog()});
-el('branches').addEventListener('click',e=>{const b=e.target.closest('button[data-branch]');if(!b)return;branch=b.dataset.branch;page=0;drawBranches();catalog();[...el('branches').querySelectorAll('button')].find(x=>x.dataset.branch===branch)?.focus()});
-el('pagination').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(!b)return;page+=Number(b.dataset.page);catalog();[...el('pagination').querySelectorAll('button')].find(x=>!x.disabled)?.focus()});
+el('lab-topic').addEventListener('change',e=>{topic=e.target.value;page=0;catalog()});
+el('clear-filters').addEventListener('click',()=>{clearFilters();el('search').focus()});
+el('branches').addEventListener('click',e=>{const b=e.target.closest('button[data-branch]');if(!b)return;branch=b.dataset.branch;topic='';page=0;drawBranches();drawTopics();catalog();[...el('branches').querySelectorAll('button')].find(x=>x.dataset.branch===branch)?.focus()});
+el('pagination').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(!b)return;page+=Number(b.dataset.page);catalog();el('model-grid').querySelector('a')?.focus()});
 el('missions').addEventListener('change',e=>openMission(Number(e.target.value)));
+el('next-mission').addEventListener('click',()=>{if(missionIndex<count-1){openMission(missionIndex+1);el('missions').focus()}});
 el('reset').addEventListener('click',()=>openMission(missionIndex));
 el('save-a').addEventListener('click',()=>{
-  baseline=[...values];
-  if(task.mode>=3&&!saved.some(sample=>vlsEqual(model,sample,values))&&saved.length<100)saved.push([...values]);
+  if(!baseline||(task.mode===0&&vlsEqual(model,values,task.start)))baseline=[...values];
+  if(!saved.some(p=>vlsEqual(model,p,values))&&saved.length<100)saved.push([...values]);
   renderRun();
 });
-el('controls').addEventListener('input',e=>{if(e.target.dataset.slider===undefined)return;values[Number(e.target.dataset.slider)]=Number(e.target.value);renderRun()});
+el('prediction-buttons').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-guess]');if(!b)return;
+  prediction=Number(b.dataset.guess);
+  for(const node of el('prediction-buttons').children)node.setAttribute('aria-pressed',String(node===b));
+  renderRun();
+});
+function commitValue(i, raw){
+  const v=model.vars[i];
+  if(!Number.isFinite(raw))raw=values[i];
+  const snapped=atTick(v,Math.min(tickCount(v),Math.max(0,Math.round((raw-v[2])/v[4]))));
+  values[i]=snapped;el('slider-'+i).value=snapped;el('entry-'+i).value=snapped;renderRun();
+}
+el('controls').addEventListener('input',e=>{if(e.target.dataset.slider!==undefined)commitValue(Number(e.target.dataset.slider),Number(e.target.value))});
+el('controls').addEventListener('change',e=>{if(e.target.dataset.entry!==undefined)commitValue(Number(e.target.dataset.entry),e.target.valueAsNumber)});
+el('jump-to-mission').addEventListener('click',()=>{el('missions').focus();el('missions').scrollIntoView({block:'center'});});
 el('reveal').addEventListener('click',()=>{const show=el('answer').hidden;el('answer').hidden=!show;el('reveal').setAttribute('aria-expanded',String(show));txt('reveal',show?'أخفِ التفسير':'أظهر التفسير')});
-el('finish').addEventListener('click',()=>{if(!task.done(values,baseline,saved))return;finished.add(model.id+':'+missionIndex);write('amr-discovery-v1',JSON.stringify([...finished]));selectOptions();renderRun()});
+el('finish').addEventListener('click',()=>{if(!isReady())return;finished.add(model.id+':'+missionIndex);write(doneKey,JSON.stringify([...finished]));selectOptions();renderRun()});
+el('back-to-library').addEventListener('click',event=>{
+  if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  if(location.hash)history.pushState(null,'',location.pathname+location.search);
+  route();
+});
 window.addEventListener('hashchange',route);
 txt('model-total',number(models.length));txt('experiment-total',number(models.length*count));
-if(!byId.has('phy-pascal'))el('starter').href='#'+models[0].id;
-drawBranches();route();
+drawBranches();drawTopics();drawFeatured();route();

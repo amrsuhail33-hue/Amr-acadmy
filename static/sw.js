@@ -8,6 +8,15 @@ const ASSETS = [
   'https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Outfit:wght@400;700;800;900&display=swap'
 ];
 
+// The lab is integrated into the Flask page; never retain outdated or gated HTML.
+function isLabPage(url) {
+  return url.origin === self.location.origin &&
+    (url.pathname === '/simulators' || url.pathname === '/simulators/library');
+}
+function isLabAsset(url) {
+  return url.origin === self.location.origin && url.pathname.startsWith('/static/academy-lab/');
+}
+
 // تثبيت الـ Service Worker
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -24,18 +33,40 @@ self.addEventListener('install', event => {
 // تفعيل الـ Service Worker
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(keys => {
-      return Promise.all(
-        keys.filter(key => key !== CACHE_NAME)
-          .map(key => caches.delete(key))
-      );
-    })
+    caches.keys().then(keys => Promise.all(keys.map(async key => {
+      if (key !== CACHE_NAME) return caches.delete(key);
+      const cache = await caches.open(key);
+      const requests = await cache.keys();
+      return Promise.all(requests.filter(request => {
+        const url = new URL(request.url);
+        return isLabPage(url) || isLabAsset(url);
+      }).map(request => cache.delete(request)));
+    })))
   );
   self.clients.claim();
 });
 
 // اعتراض الطلبات
 self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (isLabPage(url)) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
+  if (isLabAsset(url)) {
+    event.respondWith(fetch(event.request).then(async response => {
+      if (response.ok) {
+        try {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(event.request, response.clone());
+        } catch {} // The live response still works if cache storage is full or restricted.
+      }
+      return response;
+    }).catch(async () => (await caches.match(event.request)) || Response.error()));
+    return;
+  }
+
   // تجاهل طلبات الـ API (لا نخزنها في الكاش)
   if (event.request.url.includes('/api/') || 
       event.request.url.includes('/admin/') ||

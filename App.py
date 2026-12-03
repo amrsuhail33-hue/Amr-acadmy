@@ -3232,10 +3232,7 @@ def simulators():
 
 @app.route('/simulators/library')
 def simulator_library():
-    user = get_current_user()
-    if _service_locked(user, 'simulator'):
-        return render_template('vip_locked.html', service_name='المختبر', service_key='simulator', student_id=session.get('student_id'))
-    return render_template('simulator_library.html')
+    return redirect(url_for('simulators'))
 
 @app.route('/planner')
 def planner():

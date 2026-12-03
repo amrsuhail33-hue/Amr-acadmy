@@ -1,0 +1,266 @@
+// SVG fragments for domain-specific physics scenes. Numeric labels are separate from
+// Arabic runs so mixed-script text follows each run's reading direction.
+const C = {
+  ink: 'var(--lab-scene-ink, #132746)',
+  muted: 'var(--lab-scene-muted, #475978)',
+  blue: 'var(--lab-scene-blue, #2563eb)',
+  teal: 'var(--lab-scene-teal, #0d9488)',
+  line: 'var(--lab-scene-line, #cbd5e1)',
+  paper: 'var(--lab-scene-paper, #f8fafc)'
+};
+const n = new Intl.NumberFormat('ar', { maximumFractionDigits: 2 });
+const num = v => n.format(Math.abs(v) < 1e-8 ? 0 : v);
+const r = (v, steps = 100) => Math.round(steps * v) / steps;
+const rad = degrees => Math.PI * degrees / 180;
+const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
+const ar = (x, y, content, color = C.ink, size = 15, anchor = 'middle') =>
+  `<text x="${x}" y="${y}" fill="${color}" font-size="${size}" text-anchor="${anchor}" direction="rtl" unicode-bidi="embed">${content}</text>`;
+const ltr = (x, y, content, color = C.ink, size = 16, anchor = 'middle') =>
+  `<text x="${x}" y="${y}" fill="${color}" font-size="${size}" text-anchor="${anchor}" direction="ltr" unicode-bidi="embed" font-weight="700">${content}</text>`;
+const line = (x1,y1,x2,y2,color=C.line,w=2,dash='') =>
+  `<line x1="${r(x1)}" y1="${r(y1)}" x2="${r(x2)}" y2="${r(y2)}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+const rect = (x,y,w,h,color, stroke='none', rx=0, opacity=1) =>
+  `<rect x="${r(x)}" y="${r(y)}" width="${r(w)}" height="${r(h)}" rx="${rx}" fill="${color}" stroke="${stroke}" opacity="${opacity}"/>`;
+const disk = (x,y,radius,color,stroke='none') =>
+  `<circle cx="${r(x)}" cy="${r(y)}" r="${r(radius)}" fill="${color}" stroke="${stroke}"/>`;
+const path = (d,color, w=2, fill='none') =>
+  `<path d="${d}" stroke="${color}" stroke-width="${w}" fill="${fill}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const angleFromVertical = (cx, cy, radius, a0, a1) => {
+  const pt = a => [r(cx + radius * Math.sin(rad(a))), r(cy - radius * Math.cos(rad(a)))];
+  return `M ${pt(a0).join(' ')} A ${radius} ${radius} 0 0 ${a1 > a0 ? 1 : 0} ${pt(a1).join(' ')}`;
+};
+function arrow(x1,y1,x2,y2,c=C.blue,w=3) {
+  const angle = Math.atan2(y2-y1,x2-x1);
+  const tip = Math.min(9, Math.hypot(x2-x1,y2-y1)*0.35);
+  return line(x1,y1,x2,y2,c,w) + path(
+    `M ${r(x2-tip*Math.cos(angle+0.5))} ${r(y2-tip*Math.sin(angle+0.5))} L ${r(x2)} ${r(y2)} L ${r(x2-tip*Math.cos(angle-0.5))} ${r(y2-tip*Math.sin(angle-0.5))}`,c,w);
+}
+function poly(samples, color=C.blue, w=3) {
+  return path(samples.map(([x,y],i)=>`${i?'L':'M'}${r(x)} ${r(y)}`).join(' '),color,w);
+}
+function cart(x,y,w=68,color=C.blue) {
+  return rect(x-w/2,y-8,w,16,color,'none',4) + disk(x-w*.33,y+11,6,C.ink) + disk(x+w*.33,y+11,6,C.ink);
+}
+function car(x,y) {
+  return path(`M ${x-40} ${y} L ${x-35} ${y-14} L ${x-22} ${y-17} L ${x-13} ${y-29} H ${x+17} L ${x+28} ${y-16} L ${x+41} ${y-12} V ${y} Z`,C.ink,2,C.blue) +
+    path(`M ${x-16} ${y-17} L ${x-9} ${y-25} H ${x+13} L ${x+21} ${y-17} Z`,C.paper,1,C.paper) + disk(x-26,y+1,8,C.ink)+disk(x+28,y+1,8,C.ink)+disk(x-26,y+1,3,C.paper)+disk(x+28,y+1,3,C.paper);
+}
+function zigzag(x1,y,x2,color=C.ink) {
+  const pts = [[x1,y]];
+  for (let i=1;i<=9;i++) pts.push([x1+(x2-x1)*i/10,y+(i%2 ? -7 : 7)]);
+  pts.push([x2,y]);
+  return poly(pts,color,2);
+}
+
+function pascal({model, values:[force, ratio]}) {
+  const output = model.calc(force, ratio);
+  const areaSmall = 20; // illustrative square centimetres; does not change the selected force ratio.
+  const areaBig = areaSmall * ratio;
+  const pressureKPa = force / (areaSmall / 10000) / 1000;
+  const load = 1000; // downwards reference load of a virtual light demonstration trolley
+  const widthB = 22 * Math.sqrt(ratio);
+  const a = 122;
+  const b = 355;
+  const result = output === load ? 'يتوازن الحمل المثالي' :
+    output > load ? 'قوة الخرج تكفي لرفع حمل النموذج' : 'قوة الخرج لا تكفي لرفع حمل النموذج بعد';
+  return {
+    title:'رافعة باسكال: السائل يحمل الضغط نفسه',
+    svg: path(`M ${a} 126 V 194 H ${b} V 138`,C.blue,21) +
+      rect(a-11,114,22,81,C.blue,C.ink,2,.92) +
+      rect(b-widthB/2,146,widthB,49,C.blue,C.ink,2,.92) +
+      rect(a-13,111,26,9,C.ink,'none',2) + rect(b-widthB/2-3,142,widthB+6,9,C.ink,'none',2) +
+      rect(b-51,118,102,6,C.ink,'none',3) + rect(b-5,124,10,20,C.ink) +
+      car(b,105) + arrow(a,105-clamp(force*.48,5,48),a,105,C.teal) +
+      arrow(274,154,274,153-clamp(output*.022,5,55),C.teal) +
+      ar(a,22,'المدخل: قوة اليد') + ltr(a,43,`${num(force)} N`,C.teal) +
+      ar(b,23,'حمل افتراضي للتجربة') + ltr(b,44,`${num(load)} N`) +
+      ar(221,87,'قوة الخرج',C.muted,13) + ltr(221,105,`${num(output)} N`,C.teal,16) +
+      ar(a,225,'مساحة المكبس الصغير',C.muted,13)+ltr(a,246,`${num(areaSmall)} cm²`,C.ink,15)+
+      ar(b,225,'مساحة المكبس الكبير',C.muted,13)+ltr(b,246,`${num(areaBig)} cm²`,C.ink,15)+
+      ar(240,190,'الضغط نفسه',C.paper,12) + ltr(240,212,`${num(pressureKPa)} kPa`,C.blue,14),
+    caption:`يضغط المكبس الصغير السائل، فينتقل الضغط نفسه إلى المكبس الكبير. عند هذه المساحة والقوة: ${result}. الرسم يوضح اتجاه القوى ولا يحاكي الحركة أو الإزاحة. مثّلنا المساحتين بمقطعين دائريين، لذلك عرض المكبس يتبع جذر المساحة.`
+  };
+}
+
+function newton({model, values:[f,m]}) {
+  const a = model.calc(f,m);
+  const time = .5;
+  const s = .5*a*time*time;
+  const x = d=>78 + d*77;
+  const ticks = Array.from({length:5},(_,i)=>line(x(i),188,x(i),196)+ltr(x(i),212,`${num(i)} m`,C.muted,12)).join('');
+  const markers = [0.25,0.5,0.75].map(t => disk(x(s*t*t),174,3,C.teal)).join('');
+  const w = 47+m*4;
+  return {
+    title:'عربة نيوتن: لقطة بعد نصف ثانية',
+    svg: ar(126,36,'القوة المحصلة')+ltr(126,62,`${num(f)} N`,C.teal)+
+      ar(355,36,'كتلة العربة والحمولة')+ltr(355,62,`${num(m)} kg`,C.blue)+
+      line(40,188,438,188,C.ink,3)+ticks+line(x(0),147,x(0),185,C.muted,1,'4 4')+
+      markers+cart(x(s),160,w)+
+      (f>0 ? arrow(x(s)-Math.min(f*2,46),135,x(s),135,C.teal) : '')+
+      ar(78,240,'نقطة البدء',C.muted,12)+ltr(244,240,`a = ${num(a)} m/s²`,C.blue),
+    caption:`بدأت العربة من السكون. بعد نصف ثانية تقطع ${num(s)} متر في النموذج. النقاط الصغيرة تمثّل مواضعها في لحظات متساوية قبل اللقطة؛ زيادة المسافات بينها تُظهر التسارع. ${f === 0 ? 'لم تتغير السرعة لعدم وجود قوة محصلة.' : 'جرّب أن تثبّت القوة وتغيّر كتلة العربة.'}`
+  };
+}
+
+function spring({model, values:[force,stiffness]}) {
+  const extension = model.calc(force,stiffness);
+  const end = 155 + extension * 2.2;
+  const springs = (x, length, c) => poly([[x,76],[x,84],
+    ...Array.from({length:18},(_,i)=>[x+(i%2 ? 10 : -10),86+i*(length-96)/18]),[x,length-6],[x,length]],c,3);
+  return {
+    title:'زنبرك: المرجع على اليسار ومنظومة الشد على اليمين',
+    svg: ar(126,36,'زنبرك دون حمل',C.muted)+ar(348,36,'الزنبرك في التجربة')+ltr(348,59,`Δx = ${num(extension)} cm`,C.blue)+
+      line(78,76,174,76,C.ink,4)+line(300,76,396,76,C.ink,4)+
+      springs(126,155,C.muted)+springs(348,end,C.blue)+
+      line(143,155,406,155,C.line,2,'5 5')+
+      (extension>0 ? line(381,end,406,end,C.teal,2)+arrow(398,155,398,end,C.teal,2) : '')+
+      (force>0 ? rect(331,end,34,13,C.teal,C.ink,3)+arrow(348,end+15,348,end+15+Math.min(force,18),C.teal,2) : '')+
+      ltr(126,232,`k = ${num(stiffness)} N/m`,C.muted,15),
+    caption:'الخط المتقطع يحدد موضع نهاية الزنبرك من دون حمل. الزنبرك الأزرق يتمدد وفقاً لقوة الشد وصلابته، في المجال المرن. عند تثبيت القوة، قارن مقدار التمدد لثابتَي زنبرك مختلفين.'
+  };
+}
+
+function waves({model, values:[f,speed]}) {
+  const wavelength = model.calc(f,speed);
+  const x0=48,x1=430,y=127, maxM=3;
+  const X = m=>x0+(x1-x0)*m/maxM;
+  const curve = poly(Array.from({length:601},(_,i)=>{
+    const x=maxM*i/600;
+    return [X(x),y-37*Math.cos(2*Math.PI*x/wavelength)];
+  }));
+  const mark = wavelength <= maxM;
+  return {
+    title:'لقطة لموجة صوتية: المسافة بين قمّتين',
+    svg: ar(118,33,'تردد المصدر')+ltr(118,55,`${num(f)} Hz`,C.teal)+
+      ar(362,33,'سرعة الانتشار')+ltr(362,55,`${num(speed)} m/s`,C.blue)+
+      line(x0-5,y,x1+5,y,C.line,2,'4 4')+curve+
+      (mark ? line(x0,88,x0,181,C.teal,1,'3 4')+line(X(wavelength),88,X(wavelength),181,C.teal,1,'3 4')+
+        arrow(x0,181,X(wavelength),181,C.teal,2)+arrow(X(wavelength),181,x0,181,C.teal,2) :
+        ar(238,182,'الموجة أطول من المسافة الظاهرة في الرسم',C.muted,13))+
+      Array.from({length:7},(_,i)=>line(X(i*.5),194,X(i*.5),200)+ltr(X(i*.5),216,`${num(i*.5)}`,C.muted,12)).join('')+
+      ar(239,245,'المسافة بالمتر',C.muted,12),
+    caption:`طول الموجة الآن ${num(wavelength)} متر. ارتفاع المنحنى يمثّل تغير الضغط حول قيمته المتوسطة، لا حركة الهواء إلى أعلى وأسفل. المحور الأفقي يوضح المسافة في لحظة واحدة.`
+  };
+}
+
+function echo({model,values:[distance,speed]}) {
+  const time = model.calc(distance,speed);
+  const left=66, right=120+distance*2.65;
+  return {
+    title:'الصدى: رحلة من خطوتين',
+    svg: ar(left+1,41,'مصدر الصوت')+ar(right,41,'السطح العاكس')+
+      rect(right-4,62,12,115,C.muted,'none',2)+
+      disk(left,117,16,C.ink)+disk(left+3,117,7,C.paper)+
+      arrow(left+20,99,right-7,99,C.blue,3)+arrow(right-7,157,left+20,157,C.teal,3)+
+      ar((right+left)/2,87,'ذهاب',C.blue,13)+ar((right+left)/2,147,'عودة',C.teal,13)+
+      ltr(117,218,`d = ${num(distance)} m`,C.ink,15)+ltr(357,218,`v = ${num(speed)} m/s`,C.ink,15)+
+      ltr(240,243,`Δt = ${num(time)} s`,C.blue,17),
+    caption:`يقطع الصوت المسافة ${num(distance)} متر مرتين، مرة نحو السطح ومرة عند العودة. إذا ثبتت المسافة، فإن الصوت الأسرع يعود في زمن أقصر. الأسهم توضح مسار الرحلة لا حركة جدار النفق.`
+  };
+}
+
+function refraction({model, values:[inc,nIndex]}) {
+  const ang = model.calc(inc,nIndex);
+  const px=240,py=130;
+  const x0 = px-98*Math.sin(rad(inc));
+  const y0 = py-98*Math.cos(rad(inc));
+  const x1 = px+104*Math.sin(rad(ang));
+  const y1 = py+104*Math.cos(rad(ang));
+  return {
+    title:'انكسار الشعاع على سطح مادة شفافة',
+    svg: rect(30,130,420,115,C.blue,'none',5,.1)+
+      line(30,py,450,py,C.ink,2)+line(px,24,px,237,C.muted,2,'5 5')+
+      arrow(x0,y0,px,py,C.teal)+arrow(px,py,x1,y1,C.blue)+
+      (inc ? path(angleFromVertical(px,py,41,-inc,0),C.teal,2) : '')+
+      (ang ? path(angleFromVertical(px,py,43,180-ang,180),C.blue,2) : '')+
+      ar(92,36,'الهواء')+ar(399,211,'المادة الشفافة')+ltr(399,235,`n = ${num(nIndex)}`,C.blue,14)+
+      ar(91,192,'زاوية السقوط',C.muted,12)+ltr(91,213,`${num(inc)}°`,C.teal,15)+
+      ar(387,58,'زاوية الانكسار',C.muted,12)+ltr(387,78,`${num(ang)}°`,C.blue,15),
+    caption:inc ? 'السهم الأخضر يسير من الهواء، ثم ينكسر داخل المادة ويظهر بالأزرق. الزاويتان مقاسوَتان من الخط العمودي المتقطع. جرّب زيادة معامل الانكسار عند زاوية سقوط ثابتة.' : 'عند السقوط العمودي يواصل الشعاع السير في الخط نفسه، حتى عندما يتغير معامل انكسار المادة.'
+  };
+}
+
+function malus({model, values:[input,angle]}) {
+  const output=model.calc(input,angle);
+  const x=235,y=130;
+  const beam=(x1,x2,intensity)=>rect(x1,y-7,x2-x1,14,C.teal,'none',2,Math.min(1,intensity/110));
+  return {
+    title:'مرشح الضوء: دوران المحور يغيّر الضوء المار',
+    svg: ar(100,36,'الضوء الداخل')+ltr(100,59,`${num(input)} W/m²`,C.teal,15)+
+      ar(373,36,'الضوء المار')+ltr(373,59,`${num(output)} W/m²`,C.blue,15)+
+      line(42,y,438,y,C.line,2,'4 6')+beam(42,207,input)+beam(264,438,output)+
+      disk(x,y,33,C.paper,C.muted)+
+      `<g transform="rotate(${r(angle)} ${x} ${y})">${[-20,-10,0,10,20].map(offset=>line(x+offset,y-18,x+offset,y+18,C.blue,2)).join('')}</g>`+
+      line(180,y-27,180,y+27,C.teal,3)+
+      ar(x,195,'محور نفاذ المرشح',C.muted)+ltr(x,221,`${num(angle)}°`,C.blue)+
+      (output===0 ? ar(382,164,'لا ضوء مار',C.muted,12) : ''),
+    caption:'الخط الأخضر قبل المرشح يبين اتجاه استقطاب الضوء الساقط. الخطوط الزرقاء تمثّل اتجاه محور المرشح. تزداد شفافية الشعاع الخارج أو تقل بحسب شدّته، ويختفي عند التعامد في المرشح المثالي.'
+  };
+}
+
+function circuit({model,values:[v,resistance]}) {
+  const current=model.calc(v,resistance);
+  const dots=Math.round(clamp(current / 60 * 14,0,14));
+  return {
+    title:'صنع دائرة: البطارية والمقاومة والتيار',
+    svg: ar(106,39,'جهد البطارية')+ltr(106,63,`${num(v)} V`,C.blue)+
+      ar(375,39,'المقاومة')+ltr(375,63,`${num(resistance)} Ω`,C.ink)+
+      line(82,104,82,128,C.ink)+line(82,158,82,196,C.ink)+
+      line(66,128,98,128,C.ink,3)+line(73,155,91,155,C.ink,3)+
+      line(82,104,380,104,C.ink)+line(82,196,380,196,C.ink)+
+      line(380,104,380,130,C.ink)+line(380,172,380,196,C.ink)+
+      `<g transform="rotate(90 380 151)">${zigzag(359,151,401)}</g>`+
+      (current > 0 ? arrow(197,104,283,104,C.teal,2):'')+
+      Array.from({length:dots},(_,i)=>disk(107+i*18,196,4,C.teal)).join('')+
+      ltr(236,161,`I = ${num(current)} mA`,C.teal,19)+ar(233,235,'السهم يوضح اتجاه التيار الاصطلاحي',C.muted,13),
+    caption:'يمثّل السهم اتجاه التيار الاصطلاحي من القطب الموجب في الدائرة الخارجية. كثرة النقاط تزيد مع التيار للتوضيح؛ ليست عدداً حقيقياً للإلكترونات. عند جهد صفر لا يوجد تيار في النموذج.'
+  };
+}
+
+function divider({model,values:[r1,r2]}) {
+  const second=model.calc(r1,r2);
+  const first=6-second;
+  const width=340;
+  const split=70+width*first/6;
+  return {
+    title:'المقسّم: جزء من جهد البطارية على كل مقاومة',
+    svg: ar(236,35,'مجموع هبوطي الجهد يساوي جهد البطارية')+
+      ltr(236,60,`${num(first)} V + ${num(second)} V = ${num(6)} V`,C.ink)+
+      line(71,116,102,116,C.ink)+zigzag(102,116,191,C.blue)+line(191,116,282,116,C.ink)+zigzag(282,116,369,C.teal)+line(369,116,411,116,C.ink)+
+      ltr(146,90,`R₁ = ${num(r1)} Ω`,C.blue,13)+ltr(326,90,`R₂ = ${num(r2)} Ω`,C.teal,13)+
+      ltr(146,149,`${num(first)} V`,C.blue)+ltr(326,149,`${num(second)} V`,C.teal)+
+      rect(70,174,split-70,25,C.blue)+rect(split,174,410-split,25,C.teal)+
+      ar(238,230,'طول كل جزء يتناسب مع الجهد على مقاومته',C.muted,13),
+    caption:'يمر التيار نفسه في المقاومتين المتصلتين على التوالي. المقاومة الأكبر تأخذ حصة أكبر من فرق الجهد. الجزء الأزرق للرسم الأول والأخضر للثاني، ومجموعهما 6 فولت.'
+  };
+}
+
+function capacitor({model,values:[cap,t]}) {
+  const v=model.calc(cap,t);
+  const x = time=>60+time*72;
+  const y = value=>204-value*29;
+  const trace=poly(Array.from({length:151},(_,i)=>[x(i/30),y(model.calc(cap,i/30))]));
+  return {
+    title:'منحنى شحن المكثّف مع الزمن',
+    svg: ar(215,31,'الخط المتقطع هو جهد البطارية',C.muted,13)+ltr(397,31,`C = ${num(cap)} µF`,C.ink,14)+
+      line(60,y(0),60,y(5),C.ink)+line(60,y(0),426,y(0),C.ink)+line(62,y(5),425,y(5),C.line,2,'5 4')+
+      Array.from({length:6},(_,i)=>ltr(48,y(i)+4,num(i),C.muted,12,'end')+ltr(x(i),222,num(i),C.muted,12)).join('')+
+      ltr(41,54,'V',C.muted,12)+ar(370,245,'الزمن بالثواني',C.muted,12)+trace+
+      line(x(t),y(v),x(t),204,C.teal,1.5,'4 4')+disk(x(t),y(v),5,C.teal,C.paper)+
+      ltr(198,245,`${num(t)} s → ${num(v)} V`,C.blue,15),
+    caption:'تتقدم النقطة الخضراء على المنحنى عند تغيير لحظة القياس. تغيير سعة المكثّف يعيد رسم المنحنى نفسه: السعة الأكبر تشحن أبطأ في هذه الدائرة.'
+  };
+}
+
+export default {
+  'phy-pascal': pascal,
+  'phy-newton-cart': newton,
+  'phy-spring': spring,
+  'phy-sound-wave': waves,
+  'phy-echo': echo,
+  'phy-refraction': refraction,
+  'phy-malus': malus,
+  'phy-ohm-current': circuit,
+  'phy-series-divider': divider,
+  'phy-capacitor-charge': capacitor
+};

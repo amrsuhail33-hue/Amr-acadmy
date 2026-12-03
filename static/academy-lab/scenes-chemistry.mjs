@@ -1,0 +1,129 @@
+// Conceptual views for the virtual chemistry models, each using the lab's 480×260 SVG space.
+const ink = 'var(--lab-scene-ink)', muted = 'var(--lab-scene-muted)';
+const blue = 'var(--lab-scene-blue)', teal = 'var(--lab-scene-teal)';
+const line = 'var(--lab-scene-line)', paper = 'var(--lab-scene-paper)';
+const fmt = new Intl.NumberFormat('ar', {maximumFractionDigits: 2});
+const f = x => fmt.format(x);
+const tag = (x,y,s,options={}) => {
+  const {size=16,c=ink,weight=600,dir='rtl'} = options;
+  return `<text x="${x}" y="${y}" text-anchor="middle" direction="${dir}" font-size="${size}" font-weight="${weight}" fill="${c}">${s}</text>`;
+};
+const label = (x,y,s) => tag(x,y,s,{size:15,c:muted});
+const number = (x,y,s,unit='') => tag(x,y,`${f(s)} ${unit}`.trim(),{size:18,dir:'ltr'});
+const rect = (x,y,w,h,c,rad=0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rad}" fill="${c}"/>`;
+const border = (x,y,w,h,rad=0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rad}" fill="none" stroke="${line}" stroke-width="2"/>`;
+const seg = (x1,y1,x2,y2,c=muted,w=2) => `<line x1="${x1}" x2="${x2}" y1="${y1}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+const dot = (x,y,r,c,opacity=1) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity="${opacity}"/>`;
+const group = (body,opacity) => `<g opacity="${opacity}">${body}</g>`;
+const points = (n,fn) => Array.from({length:n},(_,i)=>fn(i)).join('');
+const key = (x,y,c,s) => dot(x+52,y-5,5,c)+label(x,y,s);
+const arrow = (x,y,a,b,c=blue) => {
+  const theta = Math.atan2(b-y,a-x), d = angle => [a-10*Math.cos(angle),b-10*Math.sin(angle)];
+  return seg(x,y,a,b,c,2.5)+seg(a,b,...d(theta+.55),c,2.5)+seg(a,b,...d(theta-.55),c,2.5);
+};
+const vessel = (x,y,w,h) => `<path d="M${x} ${y}v${h-8}q0 8 8 8h${w-16}q8 0 8-8v-${h-8}" fill="none" stroke="${muted}" stroke-width="3" stroke-linecap="round"/>`;
+const cloud = (count,x,y,w,h,color=blue) => points(count,i=>dot(x+(w*(i*.618033989+.34)%w),y+(h*(i*.414213562+.19)%h),3.3,color,.84));
+
+export default {
+  'chem-molarity': ({model,values:[n,v]}) => {
+    const fluidTop=182-(25+90*v/2.5), count=Math.max(1,Math.round(n*12));
+    let svg = label(142,25,'كمية المذاب')+number(142,48,n,'mol')+
+      group(rect(77,fluidTop,130,182-fluidTop,blue,4),.17)+
+      cloud(count,84,fluidTop+6,116,Math.max(12,171-fluidTop),blue)+vessel(74,61,136,123);
+    svg += points(5,i=>seg(197,83+i*20,208,83+i*20,muted,1.5))+
+      label(142,212,'حجم المحلول')+number(142,237,v,'L')+
+      arrow(228,124,266,124)+rect(280,72,158,110,paper,15)+border(280,72,158,110,15)+
+      label(359,109,'التركيز في كل لتر')+number(359,146,model.calc(n,v),'mol/L');
+    return {title:'توزيع المذاب داخل المحلول',svg,caption:'ارتفاع السائل يبيّن الحجم، والنقاط تمثّل كمية المذاب على سبيل التقريب. زد الحجم مع تثبيت عدد المولات لتلاحظ كيف تتباعد النقاط وينخفض التركيز.'};
+  },
+  'chem-solubility': ({model,values:[s,w]}) => {
+    const dissolved=model.calc(s,w), left=s-dissolved, waterTop=197-(41+w*.59);
+    const bed=Math.min(20,left/10), count=Math.max(1,Math.round(dissolved/9));
+    let svg=group(rect(70,waterTop,150,196-waterTop,blue,5),.18)+cloud(count,78,waterTop+7,132,Math.max(22,177-waterTop),blue)+
+      (left>0?rect(70,196-bed,150,bed,teal,4):'')+
+      vessel(66,66,158,132)+label(145,27,'سعة الذوبان بهذا الماء')+number(145,50,2*w,'g')+
+      key(132,221,blue,'سكر ذائب')+key(132,246,teal,'سكر غير ذائب');
+    svg += label(350,88,'كتلة السكر الذائب')+number(350,113,dissolved,'g')+
+      seg(275,132,425,132,line)+label(350,160,'السكر المتبقي في القاع')+number(350,186,left,'g');
+    return {title:'من المحلول إلى الإشباع',svg,caption:'عندما يبلغ السكر الذائب الحد الذي يسمح به الماء في هذا النموذج، يستقر السكر الزائد في القاع. عدد النقاط وسماكة طبقة القاع تمثيل تقريبي.'};
+  },
+  'chem-absorbance': ({model,values:[c,l]}) => {
+    const A=model.calc(c,l), transmitted=10**(-A), w=54+l*37, x=157, right=x+w;
+    let svg=group(rect(x,62,w,126,teal,12),.09+.64*c/5)+border(x,62,w,126,12)+
+      points(4,i=>arrow(37,107+12*i,x-10,107+12*i,blue))+
+      group(points(4,i=>arrow(right+10,107+12*i,443,107+12*i,blue)),.12+.88*transmitted)+
+      label(90,90,'ضوء داخل')+label(411,90,'ضوء نافذ')+
+      label(x+w/2,49,'العينة الملونة')+
+      seg(x+4,210,right-4,210,muted,2)+seg(x+4,204,x+4,216,muted,2)+seg(right-4,204,right-4,216,muted,2)+
+      number(x+w/2,240,l,'cm')+number(411,160,100*transmitted,'%');
+    return {title:'مسار الضوء عبر الصبغة',svg,caption:'عرض العيّنة يمثّل طول المسار، وعمق لونها يمثّل التركيز. خروج ضوء أضعف يعني امتصاصية أعلى. نسبة النفاذية تُحسب من 10 مرفوعة للأس السالب للامتصاصية.'};
+  },
+  'chem-buffer': ({model,values:[p,r]}) => {
+    const ph=model.calc(p,r), left=44, width=392, at=x=>left+width*x/14, marker=at(ph), reference=at(p);
+    let svg=tag(240,30,'مقياس الرقم الهيدروجيني')+
+      label(80,103,'أكثر حمضية')+label(240,103,'متعادل')+label(400,103,'أكثر قاعدية')+
+      [blue,blue,blue,blue,blue,blue,blue,teal,teal,teal,teal,teal,teal,teal].map((color,i)=>group(rect(left+i*28,126,27,20,color,3),.32+.55*Math.abs((i-6.5)/7))).join('');
+    svg += [0,2,4,6,7,8,10,12,14].map(n=>seg(at(n),148,at(n),155,muted,1.5)+tag(at(n),177,f(n),{size:12,c:muted,dir:'ltr'})).join('')+
+      seg(marker,77,marker,145,ink,3)+dot(marker,126,5,ink)+number(marker,68,ph,'pH')+
+      seg(reference,145,reference,198,muted,2)+dot(reference,145,4,muted)+number(reference,222,p,'pKa');
+    return {title:'كيف تتحرك علامة الحموضة؟',svg,caption:'العلامة الداكنة تبيّن pH للمحلول والعلامة السفلية تبيّن pKa للحمض. عندما يتساوى تركيز الحمض والقاعدة المرافقة تتطابق العلامتان.'};
+  },
+  'chem-ideal-gas': ({model,values:[v,t]}) => {
+    const p=model.calc(v,t), x=69, w=104+52*v, right=x+w;
+    const velocity=5+17*(t-250)/170;
+    let svg=rect(x,68,w,128,paper,10)+border(x,68,w,128,10)+
+      seg(right,62,right,202,muted,5)+seg(right+5,133,right+31,133,muted,4)+
+      points(14,i=>{
+        const a=x+19+(w-37)*((i*.618033989+.36)%1), b=88+86*((i*.414213562+.12)%1);
+        const angle=i*2.4;
+        return group(seg(a,b,a-velocity*Math.cos(angle),b-velocity*Math.sin(angle),teal,2),.61)+dot(a,b,4,blue);
+      })+
+      label(180,29,'الحيّز المتاح للغاز')+number(180,52,v,'L')+
+      label(400,88,'الضغط')+number(400,116,p,'kPa')+
+      label(400,162,'درجة الحرارة')+number(400,188,t,'K')+
+      tag(220,230,'عدد الجسيمات ثابت، لكن حركة الجسيمات تتغير.',{size:15,c:muted});
+    return {title:'جسيمات الغاز داخل وعاء بمكبس',svg,caption:'يتغير عرض الحيّز مع الحجم، ويطول أثر حركة كل جسيم مع ارتفاع الحرارة. ضغط الغاز ناتج عن تصادم الجسيمات مع جدران الوعاء.'};
+  },
+  'chem-ion-electrons': ({model,values:[z,q]}) => {
+    const e=model.calc(z,q), cx=132, cy=133;
+    const shells=[2,8,8,20], radii=[24,43,63,85];
+    let remaining=e;
+    let svg=points(radii.length,i=>`<circle cx="${cx}" cy="${cy}" r="${radii[i]}" fill="none" stroke="${line}" stroke-width="1.5" stroke-dasharray="4 4"/>`);
+    svg += dot(cx,cy,12,teal);
+    svg += radii.map((r,i)=>{
+      const n=Math.min(remaining,shells[i]); remaining-=n;
+      return points(n,j=>{
+        const angle=2*Math.PI*j/n+i*.53;
+        return dot(cx+Math.cos(angle)*r,cy+Math.sin(angle)*r,3.5,blue);
+      });
+    }).join('');
+    svg+=key(128,241,blue,'إلكترون')+label(353,76,'بروتونات النواة')+number(353,101,z)+
+      label(353,134,'إلكترونات الأيون')+number(353,159,e)+
+      label(353,192,'الشحنة الصافية')+tag(353,221,`${q>0?'+':''}${f(q)} e`,{size:18,dir:'ltr'});
+    return {title:'عدّ الإلكترونات والبروتونات',svg,caption:'كل نقطة زرقاء إلكترون، والمركز يمثّل النواة مجتمعة. حلقات الرسم تنظّم العدّ فقط، ولا تمثّل المدارات أو التوزيع الإلكتروني الحقيقي في الذرة.'};
+  },
+  'chem-first-order': ({model,values:[t,k]}) => {
+    const x0=64, y0=205, w=365, h=146, x=s=>x0+w*s/24, y=c=>y0-h*c/100;
+    const tC=model.calc(t,k), coords=points(49,i=>`${x(i/2)},${y(model.calc(i/2,k))} `);
+    let svg=points(5,i=>{
+      const a=i*25, Y=y(a);
+      return seg(x0,Y,x0+w,Y,line,1)+tag(x0-17,Y+5,f(a),{size:13,c:muted,dir:'ltr'});
+    })+seg(x0,y0,x0+w,y0,muted,1.5)+seg(x0,y0-h,x0,y0,muted,1.5)+
+      points(5,i=>tag(x(i*6),226,f(i*6),{size:13,c:muted,dir:'ltr'}))+
+      `<polyline points="${coords}" fill="none" stroke="${blue}" stroke-width="3" stroke-linejoin="round"/>`+
+      seg(x(t),y0,x(t),y(tC),teal,2)+dot(x(t),y(tC),6,teal)+
+      label(242,247,'الزمن بالدقائق')+label(84,35,'التركيز المتبقي')+number(380,35,tC,'mmol/L');
+    return {title:'منحنى تناقص التركيز',svg,caption:'المنحنى يتغير عند تعديل ثابت السرعة، والنقطة تتحرك على المنحنى عند تعديل الزمن. انخفاض الميل لاحقًا يعني أن الكمية التي تزول في الدقيقة أصبحت أصغر.'};
+  },
+  'chem-equilibrium': ({model,values:[q,k]}) => {
+    const indicator=model.calc(q,k), x=240+150*Math.log(indicator)/Math.log(40);
+    const direction=indicator<.999999?'نحو النواتج':indicator>1.000001?'نحو المتفاعلات':'عند الاتزان';
+    let svg=label(120,82,'نحو تكوين النواتج')+label(240,82,'الاتزان')+label(365,82,'نحو تكوين المتفاعلات')+
+      group(rect(90,111,149,22,teal,6),.45)+group(rect(241,111,149,22,blue,6),.45)+
+      seg(240,105,240,140,muted,2)+seg(x,101,x,141,ink,2.5)+dot(x,122,6,ink)+
+      label(90,161,'أقل من ١')+label(240,161,'١')+label(390,161,'أكبر من ١')+
+      number(240,42,indicator,'Q/K')+tag(240,209,direction,{size:20})+
+      label(240,236,'الموقع على مقياس لوغاريتمي');
+    return {title:'بوصلة اتجاه التفاعل الصافي',svg,caption:'إذا كانت النسبة أقل من واحد يكون الاتجاه الصافي نحو النواتج، وإذا كانت أكبر منه يكون نحو المتفاعلات. المؤشر لا يقيس سرعة التغير أو كمية الناتج.'};
+  }
+};

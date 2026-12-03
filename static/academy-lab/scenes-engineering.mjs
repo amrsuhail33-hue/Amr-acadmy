@@ -1,0 +1,170 @@
+// Diagram-only views of idealized Academy engineering models.
+const ink = 'var(--lab-scene-ink,#193250)';
+const muted = 'var(--lab-scene-muted,#496783)';
+const blue = 'var(--lab-scene-blue,#2469ca)';
+const teal = 'var(--lab-scene-teal,#007d76)';
+const line = 'var(--lab-scene-line,#a0b5c9)';
+const paper = 'var(--lab-scene-paper,#ffffff)';
+const num = new Intl.NumberFormat('ar', { maximumFractionDigits: 2 });
+const measure = (n, unit) => unit ? `${num.format(n)} ${unit}` : num.format(n);
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+const frac = (m, i, n) => clamp((n - m.vars[i][2]) / (m.vars[i][3] - m.vars[i][2]), 0, 1);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+const tx = (x,y,s,c=ink,size=16) =>
+  `<text x="${x}" y="${y}" text-anchor="middle" direction="rtl" fill="${c}" font-size="${size}" font-weight="640">${esc(s)}</text>`;
+const ln = (x1,y1,x2,y2,c=ink,w=2,dash='') =>
+  `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+const rect = (x,y,w,h,c,stroke='none',r=4,o=1) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" stroke="${stroke}" opacity="${o}"/>`;
+const circ = (x,y,r,c,stroke='none') =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${stroke}"/>`;
+const path = (d,c=ink,w=2,f='none',o=1) =>
+  `<path d="${d}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="${f}" opacity="${o}"/>`;
+const arrow = (x1,y1,x2,y2,c=blue,w=2) => {
+  const a=Math.atan2(y2-y1,x2-x1), h=Math.min(8,Math.hypot(x2-x1,y2-y1)*0.38);
+  const x3=x2-h*Math.cos(a-.58),y3=y2-h*Math.sin(a-.58),x4=x2-h*Math.cos(a+.58),y4=y2-h*Math.sin(a+.58);
+  return ln(x1,y1,x2,y2,c,w)+path(`M ${x3} ${y3} L ${x2} ${y2} L ${x4} ${y4}`,c,w);
+};
+const dim = (x1,y1,x2,y2,c=muted) => arrow(x1,y1,x2,y2,c,1.6)+arrow(x2,y2,x1,y1,c,1.6);
+const base = (x,y) =>
+  path(`M ${x} ${y} L ${x-13} ${y+22} H ${x+13} Z`,ink,2,paper) + ln(x-20,y+26,x+20,y+26,line,2);
+const footer = (model, values) =>
+  rect(28,225,424,28,blue,'none',9,.11) + tx(240,245,`${model.output[0]}: ${measure(model.calc(...values), model.output[1] === 'دون وحدة' ? '' : model.output[1])}`,ink,16);
+const card = (title, svg, caption, model, values) =>
+  ({title, svg: `<g direction="ltr">${svg}${footer(model,values)}</g>`, caption});
+const input = (m,i,n) => measure(n,m.vars[i][1]);
+
+function midspan({model:m,values:v}) {
+  const [p,l]=v, half=96+58*frac(m,1,l), left=240-half, right=240+half, y=103;
+  const height=18+41*clamp(m.calc(p,l)/60,0,1);
+  return card('القوة والعزم على عارضة بسيطة',
+    tx(240,22,`حمل في المنتصف: ${input(m,0,p)}`,blue) +
+    arrow(240,76-28*frac(m,0,p),240,y-5,blue,3) +
+    ln(left,y,right,y,ink,7) + base(left,y+4) + base(right,y+4) +
+    tx(240,128,`البحر: ${input(m,1,l)}`,muted,15) +
+    tx(240,152,'مخطط عزم الانحناء',ink,15) +
+    ln(left,165,right,165,line,1.5) +
+    path(`M ${left} 165 L 240 ${165+height} L ${right} 165 Z`,teal,0,teal,.20) +
+    path(`M ${left} 165 L 240 ${165+height} L ${right} 165`,teal,3) +
+    ln(240,166,240,165+height,muted,1.5,'4 4'),
+    'المثلث يرسم مقدار العزم: صفر عند المسندين وأكبر قيمة أسفل الحمل. الرسم تخطيطي ولا يبيّن ترخيم العارضة.',m,v);
+}
+
+function section({model:m,values:v}) {
+  const [b,h]=v, scale=Math.min(5.4,245/b,147/h), w=b*scale, hh=h*scale, x=215-w/2, y=102-hh/2;
+  return card('المقطع حول محوره الأفقي',
+    rect(x,y,w,hh,blue,blue,3,.20) + rect(x,y,w,hh,'none',blue,3) +
+    ln(x-14,102,x+w+14,102,teal,2,'5 4') +
+    ln(x,y+hh,x,183,line,1) + ln(x+w,y+hh,x+w,183,line,1) +
+    dim(x,183,x+w,183) + tx(215,207,`العرض: ${input(m,0,b)}`,muted) +
+    ln(x+w,y,371,y,line,1) + ln(x+w,y+hh,371,y+hh,line,1) +
+    dim(371,y,371,y+hh) + tx(425,107,input(m,1,h),muted,15) +
+    tx(400,219,'المتقطع: محور المقطع',teal,13),
+    'الخط المتقطع هو المحور الأفقي المار بالمركز. العرض يغيّر عزم المساحة خطيًا، والارتفاع يغيّره تكعيبيًا.',m,v);
+}
+
+function tensile({model:m,values:v}) {
+  const [f,d]=v, r=11+22*frac(m,1,d), end=20+38*frac(m,0,f);
+  return card('شد عينة دائرية ومقطعها الأصلي',
+    tx(240,27,`قوة الشد: ${input(m,0,f)}`,blue) +
+    arrow(132,90,132-end,90,blue,3) + arrow(348,90,348+end,90,blue,3) +
+    rect(132,90-r,216,2*r,blue,blue,3,.17) + rect(132,90-r,216,2*r,'none',blue,3) +
+    ln(129,90,351,90,muted,1.5,'5 4') + circ(232,180,r,teal,teal) + circ(232,180,r-2,paper,teal) +
+    dim(232-r,180,232+r,180,teal) + tx(352,184,`القطر: ${input(m,1,d)}`,muted),
+    'السهمان يمثلان الشد، والدائرة هي المقطع قبل الاختبار. عرض العينة في الرسم لا يصف انكماشها تحت الحمل.',m,v);
+}
+
+function hydro({model:m,values:v}) {
+  const [h,b]=v, top=70, height=66+71*frac(m,0,h), end=top+height, wall=297, waterWidth=107+70*frac(m,1,b);
+  return card('توزيع الضغط على بوابة رأسية',
+    tx(124,28,`عرض البوابة: ${input(m,1,b)}`,muted,15) +
+    tx(132,53,`عمق الماء: ${input(m,0,h)}`,blue,15) +
+    rect(wall-waterWidth,top,waterWidth,height,blue,'none',0,.14) + ln(wall-waterWidth,top,wall,top,blue,2) +
+    ln(wall,top-9,wall,end+3,ink,7) +
+    path(`M ${wall+8} ${top} L ${wall+8} ${end} L ${wall+119} ${end} Z`,teal,1,teal,.17) +
+    path(`M ${wall+8} ${top} L ${wall+119} ${end}`,teal,2) +
+    [0.2,0.43,0.67,0.92].map(t=>arrow(wall-10-104*t,top+height*t,wall-10,top+height*t,blue,2)).join('') +
+    tx(wall+89,top+25,'ضغط نسبي',teal,14),
+    'الضغط النسبي صفر عند السطح ويزداد مع العمق. تغيير عرض البوابة يغيّر القوة الكلية ولا يغيّر الضغط عند العمق نفسه. الطبقة الملوّنة تمثل جانب الماء؛ عرضها البصري ليس مقياسًا هندسيًا.',m,v);
+}
+
+function leveling({model:m,values:v}) {
+  const [bs,r]=v, signal=50, ya=signal+32+96*frac(m,0,bs), yb=signal+32+96*frac(m,1,r);
+  return card('خط النظر وقراءتا القامة',
+    tx(240,25,'خط النظر الأفقي للجهاز',teal,16) +
+    ln(94,signal,386,signal,teal,2,'6 5') +
+    rect(226,signal-10,28,17,teal,'none',4) +
+    path(`M 240 ${signal+7} V 151 M 240 112 L 218 165 M 240 112 L 262 165`,muted,2) +
+    ln(115,178,365,178,line,1,'4 5') +
+    ln(115,signal-12,115,ya,blue,4) + ln(365,signal-12,365,yb,blue,4) +
+    circ(115,signal,5,paper,blue) + circ(365,signal,5,paper,blue) +
+    ln(93,ya,137,ya,ink,3) + ln(343,yb,387,yb,ink,3) +
+    tx(115,199,`المؤخرة: ${input(m,0,bs)}`,muted,14) +
+    tx(365,199,`على النقطة: ${input(m,1,r)}`,muted,14) +
+    tx(240,218,`ارتفاع الجهاز: ${measure(100+bs,'م')}`,ink,14),
+    'كلما كبرت قراءة القامة تحت خط النظر الثابت، كانت قاعدتها أخفض. نضيف قراءة المؤخرة إلى المنسوب المرجعي، ثم نطرح قراءة النقطة المطلوبة.',m,v);
+}
+
+function grade({model:m,values:v}) {
+  const [h,l]=v, a=75,b=243+150*frac(m,1,l), y=120, by=y-h*8;
+  return card('الارتفاع والمسافة الأفقية على الطريق',
+    tx(240,27,`فرق المنسوب: ${input(m,0,h)}`,teal) +
+    ln(a,y,b,y,line,2,'5 4') + ln(b,y,b,by,teal,2,'5 4') +
+    ln(a,y,b,by,blue,6) + circ(a,y,5,ink) + circ(b,by,5,ink) +
+    tx(a,y+27,'البداية',muted,14) + tx(b,by+(h>=0 ? -16 : 22),'النهاية',muted,14) +
+    ln(a,y+4,a,190,line,1,'3 4') + ln(b,Math.max(y,by)+4,b,190,line,1,'3 4') +
+    dim(a,190,b,190) + tx((a+b)/2,215,`المسافة الأفقية: ${input(m,1,l)}`,muted),
+    'نقرأ الطريق من البداية إلى النهاية: الإشارة الموجبة صعود، والسالبة هبوط. المقياس الرأسي مكبّر للتوضيح ولا تمثل زاوية الرسم زاوية الميل الفعلية.',m,v);
+}
+
+function tape({model:m,values:v}) {
+  const [l,d]=v, a=d*Math.PI/180, length=(135+188*frac(m,0,l))*0.93;
+  const x=71,y=173, x2=x+length*Math.cos(a), y2=y-length*Math.sin(a)*0.52;
+  return card('من طول الشريط إلى خط أفقي على المخطط',
+    tx(240,26,`قراءة الشريط المائلة: ${input(m,0,l)}`,blue) +
+    tx(240,53,`زاوية الميل: ${input(m,1,d)}`,muted) +
+    ln(x,y,x2,y,line,3,'5 5') + ln(x2,y,x2,y2,teal,2,'5 4') +
+    ln(x,y,x2,y2,blue,6) + circ(x,y,5,ink) + circ(x2,y2,5,ink) +
+    (d>0 && path(`M ${x+32} ${y} Q ${x+31} ${y-7*d/37} ${x+30*Math.cos(a*.62)} ${y-30*Math.sin(a)*.52}`,teal,2) || '') +
+    dim(x,198,x2,198) + tx(356,216,'الإسقاط على الأفقي',muted,15),
+    'خط الشريط أزرق، والإسقاط الأفقي متقطع. زاوية الرسم مضغوطة رأسيًا لتناسب الشاشة؛ القراءة العددية مبنية على الزاوية المدخلة.',m,v);
+}
+
+function sieve({model:m,values:v}) {
+  const [total,held]=v, ratio=held/total, incoming=Math.round(22+36*frac(m,0,total)), left=Math.round(incoming*ratio);
+  const dots=(n,x,y,span,color)=>Array.from({length:n},(_,i)=>circ(x+((i*29)%span),y+i%4*8,2+(i%3)*.42,color)).join('');
+  return card('قراءة التحليل المنخلي',
+    tx(240,25,`العينة الجافة: ${input(m,0,total)}`,ink) +
+    ln(105,72,105,143,ink,3) + ln(375,72,375,143,ink,3) +
+    ln(105,122,375,122,muted,4,'4 5') +
+    rect(105,72,270,48,blue,'none',2,.12) +
+    dots(left,116,85,247,blue) + tx(240,65,`محجوز متراكم: ${input(m,1,held)}`,blue) +
+    rect(105,142,270,44,teal,'none',2,.11) + dots(incoming-left,116,150,247,teal) +
+    tx(240,212,`الكتلة المارة: ${measure(total-held,'غ')}`,teal),
+    'النقاط تمثيل تقريبي للحبيبات، وليست قيمًا لكل منخل. المحجوز المتراكم يشمل هذا المنخل والمناخل الأعلى؛ نحسب المار من الفرق بين الكتلتين.',m,v);
+}
+
+function continuity({model:m,values:v}) {
+  const [u,d]=v, half=4.8*d, middle=122, out=m.calc(u,d), style=out/10;
+  return card('سرعة الماء عند تضيق الأنبوب',
+    tx(116,28,`سرعة المدخل: ${input(m,0,u)}`,blue,15) +
+    tx(356,28,`قطر المخرج: ${input(m,1,d)}`,muted,15) +
+    path(`M 57 74 H 192 L 300 ${middle-half} H 422 V ${middle+half} H 300 L 192 170 H 57 Z`,blue,1,blue,.13) +
+    path(`M 57 74 H 192 L 300 ${middle-half} H 422 M 57 170 H 192 L 300 ${middle+half} H 422`,ink,3) +
+    [0,-.58,.58].map(t=>arrow(76,122+48*t,100+37*frac(m,0,u),122+48*t,blue,2.2)).join('') +
+    [0,-.58,.58].map(t=>arrow(320,middle+half*t,345+63*clamp(style,0,1),middle+half*t,teal,2.2)).join('') +
+    tx(117,198,'قطر المدخل ثابت: ١٠ سم',muted,14) + tx(362,198,'الأسهم ترمز إلى السرعة',teal,14),
+    'عندما يصغر مقطع الخروج تزداد سرعة الماء عند ثبات جريان المدخل. طول الأسهم تخطيطي؛ عرض الأنبوب يتغير مع القطر.',m,v);
+}
+
+export default {
+  'eng-midspan-moment': midspan,
+  'eng-beam-section': section,
+  'eng-tensile-section': tensile,
+  'eng-hydrostatic-wall': hydro,
+  'eng-leveling-hi': leveling,
+  'eng-road-grade': grade,
+  'eng-tape-slope': tape,
+  'eng-sieve-pass': sieve,
+  'eng-continuity-pipe': continuity,
+};

@@ -13,6 +13,8 @@
 <link rel="icon" type="image/png" href="https://i.postimg.cc/mDFqRtsJ/logo.png">
 <script>if(localStorage.getItem('theme')==='dark')document.documentElement.classList.add('dark-mode');</script>
 <link rel="stylesheet" href="{{ url_for('static', filename='academy-lab/legacy.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='academy-lab/lab.css') }}">
+<script type="module" src="{{ url_for('static', filename='academy-lab/lab.mjs') }}"></script>
 <style>
 :root{
 --bg:#f8fafc;--panel:#ffffff;--panel2:#f1f5f9;--line:#e2e8f0;--text:#0f172a;--muted:#64748b;--blue:#2563eb;--cyan:#2563eb;--gold:#e79a2e;--green:#10b981;--red:#ef4444;--pink:#ef4444;--shadow:0 10px 40px -10px rgba(0,0,0,0.08);--nav-bg:rgba(255,255,255,0.85);
@@ -141,20 +143,21 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--v22-bg1),transpar
   </div>
 </div>
 
-<section class="hero"><div><div class="eyebrow">تعلّم بالتجربة، لا بالحفظ</div><h2>مختبرك العلمي<br><span>بين يديك</span></h2><p>محاكيات مرئية وتفاعلية تشمل الرياضيات المتقدمة، الكيمياء، الكهرباء، العمارة، ومحاكيات PhET الشهيرة.</p><a class="primary lab-library-link" href="/simulators/library"><i class="fa-solid fa-flask" aria-hidden="true"></i> افتح مكتبة التجارب</a></div></section>
+<section class="hero"><div><div class="eyebrow">مختبر AMR ACADEMY</div><h2>مختبر المحاكيات</h2><p>ابدأ بتجربة، غيّر المتغيرات، ثم قارن ما توقّعته بما شاهدته.</p></div></section>
 <!-- حاسبة المعدل التراكمي (GPA): كانت موجودة كنافذة منبثقة في الصفحة الرئيسية فقط،
      فلا يجدها الزائر في المختبر — هذه البطاقة مدخل واضح لها من هنا، وتعمل دون تسجيل دخول. -->
-<section id="gpaCalculator" class="gpa-entry" style="background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px 22px;margin:0 0 18px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:space-between;box-shadow:var(--shadow)">
+
+<div class="toolbar" id="simulator-tabs" role="tablist" aria-label="أقسام المحاكيات"><button type="button" class="tab active" data-tab="discovery"><i class="fa-solid fa-flask-vial" aria-hidden="true"></i> التجارب العلمية</button><button class="tab" data-tab="math"><i class="fa-solid fa-calculator"></i> الرياضيات</button><button class="tab" data-tab="chem"><i class="fa-solid fa-atom"></i> الكيمياء</button><button class="tab" data-tab="electric"><i class="fa-solid fa-bolt"></i> الكهرباء</button><button class="tab" data-tab="architecture"><i class="fa-solid fa-cubes"></i> العمارة</button><button class="tab" data-tab="phet"><i class="fa-solid fa-flask"></i> منوع (PhET)</button></div>
+<main class="workspace">
+{% include 'simulator_library.html' %}
+<!-- ========== الرياضيات المتطورة ========== -->
+<section id="math" class="sim-panel"><section id="gpaCalculator" class="gpa-entry" style="background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px 22px;margin:0 0 18px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:space-between;box-shadow:var(--shadow)">
   <div style="flex:1;min-width:260px">
     <h3 style="margin:0 0 6px;font-size:1.25rem"><i class="fa-solid fa-calculator" style="color:var(--blue)"></i> حاسبة المعدل التراكمي (GPA)</h3>
     <p style="margin:0;color:var(--muted);line-height:1.8">احسب معدلك الفصلي والتراكمي: أدخل ساعات ودرجات موادك، وأضف معدلك السابق وساعاته المنجزة إن وجد، واختر سلم التقدير من 4 أو من 5. تعمل دون تسجيل دخول.</p>
   </div>
   <a href="/?tool=calculator" class="primary" style="text-decoration:none;text-align:center;flex:0 0 auto;min-width:190px;width:auto;margin:0">افتح حاسبة المعدل <i class="fa-solid fa-arrow-left"></i></a>
-</section>
-<div class="toolbar"><button class="tab active" data-tab="math"><i class="fa-solid fa-calculator"></i> الرياضيات</button><button class="tab" data-tab="chem"><i class="fa-solid fa-atom"></i> الكيمياء</button><button class="tab" data-tab="electric"><i class="fa-solid fa-bolt"></i> الكهرباء</button><button class="tab" data-tab="architecture"><i class="fa-solid fa-cubes"></i> العمارة</button><button class="tab" data-tab="phet"><i class="fa-solid fa-flask"></i> منوع (PhET)</button></div>
-<main class="workspace">
-<!-- ========== الرياضيات المتطورة ========== -->
-<section id="math" class="sim-panel active"><div class="panel-head"><div><h3>الحاسبة العلمية والتفاضل والتكامل</h3><p>استخدم الأزرار للكتابة، واختر وضع التشغيل: حساب عادي، تفاضل، أو تكامل (محدد أو غير محدد).</p></div><span class="badge">رياضيات متقدمة</span></div><aside class="lab-guide"><p><strong>الهدف:</strong> اكتشف أثر الأسّ على ميل المنحنى</p><p><strong>توقّع وجرّب:</strong> جرّب اشتقاق <bdi>x^2</bdi> ثم <bdi>x^3</bdi>. قبل الضغط، توقّع ماذا سيحدث للأسّ. الدوال المثلثية تستخدم الراديان.</p><details><summary>ماذا ألاحظ؟</summary><p>الأسّ ينقص واحدًا ويظهر الأسّ الأصلي عاملًا أمام الحدّ.</p></details></aside><div class="toolbar math-modes"><button class="tab math-mode active" data-mode="normal">حساب عادي</button><button class="tab math-mode" data-mode="diff">تفاضل</button><button class="tab math-mode" data-mode="integral">تكامل</button></div><div id="mathModeHint" class="notice">الوضع الحالي: حساب عادي باستخدام لوحة الأزرار العلمية.</div><div class="calc-layout"><div class="calculator"><div id="calcDisplay" class="display">0</div><div class="keys"><button class="key danger" data-action="clear">AC</button><button class="key op" data-action="back" title="مسح" aria-label="مسح آخر رقم"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg></button><button class="key op" data-value="(">(</button><button class="key op" data-value=")">)</button><button class="key op" data-value="÷">÷</button><button class="key" data-value="7">7</button><button class="key" data-value="8">8</button><button class="key" data-value="9">9</button><button class="key op" data-value="×">×</button><button class="key op" data-value="^">xʸ</button><button class="key" data-value="4">4</button><button class="key" data-value="5">5</button><button class="key" data-value="6">6</button><button class="key op" data-value="−">−</button><button class="key op" data-value="√(">√</button><button class="key" data-value="1">1</button><button class="key" data-value="2">2</button><button class="key" data-value="3">3</button><button class="key op" data-value="+">+</button><button class="key op" data-value="sin(">sin</button><button class="key" data-value="0">0</button><button class="key" data-value=".">.</button><button class="key op" data-value="π">π</button><button class="key equal" data-action="equal">=</button><button class="key op" data-value="cos(">cos</button><button class="key op" data-value="tan(">tan</button><button class="key op" data-value="log10(">log</button></div></div><div class="control-card" id="calculusCard"><h4>التفاضل والتكامل</h4><p class="notice">اختر نوع العملية، ثم استخدم الحاسبة لكتابة الدالة.</p><div class="toolbar integral-modes"><button class="link-btn integral-mode active" data-integral="definite">تكامل محدد</button><button class="link-btn integral-mode" data-integral="indefinite">تكامل غير محدد</button></div><div id="intBounds" class="field-row"><label class="field">الدالة<input id="intFn" value="x^2"></label><label class="field">من<input id="intA" type="number" value="0"></label><label class="field">إلى<input id="intB" type="number" value="3"></label></div><button class="primary" id="integrateBtn">احسب التكامل (عددي)</button><div id="intResult" class="result">النتيجة ستظهر هنا</div><div id="indefiniteTool" style="display:none;margin-top:18px"><h4>التكامل غير المحدد</h4><div id="indefiniteResult" class="result">ستظهر الصيغة هنا</div></div><div id="derivativeTool" style="display:none;margin-top:18px"><h4>اشتقاق دالة</h4><p class="notice">أدخل دالة باستخدام الحاسبة أو اكتبها يدوياً (مثل: x^3 + 2*x).</p><label class="field">الدالة<input id="diffFn" value="x^3 + 2*x"></label><button class="primary" id="differentiateBtn">احسب المشتقة</button><div id="diffResult" class="result">النتيجة ستظهر هنا</div></div><h4 style="margin-top:22px">دوال سريعة</h4><div class="toolbar"><button class="link-btn preset" data-fn="x^2">x²</button><button class="link-btn preset" data-fn="sin(x)">sin(x)</button><button class="link-btn preset" data-fn="1/x">1/x</button></div></div></div></section>
+</section><div class="panel-head"><div><h3>الحاسبة العلمية والتفاضل والتكامل</h3><p>استخدم الأزرار للكتابة، واختر وضع التشغيل: حساب عادي، تفاضل، أو تكامل (محدد أو غير محدد).</p></div><span class="badge">رياضيات متقدمة</span></div><aside class="lab-guide"><p><strong>الهدف:</strong> اكتشف أثر الأسّ على ميل المنحنى</p><p><strong>توقّع وجرّب:</strong> جرّب اشتقاق <bdi>x^2</bdi> ثم <bdi>x^3</bdi>. قبل الضغط، توقّع ماذا سيحدث للأسّ. الدوال المثلثية تستخدم الراديان.</p><details><summary>ماذا ألاحظ؟</summary><p>الأسّ ينقص واحدًا ويظهر الأسّ الأصلي عاملًا أمام الحدّ.</p></details></aside><div class="toolbar math-modes"><button class="tab math-mode active" data-mode="normal">حساب عادي</button><button class="tab math-mode" data-mode="diff">تفاضل</button><button class="tab math-mode" data-mode="integral">تكامل</button></div><div id="mathModeHint" class="notice">الوضع الحالي: حساب عادي باستخدام لوحة الأزرار العلمية.</div><div class="calc-layout"><div class="calculator"><div id="calcDisplay" class="display">0</div><div class="keys"><button class="key danger" data-action="clear">AC</button><button class="key op" data-action="back" title="مسح" aria-label="مسح آخر رقم"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg></button><button class="key op" data-value="(">(</button><button class="key op" data-value=")">)</button><button class="key op" data-value="÷">÷</button><button class="key" data-value="7">7</button><button class="key" data-value="8">8</button><button class="key" data-value="9">9</button><button class="key op" data-value="×">×</button><button class="key op" data-value="^">xʸ</button><button class="key" data-value="4">4</button><button class="key" data-value="5">5</button><button class="key" data-value="6">6</button><button class="key op" data-value="−">−</button><button class="key op" data-value="√(">√</button><button class="key" data-value="1">1</button><button class="key" data-value="2">2</button><button class="key" data-value="3">3</button><button class="key op" data-value="+">+</button><button class="key op" data-value="sin(">sin</button><button class="key" data-value="0">0</button><button class="key" data-value=".">.</button><button class="key op" data-value="π">π</button><button class="key equal" data-action="equal">=</button><button class="key op" data-value="cos(">cos</button><button class="key op" data-value="tan(">tan</button><button class="key op" data-value="log10(">log</button></div></div><div class="control-card" id="calculusCard"><h4>التفاضل والتكامل</h4><p class="notice">اختر نوع العملية، ثم استخدم الحاسبة لكتابة الدالة.</p><div class="toolbar integral-modes"><button class="link-btn integral-mode active" data-integral="definite">تكامل محدد</button><button class="link-btn integral-mode" data-integral="indefinite">تكامل غير محدد</button></div><div id="intBounds" class="field-row"><label class="field">الدالة<input id="intFn" value="x^2"></label><label class="field">من<input id="intA" type="number" value="0"></label><label class="field">إلى<input id="intB" type="number" value="3"></label></div><button class="primary" id="integrateBtn">احسب التكامل (عددي)</button><div id="intResult" class="result">النتيجة ستظهر هنا</div><div id="indefiniteTool" style="display:none;margin-top:18px"><h4>التكامل غير المحدد</h4><div id="indefiniteResult" class="result">ستظهر الصيغة هنا</div></div><div id="derivativeTool" style="display:none;margin-top:18px"><h4>اشتقاق دالة</h4><p class="notice">أدخل دالة باستخدام الحاسبة أو اكتبها يدوياً (مثل: x^3 + 2*x).</p><label class="field">الدالة<input id="diffFn" value="x^3 + 2*x"></label><button class="primary" id="differentiateBtn">احسب المشتقة</button><div id="diffResult" class="result">النتيجة ستظهر هنا</div></div><h4 style="margin-top:22px">دوال سريعة</h4><div class="toolbar"><button class="link-btn preset" data-fn="x^2">x²</button><button class="link-btn preset" data-fn="sin(x)">sin(x)</button><button class="link-btn preset" data-fn="1/x">1/x</button></div></div></div></section>
 <!-- ========== الكيمياء المتطورة ========== -->
 <section id="chem" class="sim-panel"><div class="panel-head"><div><h3>الجدول الدوري والمختبر الكيميائي</h3><p>اضغط على عنصر لترى تفاصيله، ثم جرّب مزج المواد في المختبر المتقدم.</p></div><span class="badge">مختبر كيميائي</span></div><aside class="lab-guide"><p><strong>الهدف:</strong> اربط العدد الذري بعدد الإلكترونات في ذرة متعادلة</p><p><strong>توقّع وجرّب:</strong> اختر الهيليوم ثم النيون. توقّع أيهما يحتاج إلى غلاف إلكتروني إضافي.</p><details><summary>ماذا ألاحظ؟</summary><p>النقاط تمثّل العدد الصحيح لإلكترونات الذرة المتعادلة. المدارات رسم تقريبي وليست مسارات حقيقية.</p></details></aside><div class="atom-layout"><div class="canvas-wrap"><canvas id="atomCanvas"></canvas></div><div class="control-card"><div id="elementInfo" class="result">اختر عنصراً من الجدول لترى نموذج الذرة.</div><div class="slider-row"><span>سرعة الإلكترونات</span><input id="atomSpeed" type="range" min=".2" max="3" step=".1" value="1"><b id="atomSpeedVal">1×</b></div><h4>عناصر شائعة</h4><div id="elementsGrid" class="chem-grid"></div></div></div><div class="control-card" style="margin-top:18px"><h4><i class="fa-solid fa-vial"></i> مختبر المزج الآمن</h4><div class="mixer"><label class="field">المادة الأولى<select id="chemA"><option value="acid">حمض الهيدروكلوريك HCl</option><option value="base">هيدروكسيد الصوديوم NaOH</option><option value="carbonate">كربونات الكالسيوم CaCO₃</option><option value="water">ماء H₂O</option><option value="salt">كلوريد الصوديوم NaCl</option></select></label><label class="field">المادة الثانية<select id="chemB"><option value="base">هيدروكسيد الصوديوم NaOH</option><option value="acid">حمض الهيدروكلوريك HCl</option><option value="carbonate">كربونات الكالسيوم CaCO₃</option><option value="water">ماء H₂O</option><option value="salt">كلوريد الصوديوم NaCl</option></select></label></div><button class="primary" id="mixBtn">ابدأ التفاعل</button><div id="mixResult" class="result">اختر مادتين ثم ابدأ التفاعل.</div></div></section>
 <!-- ========== الكهرباء ========== -->
@@ -179,20 +182,52 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--v22-bg1),transpar
 //  منطق المحاكيات المتطور (يشمل الرياضيات، الكيمياء، العمارة، PhET)
 // ============================================================
 const loggedIn = {{ 'true' if student_id else 'false' }};
-let activeTab = 'math';
+let activeTab = 'discovery';
 const $ = id => document.getElementById(id);
 
 // ---- تبديل علامات التبويب ----
 function switchTab(id) {
-    /* جولة 5.2 (تصحيح عمرو): التبديل فوري بلا ستار — الستار يظهر فقط إن استغرق التبديل وقتاً حقيقياً، والتبديل هنا متزامن وفوري */
+    const tabs = [...document.querySelectorAll('#simulator-tabs [data-tab]')];
+    if (!tabs.some(tab => tab.dataset.tab === id)) return;
     activeTab = id;
-    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
-    document.querySelectorAll('.sim-panel').forEach(p => p.classList.toggle('active', p.id === id));
+    tabs.forEach(tab => {
+        const selected = tab.dataset.tab === id;
+        tab.classList.toggle('active', selected);
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+    });
+    document.querySelectorAll('.sim-panel').forEach(panel => panel.classList.toggle('active', panel.id === id));
     if (id === 'chem') resizeCanvas($('atomCanvas'), drawAtom);
     if (id === 'electric') resizeCanvas($('circuitCanvas'), drawCircuit);
     if (id === 'architecture') resizeCanvas($('roomCanvas'), drawRoom);
 }
-document.querySelectorAll('.tab[data-tab]').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+const simTabs = [...document.querySelectorAll('#simulator-tabs [data-tab]')];
+simTabs.forEach((tab, i) => {
+    const panel = document.getElementById(tab.dataset.tab);
+    tab.id = 'sim-tab-' + tab.dataset.tab;
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', panel.id);
+    tab.setAttribute('aria-selected', String(tab.dataset.tab === activeTab));
+    tab.tabIndex = tab.dataset.tab === activeTab ? 0 : -1;
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', tab.id);
+    const open = () => {
+        if (tab.dataset.tab !== 'discovery' && location.hash) history.replaceState(null, '', location.pathname + location.search);
+        switchTab(tab.dataset.tab);
+    };
+    tab.onclick = open;
+    tab.onkeydown = event => {
+        let next = null;
+        if (event.key === 'ArrowLeft') next = (i + 1) % simTabs.length;
+        if (event.key === 'ArrowRight') next = (i + simTabs.length - 1) % simTabs.length;
+        if (event.key === 'Home') next = 0;
+        if (event.key === 'End') next = simTabs.length - 1;
+        if (next === null) return;
+        event.preventDefault();
+        simTabs[next].click();
+        simTabs[next].focus();
+    };
+});
 
 /* ===== جولة 5.2 (تصحيح عمرو): أنيميشن دخول المختبر — بلا تأخير مصمّم إطلاقاً؛ العدّاد يتبع التحميل الحقيقي (عبر الـ ticker العام حتى 90%)، وعند اكتماله يقفز إلى 100 فوراً ويفتح. الطبقة نفسها في الـ HTML الثابت فتظهر من أول رسمة للصفحة ===== */
 (function labEntryLoader(){

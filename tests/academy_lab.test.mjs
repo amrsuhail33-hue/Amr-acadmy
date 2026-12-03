@@ -4,6 +4,10 @@ import physics from '../static/academy-lab/physics.mjs';
 import chemistry from '../static/academy-lab/chemistry.mjs';
 import nature from '../static/academy-lab/natural.mjs';
 import engineering from '../static/academy-lab/engineering.mjs';
+import physicsScenes from '../static/academy-lab/scenes-physics.mjs';
+import chemistryScenes from '../static/academy-lab/scenes-chemistry.mjs';
+import natureScenes from '../static/academy-lab/scenes-natural.mjs';
+import engineeringScenes from '../static/academy-lab/scenes-engineering.mjs';
 import {count,getTask,tickCount,atTick,tick} from '../static/academy-lab/protocols.mjs';
 
 const groups=[physics,chemistry,nature,engineering];
@@ -42,4 +46,28 @@ test('reference numbers: Pascal multiplication and force-area units',()=>{
   assert.equal(p.calc(25,10),250);
   assert.equal(p.calc(30,4),120);
   assert.equal(p.output[1],'N');
+});
+
+test('37 dynamic scenes use the correct models, valid samples, and both inputs',()=>{
+  const sceneGroups=[physicsScenes,chemistryScenes,natureScenes,engineeringScenes];
+  const catalog=new Map(models.map(m=>[m.id,m]));
+  assert.equal(new Set(sceneGroups.flatMap(s=>Object.keys(s))).size,37);
+  sceneGroups.forEach((sceneGroup,i)=>{
+    const allowed=new Set(groups[i].map(m=>m.id));
+    for(const [id,render] of Object.entries(sceneGroup)){
+      assert.ok(allowed.has(id),id);
+      const model=catalog.get(id);
+      const draw=(x,y)=>{
+        const scene=render({model,values:[tick(model.vars[0],x),tick(model.vars[1],y)]});
+        assert.ok(scene.title?.trim()&&scene.caption?.trim()&&scene.svg?.trim(),id);
+        assert.doesNotMatch(scene.svg, /NaN|Infinity|undefined|<script|\son[a-z]+\s*=/i,id);
+        return scene.svg;
+      };
+      const start=draw(0,0);
+      assert.notEqual(start,draw(1,0),id);
+      assert.notEqual(start,draw(0,1),id);
+      draw(1,1);
+      draw(.5,.5);
+    }
+  });
 });

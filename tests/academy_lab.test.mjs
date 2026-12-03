@@ -84,3 +84,10 @@ test('each applied challenge has a distinct stable entry and mounting API',async
     assert.ok(c.title?.trim()&&c.description?.trim()&&c.tag?.trim());
   }
 });
+
+test('second set of hands-on scenarios follows the five original experiments',async()=>{
+  const {default: challenges}=await import('../static/academy-lab/challenge-index.mjs');
+  assert.deepEqual(challenges.slice(0,10).map(x=>x.id),
+    ['pascal','manometer','beam','sieve','optics','leveling','tensile','flow','circuit','chromatography']);
+  assert.equal(new Set(challenges.slice(5,10).map(x=>x.tag)).size,5);
+});

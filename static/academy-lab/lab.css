@@ -164,3 +164,4 @@
 .al-comparison #compare-measure-value{width:6rem;min-height:42px;padding:5px 9px;border:1px solid var(--border);border-radius:10px;background:var(--bg-card)}
 .al-comparison #compare-measure-value[aria-invalid=true]{outline:2px solid var(--primary)}
 .al-comparison #compare-measure-feedback:not(:empty){margin-block:6px}
+.al-comparison .al-inquiry-next{display:inline-flex;align-items:center;min-height:40px;color:var(--primary);text-decoration:none}

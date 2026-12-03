@@ -152,7 +152,7 @@ function resetComparison(){
     txt('compare-measure-prompt',measurementCheck.prompt);
     txt('compare-measure-unit',measurementCheck.unit);
   }
-  el('compare-done').hidden=!doneInquiries.has(model.id);
+  drawInquiryCompletion();
   txt('compare-instructions',comparison.instruction||'جرّب الإعدادين، قارن القراءتين، ثم اختر تفسيرك.');
   el('compare-readings').replaceChildren();txt('compare-feedback','');
   txt('compare-progress','0 / '+comparison.cases.length+' قراءات');
@@ -349,10 +349,24 @@ el('compare-choices').addEventListener('click',e=>{
   if(ok&&!measurementCheck)completeInvestigation();
   txt('compare-feedback',(ok?'صحيح. ':'راجع القراءات وجرّب مرة ثانية. ')+comparison.why);
 });
+function drawInquiryCompletion(){
+  const done=doneInquiries.has(model.id);
+  el('compare-done').hidden=!done;
+  const next=el('compare-next');
+  const candidates=done?models.filter(m=>m.id!==model.id&&investigationFor(m)&&!doneInquiries.has(m.id)):[];
+  const choice=candidates.find(m=>m.branch===model.branch&&m.topic===model.topic)
+    ||candidates.find(m=>m.branch===model.branch)
+    ||candidates[0];
+  next.hidden=!choice;
+  if(choice){
+    next.href='#'+choice.id;
+    next.textContent='الاستقصاء التالي: '+choice.title+' ←';
+  }else next.removeAttribute('href');
+}
 function completeInvestigation(){
   doneInquiries.add(model.id);
   write(inquiryDoneKey,JSON.stringify([...doneInquiries]));
-  el('compare-done').hidden=false;
+  drawInquiryCompletion();
 }
 el('compare-measure').addEventListener('submit',event=>{
   event.preventDefault();

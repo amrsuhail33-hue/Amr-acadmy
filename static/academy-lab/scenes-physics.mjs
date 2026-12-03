@@ -268,20 +268,25 @@ function circuit({model,values:[v,resistance]}) {
 }
 
 function divider({model,values:[r1,r2]}) {
-  const second=model.calc(r1,r2);
-  const first=6-second;
-  const width=340;
-  const split=70+width*first/6;
+  const second=model.calc(r1,r2), first=6-second;
+  const amps=6000/(r1+r2);
+  const width=349, split=64+width*first/6;
   return {
-    title:'المقسّم: جزء من جهد البطارية على كل مقاومة',
-    svg: ar(236,35,'مجموع هبوطي الجهد يساوي جهد البطارية')+
-      ltr(236,60,`${num(first)} V + ${num(second)} V = ${num(6)} V`,C.ink)+
-      line(71,116,102,116,C.ink)+zigzag(102,116,191,C.blue)+line(191,116,282,116,C.ink)+zigzag(282,116,369,C.teal)+line(369,116,411,116,C.ink)+
-      ltr(146,90,`R₁ = ${num(r1)} Ω`,C.blue,13)+ltr(326,90,`R₂ = ${num(r2)} Ω`,C.teal,13)+
-      ltr(146,149,`${num(first)} V`,C.blue)+ltr(326,149,`${num(second)} V`,C.teal)+
-      rect(70,174,split-70,25,C.blue)+rect(split,174,410-split,25,C.teal)+
-      ar(238,230,'طول كل جزء يتناسب مع الجهد على مقاومته',C.muted,13),
-    caption:'يمر التيار نفسه في المقاومتين المتصلتين على التوالي. المقاومة الأكبر تأخذ حصة أكبر من فرق الجهد. الجزء الأزرق للرسم الأول والأخضر للثاني، ومجموعهما 6 فولت.'
+    title:'مقسّم الجهد: نسبة الجهد ليست مقدار التيار',
+    svg: ltr(131,24,`R₁ = ${num(r1)} Ω`,C.blue,14)+ltr(333,24,`R₂ = ${num(r2)} Ω`,C.teal,14)+
+      path('M54 82V61H91 M180 61H288 M375 61H421V157H54V106',C.ink,2)+
+      line(41,82,67,82,C.ink,2.8)+line(46,106,62,106,C.ink,2.8)+ltr(92,104,'6 V',C.ink,14)+
+      zigzag(91,61,180,C.blue)+zigzag(288,61,375,C.teal)+
+      disk(245,61,4,C.ink)+disk(421,61,4,C.ink)+
+      path('M245 61V114H309 M343 114H421V61',C.muted,1.4)+
+      disk(326,114,16,C.paper,C.muted)+ltr(326,120,'V',C.ink,14)+
+      ar(330,145,'القياس بين طرفي المقاومة الثانية',C.muted,12)+
+      arrow(189,157,130,157,C.ink,2.2)+
+      ltr(138,145,`I = ${num(amps)} mA`,C.ink,14)+
+      ltr(139,187,`${num(first)} V`,C.blue,15)+ltr(338,187,`${num(second)} V`,C.teal,15)+
+      rect(64,197,split-64,18,C.blue)+rect(split,197,413-split,18,C.teal)+
+      ar(240,243,'مجموع فرقَي الجهد يساوي 6 فولت',C.muted,14),
+    caption:`المقياس يقرأ ${num(second)} فولت على المقاومة الثانية، وهي الجزء الأخضر من الشريط. التيار ${num(amps)} ملّيامبير يمر نفسه في كلتا المقاومتين، ولا يسحب المقياس المثالي تيارًا. في المهمة: ${amps<=8?'التيار لا يتجاوز 8 ملّيامبير.':'التيار يتجاوز 8 ملّيامبير.'} ${Math.abs(second-2)<1e-8?'الجهد المطلوب متحقق.':'الجهد لا يساوي 2 فولت.'}`
   };
 }
 
@@ -567,6 +572,36 @@ function beatFrequency({model,values:[first,second]}) {
   };
 }
 
+function doubleSlit({model,values:[distance,separation]}) {
+  const gap=model.calc(distance,separation);
+  const count=1+2*Math.floor((3+1e-9)/gap);
+  const plate=108, screen=171+distance*103;
+  const sep=12+separation*31, midY=86, startY=midY-sep/2, endY=midY+sep/2;
+  const X=mm=>54+(mm+3)*62;
+  const bands=Array.from({length:241},(_,i)=>{
+    const mm=-3+6*(i+.5)/241;
+    const brightness=Math.cos(Math.PI*mm/gap)**2;
+    return rect(54+i*372/241,164,372/241+.15,32,'#e1efff','none',0,.08+.92*brightness);
+  }).join('');
+  const ticks=[-3,-2,-1,0,1,2,3].map(mm=>line(X(mm),196,X(mm),204,C.muted,1)+ltr(X(mm),218,num(mm),C.muted,11)).join('');
+  return {
+    title:'تداخل شقين: الأهداب داخل نافذة ثابتة حول المركز',
+    svg: ar(124,24,'المسافة بين الشقين',C.muted,14)+ltr(124,45,`d = ${num(separation)} mm`,C.ink,14)+
+      ar(356,24,'بعد الشاشة عن الشقين',C.muted,14)+ltr(356,45,`L = ${num(distance)} m`,C.ink,14)+
+      rect(39,57,402,66,C.paper,C.line,9)+
+      line(plate,63,plate,startY-4,C.ink,4)+line(plate,startY+4,plate,endY-4,C.ink,4)+line(plate,endY+4,plate,117,C.ink,4)+
+      arrow(57,startY,plate-7,startY,C.teal,2)+arrow(57,endY,plate-7,endY,C.teal,2)+
+      line(plate,startY,screen,midY,C.blue,2)+line(plate,endY,screen,midY,C.teal,2)+
+      line(screen,65,screen,115,C.ink,3)+disk(screen,midY,3.5,C.teal,C.paper)+
+      ar(240,148,'شريط الكاميرا: من −3 إلى +3 مم',C.muted,14)+
+      rect(54,164,372,32,'#172742')+bands+ticks+
+      line(X(0),149+9,X(0),163,C.teal,1.7)+
+      ltr(147,246,`Δx = ${num(gap)} mm`,C.blue,15)+
+      ar(335,245,`الأهداب المضيئة: ${num(count)}`,C.ink,14),
+    caption:`لوحة الشقين والشاشة أعلاه تخطيطية. أسفلها ترى الشريط الذي تلتقطه الكاميرا: المركز هدب مضيء، وتتكرر الأهداب المضيئة على جانبيه كل ${num(gap)} مم تقريبًا. الإطار ثابت؛ تغيير عدد الأهداب ناتج عن تغيير تباعدها لا عرض الصورة المقصوصة.`
+  };
+}
+
 export default {
   'phy-pascal': pascal,
   'phy-buoyancy': buoyancy,
@@ -582,6 +617,7 @@ export default {
   'phy-beat-frequency': beatFrequency,
   'phy-refraction': refraction,
   'phy-thin-lens': thinLens,
+  'phy-double-slit': doubleSlit,
   'phy-malus': malus,
   'phy-ohm-current': circuit,
   'phy-series-divider': divider,

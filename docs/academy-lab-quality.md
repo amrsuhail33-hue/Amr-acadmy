@@ -65,3 +65,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Individual review · time, direction, charge and balances
 
 `phy-capacitor-charge`, `eng-azimuth-east`, `chem-ion-electrons`, `nat-motor-energy` and `nat-water-balance` have individually assessed Arabic investigations and dynamic visual readings. All remain inside the Academy layout and preserve the original model calculations and IDs.
+
+## Individual review · precision, transport and scale
+
+`phy-double-slit`, `phy-series-divider`, `eng-continuity-pipe`, `chem-crystal-density` and `nat-angular-size` have individually authored inquiries and dynamic measurements. For a completed inquiry, the player suggests an unfinished one in the same topic when possible, then the same branch. The suggested inquiry does not start automatically.

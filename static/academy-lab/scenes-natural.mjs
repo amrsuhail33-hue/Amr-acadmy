@@ -496,6 +496,29 @@ function applianceEnergy({model,values:[watts,hours]}) {
       badge(104,236,`${num.format(energy)} ك.و.س يوميًا`,teal))};
 }
 
+function angularDisk({model,values:[diameter,distance]}) {
+  const angle=model.calc(diameter,distance), observerX=53, axisY=118;
+  const bodyX=137+103*pct(distance-100,500), bodyR=7+24*pct(diameter,6000);
+  const gap=bodyX-observerX, tangentX=bodyX-bodyR**2/gap, tangentDY=bodyR*Math.sqrt(1-(bodyR/gap)**2);
+  const tangentAngle=Math.asin(bodyR/gap), arcR=31, arcX=observerX+arcR*Math.cos(tangentAngle);
+  const arcY=arcR*Math.sin(tangentAngle), diskR=50*pct(angle,3.5), referenceR=50*.5/3.5;
+  return {title:'الزاوية بين طرفي قرص كما يراه الراصد',
+    caption:'المشهد الأيسر يوضح خطّي النظر من الراصد إلى طرفي الجسم؛ المسافة والقطر فيه تخطيطيان. يمينًا تُقارن الأقراص على مقياس زاوي ثابت، ويبيّن الخط المتقطّع حلقة مرجعية قطرها 0.5 درجة.',
+    svg:frame(
+      label(140,32,'من الجانب: الراصد والجسم',ink,14)+label(360,32,'قرص الجسم في السماء',ink,14)+
+      segment(287,49,287,191,line,1.2)+
+      segment(observerX,axisY,bodyX,axisY,muted,1.5,'stroke-dasharray="4 4"')+
+      circle(bodyX,axisY,bodyR,teal,'opacity=".39"')+circle(bodyX,axisY,bodyR,'none',`stroke="${teal}" stroke-width="2"`)+
+      segment(observerX,axisY,tangentX,axisY-tangentDY,blue,2)+segment(observerX,axisY,tangentX,axisY+tangentDY,blue,2)+
+      `<path d="M ${arcX} ${axisY-arcY} A ${arcR} ${arcR} 0 0 1 ${arcX} ${axisY+arcY}" fill="none" stroke="${amber}" stroke-width="3"/>`+
+      circle(observerX,axisY,5,ink)+circle(bodyX,axisY,3,teal)+label(53,151,'الراصد',ink,12)+
+      label(140,195,`قطر الجسم: ${num.format(diameter)} كم`,ink,13)+
+      label(142,228,`البُعد: ${num.format(distance)} ألف كم`,ink,13)+
+      circle(366,axisY,diskR,teal,'opacity=".55"')+circle(366,axisY,referenceR,'none',`stroke="${ink}" stroke-width="1.5" stroke-dasharray="3 3"`)+
+      label(365,191,'الحلقة المرجعية: 0.5 درجة',muted,12)+
+      badge(363,228,`${num.format(angle)} درجة`,teal))};
+}
+
 export default {
   'nat-hill-grade':hill,
   'nat-seismic-lag':seismic,
@@ -520,4 +543,5 @@ export default {
   'nat-sorting-bin':wasteSorting,
   'nat-temperature-altitude':slopeAir,
   'nat-motor-energy':applianceEnergy,
+  'nat-angular-size':angularDisk,
 };

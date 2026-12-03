@@ -274,3 +274,15 @@ test('timing, azimuth, ion count and energy/water balance decisions preserve exp
   assert.deepEqual(reads('nat-motor-energy'),[.2,.8,.4]);
   assert.deepEqual(reads('nat-water-balance'),[10,0,-10]);
 });
+
+test('light, divider, flow, cubic volume and angular size cases are consistent',()=>{
+  const v=id=>{
+    const m=models.find(m=>m.id===id);
+    return m.lesson.investigation.cases.map(([,p])=>Number(m.calc(...p).toFixed(6)));
+  };
+  assert.deepEqual(v('phy-double-slit'),[1.1,1.65,3.3]);
+  assert.deepEqual(v('phy-series-divider'),[2,2,3]);
+  assert.deepEqual(v('eng-continuity-pipe'),[.8,3.2,.8]);
+  const [a,b,c]=v('chem-crystal-density');assert.ok(Math.abs(a/8-b)<.00001&&Math.abs(a/4-c)<.00001);
+  const [d,e,f]=v('nat-angular-size');assert.equal(d,e);assert.ok(f>d);
+});

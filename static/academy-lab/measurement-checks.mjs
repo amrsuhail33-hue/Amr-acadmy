@@ -1,5 +1,11 @@
 // Optional transfer questions are separate from the instrument settings and reading log.
 export const measurementChecks={
+  'phy-series-divider':{
+    prompt:'في الإعداد الناجح، كم تبلغ المقاومة الكلّية التي تراها بطارية 6 V؟',
+    unit:'Ω',target:1200,tolerance:1,
+    hint:'حوّل 5 mA إلى أمبير، ثم اقسم جهد البطارية على التيار الكلّي.',
+    why:'صحيح: 6 V ÷ 0.005 A = 1200 Ω، وهو مجموع المقاومتين 800 و400 Ω.'
+  },
   'eng-nominal-strain':{
     prompt:'في الحالة الأولى، اكتب الانفعال ككسر عشري بلا علامة النسبة المئوية.',
     unit:'بلا وحدة',target:.008,tolerance:.00005,

@@ -163,16 +163,23 @@ function sieve({model:m,values:v}) {
 }
 
 function continuity({model:m,values:v}) {
-  const [u,d]=v, half=4.8*d, middle=122, out=m.calc(u,d), style=out/10;
-  return card('سرعة الماء عند تضيق الأنبوب',
-    tx(116,28,`سرعة المدخل: ${input(m,0,u)}`,blue,15) +
-    tx(356,28,`قطر المخرج: ${input(m,1,d)}`,muted,15) +
-    path(`M 57 74 H 192 L 300 ${middle-half} H 422 V ${middle+half} H 300 L 192 170 H 57 Z`,blue,1,blue,.13) +
-    path(`M 57 74 H 192 L 300 ${middle-half} H 422 M 57 170 H 192 L 300 ${middle+half} H 422`,ink,3) +
-    [0,-.58,.58].map(t=>arrow(76,122+48*t,100+37*frac(m,0,u),122+48*t,blue,2.2)).join('') +
-    [0,-.58,.58].map(t=>arrow(320,middle+half*t,345+63*clamp(style,0,1),middle+half*t,teal,2.2)).join('') +
-    tx(117,198,'قطر المدخل ثابت: 10 سم',muted,14) + tx(362,198,'الأسهم ترمز إلى السرعة',teal,14),
-    'عندما يصغر مقطع الخروج تزداد سرعة الماء عند ثبات جريان المدخل. طول الأسهم تخطيطي؛ عرض الأنبوب يتغير مع القطر.',m,v);
+  const [u,d]=v, middle=94, inlet=31, outlet=inlet*d/10, out=m.calc(u,d);
+  const velMax=m.calc(m.vars[0][3],m.vars[1][2]), arrowLength=speed=>9+56*Math.sqrt(speed/velMax);
+  const liters=(diameter,speed)=>1000*Math.PI*(diameter/100)**2/4*speed;
+  const qIn=liters(10,u),qOut=liters(d,out), area=100*(d/10)**2;
+  const band=(x,caption,value)=>rect(x,160,174,34,blue,'none',7,.10)+tx(x+87,181,`${caption}: ${measure(value,'لتر/ث')}`,ink,14);
+  return card('مقطع أضيق، سرعة أعلى، والتصرّف محفوظ',
+    tx(110,24,'قطر المدخل ثابت: 10 سم',muted,15) +
+    tx(365,24,`قطر المخرج: ${input(m,1,d)}`,muted,15) +
+    path(`M 55 ${middle-inlet} H 185 L 303 ${middle-outlet} H 429 V ${middle+outlet} H 303 L 185 ${middle+inlet} H 55 Z`,blue,1,blue,.16) +
+    path(`M 55 ${middle-inlet} H 185 L 303 ${middle-outlet} H 429 M 55 ${middle+inlet} H 185 L 303 ${middle+outlet} H 429`,ink,2.6) +
+    [-.55,0,.55].map(t=>arrow(82,middle+t*inlet,82+arrowLength(u),middle+t*inlet,blue,2)).join('') +
+    [-.55,0,.55].map(t=>arrow(325,middle+t*outlet,325+arrowLength(out),middle+t*outlet,teal,2)).join('') +
+    tx(111,146,`دخول: ${input(m,0,u)}`,blue,14) +
+    tx(368,146,`خروج: ${measure(out,'م/ث')}`,teal,14) +
+    band(42,'الداخل',qIn) + tx(240,182,'=',ink,18) + band(264,'الخارج',qOut) +
+    tx(240,216,`مساحة المخرج: ${measure(area,'%')} من مساحة المدخل`,muted,14),
+    'الأسهم تمثّل متوسط السرعة تمثيلًا تخطيطيًا وبالمقياس البصري نفسه. القراءتان باللتر في الثانية تمثّلان التصرّف، لا السرعة. تساويهما صحيح لكل حالة منفردة، ولا يعني ثبات التصرّف عند تغيير سرعة المدخل.',m,v);
 }
 
 function drySoil({model:m,values:v}) {

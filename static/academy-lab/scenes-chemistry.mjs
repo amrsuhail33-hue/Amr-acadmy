@@ -280,6 +280,25 @@ export default {
     return {title:'ميزان البروتونات والإلكترونات',svg,
       caption:'كل علامة تمثّل جسيمًا واحدًا، والإطار المتقطّع يميّز الجسيمات التي ليس لها مقابل في العدّ. الصندوقان لترتيب العدّ وليسا رسمًا لمواضع الجسيمات داخل الذرّة.'};
   },
+  'chem-crystal-density': ({model,values:[a,m]}) => {
+    const size=150*a, offset=.29*size, left=140-size/2, top=83, right=left+size, bottom=top+size;
+    const volume=new Intl.NumberFormat('ar',{maximumFractionDigits:3}).format(a**3);
+    const face=(d,opacity)=>`<path d="${d}" stroke="${blue}" stroke-width="2" fill="${blue}" fill-opacity="${opacity}"/>`;
+    const svg=label(147,32,'خلية بلورية مكعّبة')+
+      face(`M ${left} ${top} L ${left+offset} ${top-offset} H ${right+offset} L ${right} ${top} Z`,.16)+
+      face(`M ${right} ${top} L ${right+offset} ${top-offset} V ${bottom-offset} L ${right} ${bottom} Z`,.24)+
+      face(`M ${left} ${top} H ${right} V ${bottom} H ${left} Z`,.32)+
+      seg(left,bottom+12,right,bottom+12,muted,1.4)+
+      seg(left,bottom+7,left,bottom+17,muted,1.4)+seg(right,bottom+7,right,bottom+17,muted,1.4)+
+      number((left+right)/2,bottom+35,a,'nm')+
+      rect(262,42,179,176,paper,11)+border(262,42,179,176,11)+
+      label(352,69,'حجم الخلية = الضلع³')+tag(352,93,`${volume} nm³`,{size:18,dir:'ltr'})+
+      label(352,120,'الكتلة المولية للوحدة')+number(352,144,m,'g/mol')+
+      seg(281,157,423,157,line,1)+
+      label(352,177,'كثافة البلورة')+number(352,201,model.calc(a,m),'g/cm³');
+    return {title:'الضلع يتغيّر في ثلاثة أبعاد',svg,
+      caption:'النموذج يحتوي على أربع وحدات صيغة لكل خلية دائمًا. طول حافة المكعّب المرسومة يتغيّر مع الضلع؛ حجم الخلية الذي نقسم عليه الكتلة هو مكعّب هذا الطول، لا الطول نفسه.'};
+  },
   'chem-first-order': ({model,values:[t,k]}) => {
     const x0=64, y0=205, w=365, h=146, x=s=>x0+w*s/24, y=c=>y0-h*c/100;
     const tC=model.calc(t,k), coords=points(49,i=>`${x(i/2)},${y(model.calc(i/2,k))} `);

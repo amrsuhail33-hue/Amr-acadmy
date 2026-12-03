@@ -2,7 +2,8 @@
 const entries={
   math:['math-guided-graph',()=>import('./legacy-math.mjs'),'mountMathInvestigation'],
   electric:['legacy-electric-task',()=>import('./legacy-electric.mjs'),'mountLegacyElectric'],
-  architecture:['legacy-room-task',()=>import('./legacy-room.mjs'),'mountLegacyRoom']
+  architecture:['legacy-room-task',()=>import('./legacy-room.mjs'),'mountLegacyRoom'],
+  phet:['phet-collision-guide',()=>import('./phet-guide.mjs'),'mountPhetGuide']
 };
 const loading=new Set();
 function mount(tab){

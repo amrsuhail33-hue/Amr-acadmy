@@ -116,21 +116,29 @@ function gravity({model,values:[mass,radius]}) {
 }
 
 function roofRain({model,values:[rain,area]}) {
-  const total=model.calc(rain,area), r=pct(rain,70), a=pct(area,250), w=90+a*160, h=106*pct(total,14000), start=185-w/2;
-  const drops=Array.from({length:Math.round(30*r)},(_,i)=>{
-    const x=54+(i*79)%259, y=43+(i*43)%55;
-    return segment(x,y,x-5,y+11,blue,2,`opacity="${.43+i%4*.14}"`);
+  const gross=rain*area, total=model.calc(rain,area), loss=gross-total;
+  const r=pct(rain,70), w=90+pct(area,250)*160, h=46*pct(total,14000), x=174-w/2;
+  const catchW=372*pct(total,17500), lossW=372*pct(loss,17500);
+  const drops=Array.from({length:Math.round(29*r)},(_,i)=>{
+    const dx=60+(i*79)%250, dy=56+(i*43)%39;
+    return segment(dx,dy,dx-4,dy+10,blue,2,`opacity="${.45+i%4*.14}"`);
   }).join('');
-  return {title:'مطر ينساب من السطح إلى الخزان',caption:'ازدياد عدد القطرات يرمز إلى مطر أكثر. عرض السطح يرمز إلى المساحة الأفقية، وامتلاء الخزان مقياس بصري للإنتاج، لا لسعته الفعلية.',
-    svg:frame(drops+
-      rect(start+7,143,w-14,70,line,'rx="5" opacity=".5"')+
-      `<path d="M ${start} 147 L 185 101 L ${start+w} 147 Z" fill="${ink}" opacity=".84"/>`+
-      rect(171,169,28,44,paper,'rx="4" opacity=".78"')+
-      `<path d="M ${start+w} 147 H 390 V 117" fill="none" stroke="${blue}" stroke-width="4" stroke-linejoin="round"/>`+
-      rect(357,111,74,107,teal,'rx="8" opacity=".15"')+rect(358,217-h,72,h,teal,'rx="2" opacity=".76"')+
-      rect(357,111,74,107,'none',`rx="8" stroke="${teal}" stroke-width="3"`)+
-      label(186,238,`مساحة السطح: ${num.format(area)} م²`,ink,14)+label(393,238,`${num.format(total)} لتر`,ink,14)+
-      badge(370,34,`مطر: ${num.format(rain)} ملم`,blue))};
+  const pipe=`M ${x+w} 128 L 380 141 V 150`;
+  return {title:'أين ذهب ماء المطر الذي سقط على السطح؟',
+    caption:'نعرض حجمًا لكل واقعة مطر، لا معدل تدفّق كل ثانية. في النموذج يصل ٨٠٪ إلى الخزان، ويضيع ٢٠٪ في الجمع. ارتفاع الماء رمزي ولا يعني أن للخزان سعة محدّدة.',
+    svg:frame(
+      badge(123,35,`السقف: ${num.format(area)} م² أفقية`,teal)+badge(356,35,`المطر: ${num.format(rain)} ملم`,blue)+drops+
+      rect(x+8,126,w-16,56,line,'rx="5" opacity=".38"')+
+      `<path d="M ${x} 128 L 174 96 L ${x+w} 128 Z" fill="${ink}" opacity=".85"/>`+
+      rect(163,148,22,34,paper,'rx="3" opacity=".72"')+
+      `<path d="${pipe}" fill="none" stroke="${muted}" stroke-width="5" stroke-linejoin="round" opacity=".74"/>`+
+      (total>0?`<path d="${pipe}" fill="none" stroke="${blue}" stroke-width="2.5" stroke-dasharray="4 4" stroke-linejoin="round"/>`:'')+
+      rect(347,151,68,51,teal,'rx="8" opacity=".13"')+rect(350,200-h,62,h,teal,'rx="2" opacity=".65"')+
+      rect(347,151,68,51,'none',`rx="8" stroke="${teal}" stroke-width="2.5"`)+
+      label(174,201,`سقط على السطح: ${num.format(gross)} لتر`,ink,14)+
+      rect(54,207,372,15,line,'rx="4" opacity=".23"')+rect(54,207,catchW,15,teal)+rect(54+catchW,207,lossW,15,amber)+
+      circle(58,240,5,teal)+label(155,244,`في الخزان: ${num.format(total)} لتر`,ink,13)+
+      circle(267,240,5,amber)+label(354,244,`فاقد: ${num.format(loss)} لتر`,ink,13))};
 }
 
 function lake({model,values:[rain,evap]}) {

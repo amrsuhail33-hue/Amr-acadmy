@@ -73,14 +73,20 @@ export default {
   },
   'chem-absorbance': ({model,values:[c,l]}) => {
     const A=model.calc(c,l), transmitted=10**(-A), w=54+l*37, x=157, right=x+w;
-    let svg=group(rect(x,62,w,126,teal,12),.09+.64*c/5)+border(x,62,w,126,12)+
-      points(4,i=>arrow(37,107+12*i,x-10,107+12*i,blue))+
-      group(points(4,i=>arrow(right+10,107+12*i,443,107+12*i,blue)),.12+.88*transmitted)+
-      label(90,90,'ضوء داخل')+label(411,90,'ضوء نافذ')+
-      label(x+w/2,49,'العينة الملونة')+
-      seg(x+4,210,right-4,210,muted,2)+seg(x+4,204,x+4,216,muted,2)+seg(right-4,204,right-4,216,muted,2)+
-      number(x+w/2,240,l,'cm')+number(411,160,100*transmitted,'%');
-    return {title:'مسار الضوء عبر الصبغة',svg,caption:'عرض العيّنة يمثّل طول المسار، وعمق لونها يمثّل التركيز. خروج ضوء أضعف يعني امتصاصية أعلى. نسبة النفاذية تُحسب من 10 مرفوعة للأس السالب للامتصاصية.'};
+    const bar={x:45,y:224,w:390,h:16};
+    const svg=group(rect(x,40,w,94,teal,12),.09+.64*c/5)+border(x,40,w,94,12)+
+      points(4,i=>arrow(37,68+12*i,x-10,68+12*i,blue))+
+      group(points(4,i=>arrow(right+10,68+12*i,443,68+12*i,blue)),.08+.92*transmitted)+
+      label(90,52,'ضوء داخل')+label(411,52,'ضوء نافذ')+
+      label(x+w/2,28,'العينة الملونة')+number(90,132,100,'%')+number(411,132,100*transmitted,'%')+
+      seg(x+4,149,right-4,149,muted,2)+seg(x+4,143,x+4,155,muted,2)+seg(right-4,143,right-4,155,muted,2)+
+      number(x+w/2,174,l,'cm')+label(90,155,'الامتصاصية')+number(90,177,A)+
+      label(240,212,'الجزء النافذ من الضوء الداخل')+
+      group(rect(bar.x,bar.y,bar.w,bar.h,line,5),.6)+
+      rect(bar.x,bar.y,bar.w*transmitted,bar.h,blue,3)+
+      seg(bar.x+bar.w*transmitted,bar.y-4,bar.x+bar.w*transmitted,bar.y+bar.h+3,ink,1.3);
+    return {title:'مسار الضوء عبر الصبغة',svg,
+      caption:'عرض العينة يبيّن طول المسار وعمق لونها يبيّن التركيز. الشريط أسفل الرسم يوضح ما نفذ من الضوء الداخل. إذا تضاعفت الامتصاصية فلا يعني ذلك أن نسبة الضوء النافذ انخفضت إلى النصف.'};
   },
   'chem-freezing-point': ({model,values:[m,i]}) => {
     const freezing=model.calc(m,i);

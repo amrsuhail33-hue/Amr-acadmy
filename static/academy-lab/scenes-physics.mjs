@@ -386,8 +386,39 @@ function insulation({model,values:[thickness,delta]}) {
   };
 }
 
+function buoyancy({model,values:[volume,density]}) {
+  const force=model.calc(volume,density);
+  const displacedMass=volume*density/1000;
+  // The outline is a cross-section of a cube; its edge follows the cube root of volume.
+  const side=24*Math.cbrt(volume), midpoint=[152,147];
+  const [x,y]=midpoint;
+  const arrowX=242, start=y, arrowLen=15+41*force/(20*1300*9.81/1000);
+  const vX=v=>320+v*5.85;
+  const ticks=[0,5,10,15,20].map(v=>line(vX(v),130,vX(v),137,C.muted,1)+ltr(vX(v),153,num(v),C.muted,11)).join('');
+  return {
+    title:'الطفو: الحجم المزاح والقوة الصاعدة ليسا الشيء نفسه',
+    svg: ar(154,28,'جسم مغمور تمامًا',C.ink,15)+
+      rect(39,63,244,151,C.paper,C.line,9)+
+      rect(43,82,236,128,C.blue,'none',4,.13)+
+      line(43,82,279,82,C.blue,2)+ar(91,71,'سطح السائل',C.muted,12)+
+      rect(x-side/2,y-side/2,side,side,C.paper,C.ink,4)+
+      rect(x-side/2,y-side/2,side,side,C.teal,C.ink,4,.25)+
+      line(x-side/2,y,x+side/2,y,C.line,1,'4 4')+disk(x,y,3,C.ink)+
+      line(x+side/2,y,arrowX,y,C.line,1.4,'4 5')+
+      arrow(arrowX,start,arrowX,start-arrowLen,C.teal,3.3)+
+      ar(156,240,'السهم الأخضر: قوة السائل إلى أعلى',C.muted,13)+
+      ar(380,36,'كثافة السائل',C.muted,13)+ltr(380,57,`ρ = ${num(density)} kg/m³`,C.blue,13)+
+      ar(380,89,'حجم السائل المزاح',C.muted,13)+ltr(380,108,`V = ${num(volume)} L`,C.ink,13)+
+      rect(320,120,vX(20)-320,10,C.line,'none',4)+rect(320,120,vX(volume)-320,10,C.blue,'none',4)+ticks+
+      ar(380,180,'قوة الطفو',C.muted,13)+ltr(380,202,`${num(force)} N`,C.teal,17)+
+      ar(380,228,'كتلة السائل المزاح',C.muted,12)+ltr(380,247,`${num(displacedMass)} kg`,C.ink,13),
+    caption:`الجسم مغمور بالكامل، فحجم السائل المزاح ${num(volume)} لتر، وكتلته ${num(displacedMass)} كغ. السهم يمثّل قوة السائل الصاعدة، لا حركة الجسم ولا وزنه. عند تغيير الكثافة وحدها يبقى الجسم والحجم كما هما، لكن تتغيّر كتلة السائل المزاح والقوة.`
+  };
+}
+
 export default {
   'phy-pascal': pascal,
+  'phy-buoyancy': buoyancy,
   'phy-newton-cart': newton,
   'phy-door-torque': doorTorque,
   'phy-pendulum': pendulum,

@@ -157,3 +157,25 @@ test('five authored investigations retain exact teaching cases',()=>{
     assert.deepEqual(m.lesson.investigation.cases.map(([,p])=>Number(m.calc(...p).toFixed(6))),result,id);
   }
 });
+
+test('second set of authored investigations validates physical relationships and units',()=>{
+  const series=id=>{
+    const m=models.find(m=>m.id===id);
+    return m.lesson.investigation.cases.map(([,p])=>m.calc(...p));
+  };
+  const [a,b,c]=series('phy-buoyancy');assert.ok(c>a&&a>b);
+  const [d,e,f]=series('eng-darcy-head');assert.ok(Math.abs(d*2-e)<1e-10&&Math.abs(d*4-f)<1e-10);
+  assert.deepEqual(series('chem-absorbance'),[.1,.2,.2]);
+  assert.deepEqual(series('nat-roof-rain'),[1280,2560,2560]);
+});
+
+test('the Academy PhET companion conserves momentum and teaches both collision limits',async()=>{
+  const {cartCollision}=await import('../static/academy-lab/phet-guide.mjs');
+  for(const m1 of [.5,1,1.5,2])for(const m2 of [.5,1,1.5,2]){
+    const u1=1,u2=0;
+    const elastic=cartCollision(m1,m2,u1,u2,1), sticking=cartCollision(m1,m2,u1,u2,0);
+    for(const {v1,v2} of [elastic,sticking]) assert.ok(Math.abs(m1*v1+m2*v2-m1)<1e-10);
+    assert.ok(Math.abs(m1*elastic.v1**2+m2*elastic.v2**2-m1)<1e-10);
+    assert.equal(sticking.v1,sticking.v2);
+  }
+});

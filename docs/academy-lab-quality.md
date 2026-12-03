@@ -33,3 +33,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Individual review · physical interpretation across four branches
 
 `phy-spring`, `eng-soil-porosity`, `chem-freezing-point`, `nat-plate-drift` and `nat-inverse-square-light` have individual Arabic briefs, dynamic visual measurements and three-setting investigations. New investigations can be kept with their model under `lesson.investigation`; the player also supports the earlier standalone comparisons. The reading log displays case-by-case results without writing to the student's notebook.
+
+## Individual review · interpreting forces, measurements and motion
+
+`phy-buoyancy`, `eng-darcy-head`, `chem-absorbance` and `nat-roof-rain` gain authored scenarios and three measured settings. In the existing PhET tab, the Academy's offline collision warm-up offers signed velocities, an animation with reduced-motion support, and an elastic/inelastic sandbox. It does not replace or modify the external PhET resources.

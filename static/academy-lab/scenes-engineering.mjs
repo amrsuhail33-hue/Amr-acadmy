@@ -268,6 +268,34 @@ function soilPorosity({model:m,values:v}) {
     'الشريط تمثيل لحصص الحجم، لا لمواضع الماء والحبيبات. المسامية تحدد طول قوس الفراغات؛ والتشبّع يبدّل حصتي الماء والهواء داخل القوس من دون أن يغيّر طوله.',m,v);
 }
 
+function darcyFriction({model:m,values:v}) {
+  const [length,speed]=v, loss=m.calc(...v);
+  const sourceX=55, endX=255+128*frac(m,0,length), pipeY=153;
+  const startY=68, maxLoss=m.calc(m.vars[0][3],m.vars[1][3]);
+  const finishY=startY+65*loss/maxLoss;
+  const flow=12+49*frac(m,1,speed);
+  const piezo=(px,y)=>{
+    return path(`M ${px-8} 47 V ${pipeY} M ${px+8} 47 V ${pipeY}`,ink,1.9) +
+      rect(px-7,y,14,pipeY-y,blue,'none',0,.32) + ln(px-7,y,px+7,y,blue,2.5);
+  };
+  return card('فرق قراءة عمودي قياس على أنبوب أفقي',
+    tx(240,23,`سرعة الماء: ${input(m,1,speed)}`,blue,15) +
+    tx(sourceX+11,41,'مدخل',ink,14) + tx(endX,41,'مخرج',ink,14) +
+    rect(sourceX-20,pipeY,endX-sourceX+43,25,blue,'none',0,.16) +
+    ln(sourceX-20,pipeY,sourceX-8,pipeY,ink,2.5) +
+    ln(sourceX+8,pipeY,endX-8,pipeY,ink,2.5) + ln(endX+8,pipeY,endX+23,pipeY,ink,2.5) +
+    ln(sourceX-20,pipeY+25,endX+23,pipeY+25,ink,2.5) +
+    piezo(sourceX,startY) + piezo(endX,finishY) +
+    ln(sourceX+8,startY,endX-8,finishY,teal,2.2,'5 4') +
+    (finishY-startY>6 ? dim(endX+22,startY,endX+22,finishY,teal) : '') +
+    ln(endX+9,finishY,endX+25,finishY,teal,1,'3 3') +
+    ln(endX+9,startY,endX+25,startY,teal,1,'3 3') +
+    arrow((sourceX+endX-flow)/2,pipeY+12,(sourceX+endX+flow)/2,pipeY+12,blue,2.6) +
+    dim(sourceX,195,endX,195,muted) +
+    tx((sourceX+endX)/2,216,`طول الأنبوب: ${input(m,0,length)}`,muted,15),
+    'الأنبوبتان تقيسان ارتفاع عمود الماء عند المدخل والمخرج. الفرق الرأسي يمثّل فاقد الرأس. الرسم تخطيطي ومضخّم رأسيًا؛ طول السهم يرمز للسرعة ولا يوجد تسريب.',m,v);
+}
+
 export default {
   'eng-midspan-moment': midspan,
   'eng-beam-section': section,
@@ -283,4 +311,5 @@ export default {
   'eng-roof-runoff': roofRunoff,
   'eng-earthwork-section': earthwork,
   'eng-soil-porosity': soilPorosity,
+  'eng-darcy-head': darcyFriction,
 };

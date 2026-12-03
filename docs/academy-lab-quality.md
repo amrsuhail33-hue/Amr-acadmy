@@ -57,3 +57,7 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Individual review · light, expansion, phase behavior, orbits and energy
 
 `phy-malus`, `eng-thermal-expansion`, `chem-boiling-altitude`, `nat-kepler-year` and `nat-solar-roof` have model-specific Arabic scenarios, responsive measurements and assessed comparisons. The light/expansion investigations add a numerical transfer check for percentage and unit conversion. Progress is recorded only after both required steps, without modifying notebook readings.
+
+## Individual review · sound, strain, flow, visible light and atmosphere
+
+`phy-beat-frequency`, `eng-reynolds`, `eng-nominal-strain`, `chem-spectral-energy` and `nat-temperature-altitude` have Arabic investigations with dedicated visual feedback. The beats experiment can optionally play a brief low-gain pair of tones only on request. The strain investigation asks students to convert a percent strain into a dimensionless ratio before recording completion.

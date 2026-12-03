@@ -382,6 +382,56 @@ function thermalExpansion({model:m,values:v}) {
     'نحاذي الطرف الأيسر على خط مرجعي للمقارنة فقط؛ ليس مثبتًا بمشبك. موضع الطرف الآخر يبيّن الزيادة الحرة. الاستطالة مكبّرة على نحو مختلف عن الطول الأصلي، فلا تقسها من الرسم.',m,v);
 }
 
+function reynoldsPipe({model:m,values:v}) {
+  const [u,d]=v, re=m.calc(...v);
+  const y=94,h=16+43*frac(m,1,d), left=56,right=428, run=25+53*frac(m,0,u);
+  const regime=re<2300?'جريان صفائحي مرجّح':re>4000?'جريان مضطرب مرجّح':'مجال انتقالي تقريبي';
+  const c=re<2300?teal:re>4000?blue:muted;
+  const minimum=m.calc(m.vars[0][2],m.vars[1][2]), maximum=m.calc(m.vars[0][3],m.vars[1][3]), axisL=70,axisR=410;
+  const scale=value=>axisL+(axisR-axisL)*Math.log(value/minimum)/Math.log(maximum/minimum);
+  const a=scale(2300), b=scale(4000), pointer=scale(re);
+  const stream=[-.52,0,.52].map(r=>{
+    const yy=y+r*h;
+    const wiggle=re<2300?0:re<=4000?h*.16:h*.32;
+    return path(`M ${left+12} ${yy} C 143 ${yy-wiggle} 161 ${yy+wiggle} 222 ${yy} S 305 ${yy-wiggle} 365 ${yy}`,c,1.6,'none',.8);
+  }).join('');
+  return card('قطر الأنبوب وسرعة الماء ورقم رينولدز',
+    tx(116,24,`السرعة: ${input(m,0,u)}`,ink,15) +
+    tx(370,24,`القطر: ${input(m,1,d)}`,ink,15) +
+    rect(left,y-h,right-left,2*h,blue,'none',4,.13) +
+    ln(left,y-h,right,y-h,ink,2.4) + ln(left,y+h,right,y+h,ink,2.4) +
+    stream +
+    arrow(79,y-6,79+run,y-6,blue,2.8) + dim(411,y-h,411,y+h,muted) +
+    tx(240,170,regime,c,14) +
+    ln(axisL,187,a,187,teal,5) + ln(a,187,b,187,muted,5) + ln(b,187,axisR,187,blue,5) +
+    ln(a,184,a,194,ink,1.6) + ln(b,184,b,194,ink,1.6) + circ(pointer,187,6,ink,paper) +
+    tx(a-8,210,'2300',muted,13) + tx(b+8,210,'4000',muted,13),
+    'عرض الأنبوب وسهم السرعة تمثيلان تخطيطيان للمدخلين. الخطوط توحي بالأنماط ولا تحاكي حركة الماء الفعلية. مقياس رقم رينولدز لوغاريتمي والعتبتان تقريبيتان لجريان أنبوب دائري.',m,v);
+}
+
+function nominalStrain({model:m,values:v}) {
+  const [extension,original]=v, start=85,end=start+83+201*frac(m,1,original);
+  const extra=64*frac(m,0,extension), changed=end+extra;
+  const specimen=(y,finish,color)=>
+    rect(start-24,y-12,finish-start+48,24,line,'none',8,.28) +
+    rect(start,y-12,finish-start,24,color,'none',2,.4) +
+    ln(start,y-19,start,y+18,color,2.8) + ln(finish,y-19,finish,y+18,color,2.8);
+  const lengthNote=extension===0?'علامتا القياس على المسافة الأصلية':`طول القياس بعد الشد: ${measure(original+extension,'مم')}`;
+  return card('الطول المقاس هو بين العلامتين فقط',
+    tx(125,24,`الطول الأصلي: ${input(m,1,original)}`,blue,15) +
+    tx(359,24,`الاستطالة: ${input(m,0,extension)}`,teal,15) +
+    tx(240,53,'قبل الشد',ink,14) +
+    specimen(78,end,blue) +
+    dim(start,104,end,104,blue) +
+    ln(end,96,end,181,muted,1.5,'4 3') +
+    tx(240,126,'بعد الشد',ink,14) +
+    specimen(153,changed,teal) +
+    (extension>0?rect(end,141,extra,24,teal,'none',2,.7)+
+      ln(changed,170,changed,188,teal,1.5,'4 3')+dim(end,182,changed,182,teal):'') +
+    tx(240,210,lengthNote,ink,15),
+    'العلامتان تحدان منطقة القياس الفعلية، والجزء الملوّن الزائد يرمز إلى الاستطالة المكبَّرة، لا إلى بدء تغيّر شكل المقطع. الانفعال يقارن هذه الزيادة بطول المنطقة الأصلية.',m,v);
+}
+
 export default {
   'eng-midspan-moment': midspan,
   'eng-beam-section': section,
@@ -401,4 +451,6 @@ export default {
   'eng-trapezoid-area': trapezoidArea,
   'eng-weighted-estimate': weightedEstimate,
   'eng-thermal-expansion': thermalExpansion,
+  'eng-reynolds': reynoldsPipe,
+  'eng-nominal-strain': nominalStrain,
 };

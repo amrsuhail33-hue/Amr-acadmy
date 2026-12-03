@@ -250,3 +250,15 @@ test('measurement transfer accepts local numerals and rejects invalid or unrelat
   assert.ok(acceptsMeasurement(measurementChecks['phy-malus'],75));
   assert.ok(!acceptsMeasurement(measurementChecks['eng-thermal-expansion'],.96));
 });
+
+test('sound, flow, strain, light and altitude cases preserve expected scientific relations',()=>{
+  const reads=id=>{
+    const m=models.find(m=>m.id===id);
+    return m.lesson.investigation.cases.map(([,p])=>m.calc(...p));
+  };
+  assert.deepEqual(reads('phy-beat-frequency'),[3,3,0]);
+  const r=reads('eng-reynolds').map(v=>Math.round(v));assert.deepEqual(r,[2000,2000,6000]);
+  const e=reads('eng-nominal-strain').map(v=>Number(v.toFixed(2)));assert.deepEqual(e,[.8,.4,.8]);
+  const [a,b,c]=reads('chem-spectral-energy');assert.ok(Math.abs(a-c)<1e-9&&a>b);
+  assert.deepEqual(reads('nat-temperature-altitude'),[15,10,1]);
+});

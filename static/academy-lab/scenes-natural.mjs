@@ -435,6 +435,29 @@ function wasteSorting({model,values:[mass,diverted]}) {
       label(124,238,`${num.format(leftover)} كغ`,ink,16)+label(356,238,`${num.format(other)} كغ`,ink,16))};
 }
 
+function slopeAir({model,values:[elevation,gradient]}) {
+  const valley=25, summit=model.calc(elevation,gradient), base=186, peak=base-113*pct(elevation,4);
+  const fy=t=>180-(t+15)/40*104;
+  const scaleTicks=[-15,-5,5,15,25].map(t=>{
+    const y=fy(t);
+    return segment(351,y,362,y,muted,1.3)+label(392,y+4,`${num.format(t)} °م`,muted,12);
+  }).join('');
+  return {title:'من دفء الوادي إلى درجة حرارة الهواء في القمة',
+    caption:'نغيّر الارتفاع ومعدل تبريد الهواء مع ثبات حرارة الوادي عند 25 °م. الجبل تخطيطي ويمثّل فرق الارتفاع عن الوادي، لا ارتفاعه عن سطح البحر.',
+    svg:frame(
+      label(131,32,`فرق الارتفاع: ${num.format(elevation)} كم`,ink,14)+
+      label(354,32,`التبريد: ${num.format(gradient)} °م/كم`,ink,14)+
+      `<path d="M48 ${base} L95 ${base-(base-peak)*.43} L147 ${peak} L186 ${peak+(base-peak)*.48} L221 ${base} Z" fill="${teal}" opacity=".29" stroke="${teal}" stroke-width="2"/>`+
+      segment(43,base,232,base,muted,1.2)+
+      (elevation>0?segment(147,peak,147,base,ink,1.5,'stroke-dasharray="5 4"'):'')+
+      circle(50,base,5,amber)+circle(147,peak,6,blue)+
+      label(52,214,'الوادي',ink,13)+label(146,peak-12,'القمة',ink,13)+
+      segment(353,76,353,180,line,2)+scaleTicks+
+      circle(353,76,5,amber)+circle(338,fy(summit),6,blue)+segment(321,fy(summit),332,fy(summit),blue,1.5)+
+      label(340,211,`الوادي 25 °م • أبرد بـ ${num.format(valley-summit)} °م`,ink,13)+
+      badge(340,241,`القمة: ${num.format(summit)} °م`,teal))};
+}
+
 export default {
   'nat-hill-grade':hill,
   'nat-seismic-lag':seismic,
@@ -457,4 +480,5 @@ export default {
   'nat-wind-material':windTurbine,
   'nat-planet-density':densityPlanet,
   'nat-sorting-bin':wasteSorting,
+  'nat-temperature-altitude':slopeAir,
 };

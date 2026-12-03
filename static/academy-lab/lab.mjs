@@ -164,7 +164,18 @@ function resetComparison(){
 function selectOptions(){
   el('missions').innerHTML=Array.from({length:count},(_,i)=>'<option '+(i===missionIndex?'selected ':'')+'value="'+i+'">'+(finished.has(model.id+':'+i)?'✓ ':'')+number(i+1)+'. '+safe(getTask(model,i).title)+'</option>').join('');
 }
+let activeTone;
+function stopTone(){
+  if(!activeTone)return;
+  const {ctx,timer}=activeTone;activeTone=undefined;
+  clearTimeout(timer);
+  ctx.close().catch(()=>{});
+  txt('beat-demo-play','اسمع النغمتين');
+  txt('beat-demo-status','توقّف الصوت. غيّر إحدى القيمتين وجرّب مرة أخرى.');
+}
 function openMission(index){
+  stopTone();
+  el('beat-demo').hidden=model.id!=='phy-beat-frequency';
   missionIndex=index;task=getTask(model,index);
   values=[...task.start];baseline=null;saved=[];prediction=undefined;
   selectOptions();
@@ -184,6 +195,7 @@ function openMission(index){
   resetComparison();renderRun();
 }
 function route(restoreFocus=true){
+  stopTone();
   const key=location.hash.slice(1), selected=byId.get(key);
   const challenge=challengeById.get(key);
   if(challenge){openChallenge(challenge);return;}
@@ -298,6 +310,7 @@ el('prediction-buttons').addEventListener('click',e=>{
   renderRun();
 });
 function commitValue(i, raw){
+  stopTone();
   const v=model.vars[i];
   if(!Number.isFinite(raw))raw=values[i];
   const snapped=atTick(v,Math.min(tickCount(v),Math.max(0,Math.round((raw-v[2])/v[4]))));
@@ -306,7 +319,7 @@ function commitValue(i, raw){
 }
 el('compare-cases').addEventListener('click',e=>{
   const button=e.target.closest('[data-case]');if(!button||!comparison)return;
-  const k=Number(button.dataset.case);seenCases.add(k);
+  const k=Number(button.dataset.case);seenCases.add(k);stopTone();
   for(const node of el('compare-cases').children)node.setAttribute('aria-pressed',String(node===button));
   values=[...comparison.cases[k][1]];
   values.forEach((value,i)=>{el('slider-'+i).value=value;el('entry-'+i).value=value;});
@@ -350,6 +363,35 @@ el('compare-measure').addEventListener('submit',event=>{
   else {input.setAttribute('aria-invalid','true');input.focus();}
   txt('compare-measure-feedback',valid?measurementCheck.why:Number.isFinite(value)?measurementCheck.hint:'اكتب الرقم فقط، بدون رمز الوحدة.');
 });
+el('beat-demo-play').addEventListener('click',async()=>{
+  if(model?.id!=='phy-beat-frequency')return;
+  if(activeTone){stopTone();return;}
+  const C=window.AudioContext||window.webkitAudioContext;
+  if(!C){txt('beat-demo-status','تشغيل الصوت غير متاح هنا؛ راقب غلاف الموجة في الرسم.');return;}
+  let ctx;
+  try{
+    ctx=new C();
+    const run={ctx,timer:null};activeTone=run;
+    txt('beat-demo-play','أوقف الصوت');
+    await ctx.resume();
+    if(activeTone!==run)return;
+    const now=ctx.currentTime, gain=ctx.createGain();
+    gain.gain.setValueAtTime(0,now);
+    gain.gain.linearRampToValueAtTime(.04,now+.12);
+    gain.gain.setValueAtTime(.04,now+2.7);
+    gain.gain.linearRampToValueAtTime(0,now+3);
+    gain.connect(ctx.destination);
+    for(const freq of values){
+      const node=ctx.createOscillator();node.type='sine';node.frequency.value=freq;
+      node.connect(gain);node.start(now);node.stop(now+3);
+    }
+    txt('beat-demo-status','اسمع التغيّر الدوري في الشدّة، ثم قارنه بغلاف الموجة.');
+    run.timer=setTimeout(stopTone,3100);
+  }catch{
+    if(activeTone?.ctx===ctx)stopTone();
+    txt('beat-demo-status','تعذّر تشغيل الصوت. الرسم والقياس لا يزالان متاحين.');
+  }
+});
 el('controls').addEventListener('input',e=>{if(e.target.dataset.slider!==undefined)commitValue(Number(e.target.dataset.slider),Number(e.target.value))});
 el('controls').addEventListener('change',e=>{if(e.target.dataset.entry!==undefined)commitValue(Number(e.target.dataset.entry),e.target.valueAsNumber)});
 function recordNumericPrediction(){
@@ -383,6 +425,7 @@ for(const id of ['back-to-library','challenge-back'])el(id).addEventListener('cl
   route();
 });
 window.addEventListener('hashchange',route);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTone()});
 window.addEventListener('academy-lab-reset',()=>route(false));
 txt('model-total',number(models.length));txt('experiment-total',number(models.length*count));
 drawBranches();drawTopics();route();

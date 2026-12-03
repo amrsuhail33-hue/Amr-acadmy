@@ -520,6 +520,36 @@ function thinLens({model,values:[object,focal]}) {
   };
 }
 
+function beatFrequency({model,values:[first,second]}) {
+  const rate=model.calc(first,second);
+  const x=t=>55+371*t;
+  const y0=121, amplitude=45;
+  const upper=Array.from({length:401},(_,i)=>{
+    const t=i/400;
+    return [x(t),y0-amplitude*Math.abs(Math.cos(Math.PI*rate*t))];
+  });
+  const lower=upper.map(([px,py])=>[px,2*y0-py]);
+  const outline=[...upper,...lower.slice().reverse()].map(([px,py],i)=>
+    `${i?'L':'M'} ${r(px)} ${r(py)}`).join(' ')+' Z';
+  const peaks=rate>0?Array.from({length:rate+1},(_,i)=>disk(x(i/rate),y0-amplitude,rate>9?2:3.4,C.teal,C.paper)).join(''):'';
+  const ticks=[0,.25,.50,.75,1].map(t=>line(x(t),182,x(t),188,C.muted,1)+ltr(x(t),202,num(t),C.muted,11)).join('');
+  return {
+    title:'ضبط النغمات: ما الذي يقوله غلاف النبض؟',
+    svg: ar(123,24,'النغمة المرجعية',C.muted,14)+ltr(123,45,`f₁ = ${num(first)} Hz`,C.ink,15)+
+      ar(355,24,'النغمة المختبرة',C.muted,14)+ltr(355,45,`f₂ = ${num(second)} Hz`,C.ink,15)+
+      `<g opacity=".15">${path(outline,'none',0,C.blue)}</g>`+
+      line(x(0),y0,x(1),y0,C.line,1.2,'4 5')+
+      poly(upper,C.blue,2.7)+poly(lower,C.blue,2.7)+peaks+
+      (rate===0?ar(240,127,'سعة ثابتة: لا نبضات',C.ink,15):'')+
+      line(x(0),182,x(1),182,C.ink,1.2)+ticks+
+      ar(389,223,'الزمن بالثواني',C.muted,13)+
+      ar(100,242,'معدل النبض',C.muted,14)+ltr(234,243,`|${num(first)} − ${num(second)}| = ${num(rate)} Hz`,C.teal,16),
+    caption:rate===0?
+      'تردد النغمتين متساوٍ. يبقى غلاف السعة ثابتًا لأننا اخترنا أن تبدأ الموجتان في الطور نفسه. انعدام النبض هنا ليس انعدامًا للصوت.':
+      `الرسم يبيّن غلاف سعة الإشارة المركبة لا اهتزازها السريع. بين كل قمتين متتاليتين دورة نبض واحدة: معدلها هنا ${num(rate)} نبضة في الثانية. الشكل يتعلّق بمقدار فرق الترددين، ويبقى كما هو إذا عكسنا أيهما أعلى.`
+  };
+}
+
 export default {
   'phy-pascal': pascal,
   'phy-buoyancy': buoyancy,
@@ -532,6 +562,7 @@ export default {
   'phy-sound-wave': waves,
   'phy-string-frequency': stringFrequency,
   'phy-echo': echo,
+  'phy-beat-frequency': beatFrequency,
   'phy-refraction': refraction,
   'phy-thin-lens': thinLens,
   'phy-malus': malus,

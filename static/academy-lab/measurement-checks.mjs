@@ -1,5 +1,11 @@
 // Optional transfer questions are separate from the instrument settings and reading log.
 export const measurementChecks={
+  'eng-nominal-strain':{
+    prompt:'في الحالة الأولى، اكتب الانفعال ككسر عشري بلا علامة النسبة المئوية.',
+    unit:'بلا وحدة',target:.008,tolerance:.00005,
+    hint:'لقراءة الانفعال باعتباره كسرًا، اقسم القيمة المعروضة بالنسبة المئوية على 100.',
+    why:'صحيح: 0.8% تعني 0.008 من طول القياس الأصلي. الانفعال نسبة بلا وحدة.'
+  },
   'eng-thermal-expansion':{
     prompt:'حوّل الاستطالة المقروءة في الحالة الأولى إلى ميكرومتر.',
     unit:'µm',target:960,tolerance:1,

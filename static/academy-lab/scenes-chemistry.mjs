@@ -215,6 +215,28 @@ export default {
       tag(220,230,'عدد الجسيمات ثابت، لكن حركة الجسيمات تتغير.',{size:15,c:muted});
     return {title:'جسيمات الغاز داخل وعاء بمكبس',svg,caption:'يتغير عرض الحيّز مع الحجم، ويطول أثر حركة كل جسيم مع ارتفاع الحرارة. ضغط الغاز ناتج عن تصادم الجسيمات مع جدران الوعاء.'};
   },
+  'chem-spectral-energy': ({model,values:[w,n]}) => {
+    const period=w*.16;
+    const x0=46, span=388, y0=86, waves=points(130,i=>{
+      const offset=span*i/129;
+      return `${(x0+offset).toFixed(2)},${(y0-15*Math.sin(2*Math.PI*offset/period)).toFixed(2)} `;
+    });
+    const a=x0+period/4, b=a+period;
+    const energy=model.calc(w,n), eMax=model.calc(400,10), outputX=x0+span*energy/eMax;
+    const svg=label(240,27,'شكل الموجة: المسافة بين قمتين متتاليتين')+
+      seg(x0,y0,x0+span,y0,line,1)+
+      `<polyline fill="none" stroke="${blue}" stroke-width="2.5" stroke-linejoin="round" points="${waves}"/>`+
+      seg(a,66,a,55,muted,1.3)+seg(b,66,b,55,muted,1.3)+seg(a,57,b,57,muted,1.3)+
+      tag((a+b)/2,50,'λ',{dir:'ltr',size:15,c:ink})+
+      label(94,126,'طول الموجة')+number(94,151,w,'nm')+
+      label(245,126,'كمية الفوتونات')+number(245,151,n,'µmol')+
+      label(380,126,'الطاقة لكل µmol')+number(380,151,model.calc(w,1),'J')+
+      label(240,181,'الطاقة الكلية للدفعة')+number(240,205,energy,'J')+
+      group(rect(x0,221,span,13,line,4),.52)+rect(x0,221,outputX-x0,13,teal,4)+
+      tag(x0,254,'٠',{dir:'ltr',size:12,c:muted})+tag(x0+span,254,`${f(eMax)} J`,{dir:'ltr',size:12,c:muted});
+    return {title:'طول الموجة وطاقة دفعة الضوء',svg,
+      caption:'الموجة مرسومة تخطيطيًا بلون ثابت. عندما يزداد طول الموجة تتباعد القمم وتقل طاقة الفوتون. زيادة كمية الفوتونات لا تغيّر شكل الموجة هنا؛ يظهر أثرها في شريط طاقة الدفعة الكلية.'};
+  },
   'chem-isotope-average': ({model,values:[m,p]}) => {
     const mean=model.calc(m,p);
     const light=24, start=53, width=374, x=v=>start+width*(v-light)/6;

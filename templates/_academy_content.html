@@ -1,0 +1,624 @@
+<div class="main-content" data-view="{{ view }}">
+    {% if view != 'colleges' %}
+    <div class="nav-buttons-container">
+        <a href="/" class="nav-btn" title="الرئيسية"><i class="fa-solid fa-house"></i></a>
+        {% if view in ['years', 'subjects', 'chapters', 'select_type', 'content', 'terms'] %}
+        <a href="javascript:cascadeBack()" class="nav-btn nav-back-btn" title="العودة"><i class="fa-solid fa-arrow-right"></i> رجوع</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if view == 'years' or view == 'colleges' %}
+    {% if view == 'colleges' %}
+    {% if student_id and dash_data %}
+    <section class="dash-hello anim-fade-up">
+        <h2>أهلاً بعودتك، {{ student_name }}</h2>
+        <p>{{ dash_data.subtitle }}</p>
+    </section>
+    <div class="glass-card hero-card">
+        <div class="hero-flex">
+            <div class="ring-wrap">
+                <svg width="86" height="86" viewBox="0 0 86 86">
+                    <circle class="ring-bg" cx="43" cy="43" r="37" fill="none" stroke-width="7"/>
+                    <circle class="ring-fg" cx="43" cy="43" r="37" fill="none" stroke-width="7" stroke-dasharray="232.5" stroke-dashoffset="{{ dash_data.ring_offset }}"/>
+                </svg>
+                <div class="ring-center"><div><b class="en">{{ dash_data.level }}</b><small>المستوى</small></div></div>
+            </div>
+            <div class="hero-info">
+                <div class="lvl">أنت على الطريق الصحيح</div>
+                <p>أكملت <b class="en">{{ dash_data.points }}</b> نقطة خبرة — تبقّى <b class="en">{{ dash_data.remaining }}</b> نقطة للمستوى {{ dash_data.level + 1 }}.</p>
+            </div>
+        </div>
+        <div class="hero-stats">
+            <div class="st"><b class="en">{{ dash_data.points }}</b><span>نقاط XP</span></div>
+            <div class="st"><b class="en">{{ dash_data.started_subjects }}</b><span>مواد بدأتها</span></div>
+            <div class="st"><b class="en">{{ dash_data.streak }}</b><span>أيام متتالية</span></div>
+        </div>
+    </div>
+    <div class="sec-title"><h3>أدوات سريعة</h3></div>
+    <div class="quick-grid">
+        <button class="quick" type="button" onclick="guardVipPopup('bot', 'المساعد الذكي', 'aiChatBox')"><span class="qicon"><i class="fa-solid fa-robot"></i></span>البوت</button>
+        <button class="quick" type="button" onclick="guardVipPopup('calculator', 'حاسبة المعدل', 'calcBox')"><span class="qicon"><i class="fa-solid fa-calculator"></i></span>الحاسبة</button>
+        <a class="quick" href="/planner" target="_blank" onclick="return guardVipService('planner', 'الخطة الدراسية', event)"><span class="qicon"><i class="fa-solid fa-calendar-check"></i></span>المخطط</a>
+        <a class="quick" href="/simulators" onclick="return guardVipService('simulator', 'المختبر', event)"><span class="qicon"><i class="fa-solid fa-flask"></i></span>المحاكيات</a>
+    </div>
+    {% else %}
+    <section class="hero-section anim-fade-up">
+        <div class="hero-bg-blob-1"></div><div class="hero-bg-blob-2"></div>
+        <h1 class="hero-title">من لا شيء إلى <span>شيء</span></h1>
+        <h2 class="hero-subtitle">From Nothing to Something</h2>
+        <p class="hero-desc">منصة تعليمية حديثة تساعدك في الوصول إلى محاضراتك وملفاتك وشروحاتك الجامعية بسهولة وفي مكان واحد منظم واحترافي.</p>
+        <button onclick="scrollToYears()" class="hero-btn-primary"><i class="fa-solid fa-rocket"></i> ابدأ التعلم الآن</button>
+        {% if not student_id %}
+        <div class="welcome-actions">
+            <button onclick="togglePopup('loginBox'); showRegisterForm()" class="hero-btn-primary"><i class="fa-solid fa-user-plus"></i> إنشاء حساب</button>
+            <button onclick="togglePopup('loginBox')" class="btn-ghost"><i class="fa-regular fa-user"></i> دخول</button>
+        </div>
+        {% endif %}
+    </section>
+    {% endif %}
+    {% endif %}
+
+
+    <div class="search-box">
+        <input type="text" id="searchInput" oninput="searchItems()" aria-label="بحث" placeholder="ابحث عن أي مادة أو درس أو ملف...">
+        <i class="fa-solid fa-magnifying-glass"></i>
+    </div>
+
+    <div id="catalogResults" class="grid-container grid-2col" aria-live="polite"></div>
+    {% if view == 'colleges' %}
+    <div class="section-header" id="years-grid"><h2>اختر الكلية</h2><p>حدد كليتك لاستعراض السنوات والمواد</p></div>
+    <div class="grid-container grid-2col dash-colleges" id="subjects">
+        {% for c in colleges %}
+            {% if c.subject_count == 0 %}
+            <div class="card year-card card-disabled" aria-disabled="true" title="لا توجد مواد بعد في هذه الكلية">
+                <div class="card-icon-wrapper college-icon-slot" data-college="{{ c.name }}"></div>
+                <h3 class="card-title year-card-title">{{ c.name }}</h3>
+                <div class="card-subtitle">لا توجد مواد بعد</div>
+                <div class="card-btn card-btn-disabled">لا توجد مواد بعد</div>
+            </div>
+            {% else %}
+            <a href="/?college={{ c.name|urlencode }}" class="card year-card">
+                <div class="card-icon-wrapper college-icon-slot" data-college="{{ c.name }}"></div>
+                <h3 class="card-title year-card-title">{{ c.name }}</h3>
+                <div class="card-subtitle">{% if c.subject_count == 1 %}مادة واحدة{% elif c.subject_count == 2 %}مادتان{% elif c.subject_count %}{{ c.subject_count }} مواد{% else %}لا توجد مواد بعد{% endif %}</div>
+                <div class="card-btn">استعرض الكلية</div>
+            </a>
+            {% endif %}
+        {% else %}<p role="status">{{ "تعذر تحميل الكليات. حاول تحديث الصفحة." if catalog_error else "ستظهر الكليات هنا عند إضافة أول كلية." }}</p>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="section-header" id="years-grid"><h2>اختر السنة الدراسية — {{ college_name }}</h2><p>حدد مسارك الأكاديمي لاستعراض المواد والمحتوى</p></div>
+    <div class="grid-container grid-2col" id="subjects">
+        {% for id, year in years.items() %}
+            {% if year.subject_count == 0 %}
+            <div class="card year-card card-disabled" aria-disabled="true" title="لا توجد مواد بعد في هذه السنة">
+                <div class="card-icon-wrapper"><i class="fa-solid fa-layer-group"></i></div>
+                <h3 class="card-title year-card-title">{{ year.name }}</h3>
+                <div class="card-subtitle">لا توجد مواد بعد</div>
+                <div class="card-btn card-btn-disabled">لا توجد مواد بعد</div>
+            </div>
+            {% else %}
+            <a href="/?college={{ college_name|urlencode }}&year={{ id|urlencode }}" class="card year-card">
+                <div class="card-icon-wrapper"><i class="fa-solid fa-layer-group"></i></div>
+                <h3 class="card-title year-card-title">{{ year.name }}</h3>
+                <div class="card-subtitle">{% if year.subject_count == 1 %}مادة واحدة{% elif year.subject_count == 2 %}مادتان{% elif year.subject_count %}{{ year.subject_count }} مواد{% else %}لا توجد مواد بعد{% endif %}</div>
+                <div class="card-btn">استعرض المواد</div>
+            </a>
+            {% endif %}
+        {% else %}<p role="status">{{ "تعذر تحميل المقررات. حاول تحديث الصفحة." if catalog_error else "لا توجد سنوات بعد في " + college_name + ". سيتم إضافة المقررات قريباً." }}</p>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% if view == 'colleges' and student_id and dash_data %}
+    <div class="sec-title"><h3>تابع من حيث توقفت</h3></div>
+    <div class="glass-card dash-continue" id="dashContinue" style="padding:6px 16px">
+        {% if dash_data.continue %}
+        {% for item in dash_data.continue %}
+        {% if item.url %}<a href="{{ item.url }}" class="lesson-row">{% else %}<div class="lesson-row">{% endif %}
+            <span class="licon"><i class="fa-solid {{ 'fa-circle-play' if item.kind == 'lesson' else 'fa-trophy' }}"></i></span>
+            <div class="linfo"><b>{{ item.title }}</b><span>{{ item.sub }}</span></div>
+            <span class="pct en">{{ item.pct }}%</span>
+        {% if item.url %}</a>{% else %}</div>{% endif %}
+        {% endfor %}
+        {% else %}
+        <p role="status">لم تبدأ أي درس بعد — تصفّح الكليات وابدأ أول درس.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% endif %}
+
+    {% if view == 'terms' %}
+    <div class="section-header"><h2>اختر الفصل الدراسي</h2><p>{{ college_name }}</p></div>
+    <div class="grid-container grid-2col">
+        {% for t_id, term_data in terms.items() %}
+        {% if term_data.subject_count == 0 %}
+        <div class="card card-disabled" aria-disabled="true" title="لا توجد مواد بعد في هذا الفصل">
+            <div class="card-icon-wrapper"><i class="fa-solid fa-calendar-days"></i></div>
+            <h3 class="card-title">{{ term_data.name }}</h3>
+            <div class="card-subtitle">لا توجد مواد بعد</div>
+            <div class="card-btn card-btn-disabled">لا توجد مواد بعد</div>
+        </div>
+        {% else %}
+        <a href="/?college={{ college_name|urlencode }}&year={{ y_id|urlencode }}&term={{ t_id|urlencode }}" class="card">
+            <div class="card-icon-wrapper"><i class="fa-solid fa-calendar-days"></i></div>
+            <h3 class="card-title">{{ term_data.name }}</h3>
+            <div class="card-subtitle">{% if term_data.subject_count == 1 %}مادة واحدة{% elif term_data.subject_count == 2 %}مادتان{% elif term_data.subject_count %}{{ term_data.subject_count }} مواد{% else %}لا توجد مواد بعد{% endif %}</div>
+            <div class="card-btn">تصفح الفصل</div>
+        </a>
+        {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if view == 'subjects' %}
+    <div class="search-box">
+        <input type="text" id="searchInput" oninput="searchItems()" aria-label="بحث" placeholder="ابحث عن مادة محددة...">
+        <i class="fa-solid fa-magnifying-glass"></i>
+    </div>
+    <div class="section-header" id="subjects"><h2>المقررات الدراسية</h2></div>
+    <div class="grid-container grid-2col">
+        {% for subject in subjects %}
+            <a href="/?subject={{ subject.id|urlencode }}" class="card">
+                <div class="card-icon-wrapper"><i class="fa-solid fa-book-open"></i></div>
+                <h3 class="card-title">{{ subject.name|display_name }}</h3>
+                <div class="card-subtitle">{{ subject.video_count or 0 }} فيديو · {{ subject.file_count or 0 }} ملفات · {{ subject.question_count or 0 }} سؤال{% if subject.test_count == 1 %} · اختبار واحد{% elif subject.test_count == 2 %} · اختباران{% elif subject.test_count %} · {{ subject.test_count }} اختبارات{% endif %}</div>
+                {% if subject.has_vip %}<span class="vip-badge-inline"><i class="fa-solid fa-crown"></i> VIP</span>{% endif %}
+                {% if subject.lesson_count == 0 and not subject.types.quiz.chapters %}
+                <div class="card-btn card-btn-disabled" style="margin-top:15px;">لا توجد دروس بعد في هذه المادة</div>
+                {% else %}
+                <div class="card-btn">دخول للمادة</div>
+                {% endif %}
+            </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if view == 'services_hub' %}
+    <div class="section-header"><h2>خدمات الأكاديمية</h2><p>كل أدوات المنصة في مكان واحد</p></div>
+    <a href="/services" class="glass-card store-entry">
+        <div class="store-head">
+            <img src="https://i.postimg.cc/mDFqRtsJ/logo.png" alt="AMR STORE">
+            <div><b class="en">AMR STORE</b><span>اشتراكات رقمية بأسعار منافسة — Gemini وChatGPT وغيرها</span></div>
+            <span class="open-badge">مفتوح</span>
+        </div>
+        <div class="store-entry-foot">
+            <span>تصفّح المنتجات والأسعار داخل المتجر</span>
+            <span class="enter-pill">ادخل المتجر<svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg></span>
+        </div>
+    </a>
+    <div class="sec-title"><h3>خدمات الأكاديمية</h3></div>
+    <div class="grid-container grid-2col hub-grid">
+        <a href="/language" class="card" title="تعلم اللغة مع Amr">
+            <div class="card-icon-wrapper"><i class="fa-solid fa-language"></i></div>
+            <h3 class="card-title">تعلم اللغة مع Amr</h3>
+            <div class="card-subtitle">كلمات يومية في تخصصك — طب، هندسة، أو عام — مع النطق والترجمة</div>
+            <div class="card-btn">ابدأ التعلم</div>
+        </a>
+        <a href="/guide" class="card" onclick="return guardVipService('guide', 'دليل الطالب', event)">
+            <div class="card-icon-wrapper"><i class="fa-solid fa-user-graduate"></i></div>
+            <h3 class="card-title">دليل الطالب</h3>
+            <div class="card-subtitle">آراء الطلاب عن الدكاترة</div>
+            <span class="vip-badge" data-vip-badge="guide" style="display:none;">VIP</span>
+            <div class="card-btn">فتح الدليل</div>
+        </a>
+        <a href="/?tool=bot" class="card" onclick="guardVipPopup('bot', 'المساعد الذكي', 'aiChatBox'); return false;" title="المساعد الذكي">
+            <div class="card-icon-wrapper"><i class="fa-solid fa-robot"></i></div>
+            <h3 class="card-title">المساعد الذكي</h3>
+            <div class="card-subtitle">اسأل المساعد الذكي عن دروسك ومسائلك</div>
+            <span class="vip-badge" data-vip-badge="bot" style="display:none;">VIP</span>
+            <div class="card-btn">فتح المساعد</div>
+        </a>
+        <a href="/?tool=calculator" class="card" onclick="guardVipPopup('calculator', 'حاسبة المعدل', 'calcBox'); return false;" title="حاسبة المعدل التراكمي (GPA)">
+            <div class="card-icon-wrapper"><i class="fa-solid fa-calculator"></i></div>
+            <h3 class="card-title">حاسبة المعدل</h3>
+            <div class="card-subtitle">احسب معدلك التراكمي بسرعة</div>
+            <span class="vip-badge" data-vip-badge="calculator" style="display:none;">VIP</span>
+            <div class="card-btn">فتح الحاسبة</div>
+        </a>
+        <a href="/planner" target="_blank" class="card" onclick="return guardVipService('planner', 'الخطة الدراسية', event)">
+            <div class="card-icon-wrapper"><i class="fa-solid fa-calendar-check"></i></div>
+            <h3 class="card-title">الخطة الدراسية</h3>
+            <div class="card-subtitle">خطط دراستك وتابع تقدمك</div>
+            <span class="vip-badge" data-vip-badge="planner" style="display:none;">VIP</span>
+            <div class="card-btn">فتح الخطة</div>
+        </a>
+        <a href="/simulators" class="card" onclick="return guardVipService('simulator', 'المختبر', event)">
+            <div class="card-icon-wrapper"><i class="fa-solid fa-flask"></i></div>
+            <h3 class="card-title">المختبر</h3>
+            <div class="card-subtitle">محاكيات تفاعلية للمواد العلمية</div>
+            <span class="vip-badge" data-vip-badge="simulator" style="display:none;">VIP</span>
+            <div class="card-btn">فتح المختبر</div>
+        </a>
+    </div>
+    <div class="hub-extra-row">
+        <a href="/?tool=updates" class="hub-extra"><i class="fa-solid fa-bell"></i><span><b>التحديثات</b><small>آخر أخبار وتحديثات المنصة</small></span></a>
+        <a href="https://wa.me/967774485611" target="_blank" class="hub-extra"><i class="fa-solid fa-headset"></i><span><b>الدعم</b><small>تواصل معنا عبر واتساب</small></span></a>
+    </div>
+    {% endif %}
+
+    {% if view == 'profile' %}
+    {% if not student_id %}
+    <div class="glass-card" style="text-align:center; padding:36px 20px;">
+        <div style="width:64px; height:64px; background:var(--primary-soft); color:var(--primary); border-radius:18px; display:flex; align-items:center; justify-content:center; font-size:1.8rem; margin:0 auto 14px;"><i class="fa-regular fa-user"></i></div>
+        <h3 style="margin:0 0 6px; font-size:1.2rem; font-weight:900;">ملفي الشخصي</h3>
+        <p style="color:var(--text-muted); font-weight:700; margin:0 0 20px;">سجّل دخولك لعرض ملفك الشخصي وتقدّمك وإنجازاتك.</p>
+        <button class="btn-calc-action" style="background:var(--primary); max-width:280px; margin:0 auto;" onclick="togglePopup('loginBox')"><i class="fa-solid fa-right-to-bracket"></i> تسجيل الدخول</button>
+    </div>
+    {% else %}
+    <div id="profilePageRoot">
+        <div class="glass-card profile-head-v22">
+            <div class="profile-avatar-large" id="profileAvatarLarge"></div>
+            <h3 id="profileName">…</h3>
+            <p><span id="profileUsername">…</span>{% if student_college %} · {{ student_college }}{% endif %} · <button type="button" id="profileEditPencil" onclick="openAvatarPicker()" aria-controls="avatarPickerDialog" aria-haspopup="dialog" aria-expanded="false" title="تعديل الملف الشخصي" aria-label="تعديل الملف الشخصي" style="background:var(--primary-soft); border:1px solid var(--border); color:var(--primary); width:26px; height:26px; border-radius:50%; display:inline-grid; place-items:center; cursor:pointer; font-size:0.75rem; flex-shrink:0; vertical-align:middle;"><i class="fa-solid fa-pen"></i></button></p>
+            <div class="profile-head-chips">
+                <span class="lvl-badge-v22" id="profileLevel" style="font-size:1rem; padding:5px 16px; border-radius:50px;"><span class="profile-loading">…</span></span>
+                <span class="xp-chip">⭐ <span id="profilePoints" class="profile-loading">…</span> XP</span>
+            </div>
+            <div class="profile-streak-lines">
+                <div><i class="fa-solid fa-fire" style="color:#f59e0b;"></i> <span id="profileStreak" class="profile-loading">…</span> يوم متتالي</div>
+                <div><i class="fa-solid fa-language" style="color:var(--primary);"></i> سلسلة اللغة: <span id="profileLangStreak" class="profile-loading">…</span> يوم</div>
+            </div>
+            <div class="level-ring-wrap">
+                <div class="level-ring-holder">
+                    <svg class="level-ring" viewBox="0 0 84 84" aria-hidden="true"><circle class="lr-track" cx="42" cy="42" r="34"/><circle class="lr-fill" id="levelRingFill" cx="42" cy="42" r="34"/></svg>
+                    <div class="level-ring-center"><span id="levelRingNum" class="profile-loading">…</span><small>المستوى</small></div>
+                </div>
+                <div class="level-ring-text">
+                    <div id="levelRingCaption" class="profile-loading">…</div>
+                    <div class="level-ring-bar"><div id="levelRingBarFill"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <dialog id="avatarPickerDialog" class="academy-avatar-dialog" aria-labelledby="avatarPickerTitle" aria-describedby="avatarPickerIntro">
+            <div class="academy-avatar-dialog-body">
+                <header class="academy-avatar-heading">
+                    <div><p>ملفي الشخصي</p><h3 id="avatarPickerTitle">اختر شخصيتك</h3></div>
+                    <button type="button" class="academy-avatar-close" id="avatarPickerClose" aria-label="إغلاق محرر الشخصية" autofocus><span aria-hidden="true">×</span></button>
+                </header>
+                <p class="academy-avatar-intro" id="avatarPickerIntro">عاين الشخصية هنا قبل حفظها. ستظهر الصورة المحفوظة في ملفك وأعلى الصفحة.</p>
+                <div class="academy-avatar-selected"><div id="avatarDraftPreview" aria-hidden="true"></div><div><small>معاينة اختيارك</small><strong id="avatarDraftName"></strong></div></div>
+                <div class="academy-avatar-grid" id="avatarPickerGrid" role="group" aria-label="الشخصيات المتاحة"></div>
+                <p id="avatarPickerStatus" class="academy-avatar-status" role="status" aria-live="polite"></p>
+                <footer class="academy-avatar-actions">
+                    <button type="button" class="academy-avatar-save" id="avatarPickerSave" disabled>حفظ الشخصية</button>
+                    <button type="button" class="academy-avatar-cancel" id="avatarPickerCancel">إلغاء</button>
+                    <button type="button" class="academy-avatar-details" id="avatarPickerDetails">تعديل بيانات الحساب</button>
+                </footer>
+            </div>
+        </dialog>
+
+        <div class="stat-row">
+            <div class="glass-card stat"><b class="en" id="profileStatXp">…</b><span>نقاط XP</span></div>
+            <div class="glass-card stat"><b class="en" id="profileWordsMastered">…</b><span>كلمة أتقنها</span></div>
+            <div class="glass-card stat"><b class="en" id="profileStatStreak">…</b><span>أيام متتالية</span></div>
+        </div>
+
+        <div class="glass-card">
+            <div style="display:flex; align-items:flex-start; gap:12px;">
+                <div style="flex:1; min-width:0;">
+                    <h3 style="margin:0">مستواي ونقاطي</h3>
+                    <p class="sub" id="profileLevelSub" style="margin:3px 0 0">…</p>
+                </div>
+                <span class="lvl-badge-v22" id="profileLevelBadge">Lv …</span>
+            </div>
+            <div class="prog" style="margin-top:14px"><i id="profileXpBar" style="width:0%"></i></div>
+            <div class="xp-nums"><span><b class="en" id="profileXpNow">…</b> XP حالياً</span><span>هدف المستوى: <b class="en" id="profileXpGoal">…</b> XP</span></div>
+            <p class="sub" style="margin:16px 0 0">هدفي اليومي لتعلّم اللغة:</p>
+            <div class="goal-seg" id="profileGoalSeg">
+                <button type="button" data-val="5" onclick="setLangGoal(5, this)">5 كلمات</button>
+                <button type="button" data-val="10" onclick="setLangGoal(10, this)">10 كلمات</button>
+                <button type="button" data-val="20" onclick="setLangGoal(20, this)">20 كلمة</button>
+            </div>
+            <div id="profileGoalMsg" style="display:none; margin-top:10px; color:var(--accent); font-weight:800; font-size:0.9rem; text-align:center;"></div>
+        </div>
+
+        <div class="glass-card">
+            <h3>نشاطي هذا الأسبوع</h3>
+            <p class="sub">أنشطة كل يوم — حافظ على سلسلتك!</p>
+            <div class="week-chart" id="weekChart"></div>
+            <p class="sub" id="weekChartTotal" style="margin:12px 0 0">جارٍ تحميل النشاط...</p>
+        </div>
+
+        <div class="glass-card">
+            <h3>إنجازاتي</h3>
+            <p class="sub" id="badgesSub">جارٍ تحميل الإنجازات...</p>
+            <div class="badges" id="profileBadges"></div>
+        </div>
+
+        <div class="glass-card" style="padding:6px 16px">
+            <h3 style="padding:14px 4px 2px; margin:0;">آخر نشاطي</h3>
+            <div id="recentTransactions" style="max-height:200px; overflow-y:auto; padding-left:5px;">
+                <div style="text-align:center; color:var(--text-muted); font-size:0.85rem; padding:10px;">لا توجد حركات نقاط مسجلة بعد</div>
+            </div>
+        </div>
+
+        <div class="glass-card" style="padding:6px 16px">
+            <button class="menu-row" type="button" onclick="revealProfileEdit()"><span class="micon"><i class="fa-regular fa-user"></i></span>تعديل بياناتي<i class="fa-solid fa-chevron-left chev"></i></button>
+            <button class="menu-row" type="button" onclick="togglePopup('favBox')"><span class="micon"><i class="fa-regular fa-heart"></i></span>المفضلة<i class="fa-solid fa-chevron-left chev"></i></button>
+            <button class="menu-row" type="button" onclick="openWhatsNewModal()"><span class="micon"><i class="fa-solid fa-bell"></i></span>الإشعارات<i class="fa-solid fa-chevron-left chev"></i></button>
+            <button class="menu-row" type="button" onclick="toggleTheme()"><span class="micon"><i class="fa-solid fa-moon theme-toggle-icon"></i></span>الإعدادات<i class="fa-solid fa-chevron-left chev"></i></button>
+        </div>
+
+        <div id="profileEditSection" style="display:none; background:var(--bg-card-inner); border-radius:var(--radius-md); padding:15px; border:1px solid var(--border); margin-bottom:15px;">
+            <div style="font-weight:900; font-size:1rem; color:var(--text-main); margin-bottom:12px;"><i class="fa-solid fa-user-pen" style="color:var(--primary); margin-left:6px;"></i> تعديل بياناتي</div>
+            <input type="text" id="edit_profile_name" placeholder="الاسم" class="qa-input-field">
+            <input type="text" id="edit_profile_username" placeholder="اسم المستخدم" class="qa-input-field">
+            <input type="password" id="edit_profile_current_pw" placeholder="كلمة المرور الحالية (مطلوبة فقط عند تغيير كلمة السر)" class="qa-input-field" autocomplete="current-password">
+            <input type="password" id="edit_profile_new_pw" placeholder="كلمة المرور الجديدة (اتركها فارغة إن لم تغيّرها)" class="qa-input-field" autocomplete="new-password">
+            <input type="password" id="edit_profile_confirm_pw" placeholder="تأكيد كلمة المرور الجديدة" class="qa-input-field" autocomplete="new-password">
+            <button id="profileSaveBtn" onclick="submitProfileUpdate()" class="btn-calc-action" style="background:var(--primary);"><i class="fa-solid fa-floppy-disk"></i> حفظ بياناتي</button>
+            <div id="profileEditMsg" style="display:none; margin-top:10px; color:var(--danger); font-weight:700;"></div>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-bottom:20px;">
+            <button onclick="toggleLeaderboardVisibility()" class="btn-calc-outline" style="flex:1; font-size:0.9rem;" id="leaderboardToggle">إظهار في الترتيب</button>
+            <button onclick="viewLeaderboard()" class="btn-calc-action" style="flex:1; background:var(--primary); font-size:0.9rem;"><i class="fa-solid fa-ranking-star"></i> المتصدرين</button>
+        </div>
+        <div id="leaderboardList" style="margin-bottom:20px;"></div>
+
+        <div style="background:var(--bg-card-inner); border-radius:var(--radius-md); padding:15px; border:1px solid var(--border); margin-bottom:15px;">
+            <div style="font-weight:900; font-size:1rem; color:var(--text-main); margin-bottom:12px;"><i class="fa-solid fa-crown" style="color:var(--warning); margin-left:6px;"></i> منح VIP الخاصة بي</div>
+            <div id="myVipGrants"><div class="skeleton sk-line"></div><div class="skeleton sk-line short"></div></div>
+        </div>
+
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:20px;">
+            <div class="profile-stat-box">
+                <div class="num" id="statCompleted">0</div>
+                <div class="label">مهام مكتملة</div>
+            </div>
+            <div class="profile-stat-box">
+                <div class="num" id="statTotal" style="color:#8b5cf6;">0</div>
+                <div class="label">إجمالي المهام</div>
+            </div>
+            <div class="profile-stat-box">
+                <div class="num" id="statRate" style="color:var(--accent);">0%</div>
+                <div class="label">نسبة الإنجاز</div>
+            </div>
+        </div>
+
+        <button class="v22-ghost-btn" type="button" onclick="replaySplash()">إعادة تشغيل شاشة البداية</button>
+        <button class="v22-logout-btn" type="button" onclick="logoutStudent(this)"><i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج</button>
+        <p class="foot-note">AMR ACADEMY · 2026</p>
+    </div>
+    {% endif %}
+    {% endif %}
+
+    {% if view == 'select_type' %}
+    <div class="section-header"><h2>{{ subject.name|display_name }}</h2><p>اختر نوع المحتوى</p></div>
+    {% set _v_ch = subject.types.videos.chapters|length %}
+    {% set _f_ch = subject.types.files.chapters|length %}
+    {% set _q_ch = subject.types.quiz.chapters|length %}
+    <div class="grid-container grid-2col">
+        {% if _v_ch == 0 %}
+        <div class="card card-disabled" aria-disabled="true" title="لا توجد محاضرات بعد في هذه المادة">
+            <div class="card-icon-wrapper" style="background:rgba(37,99,235,0.1); color:var(--primary);"><i class="fa-solid fa-circle-play"></i></div>
+            <h3 class="card-title">المحاضرات</h3>
+            <div class="card-btn card-btn-disabled">لا توجد محاضرات بعد</div>
+        </div>
+        {% else %}
+        <a href="/?subject={{ subject.id|urlencode }}&type=videos" class="card">
+            <div class="card-icon-wrapper" style="background:rgba(37,99,235,0.1); color:var(--primary);"><i class="fa-solid fa-circle-play"></i></div>
+            <h3 class="card-title">المحاضرات</h3>
+            <div class="card-btn">تصفح الفيديوهات</div>
+        </a>
+        {% endif %}
+        {% if _f_ch == 0 %}
+        <div class="card green card-disabled" aria-disabled="true" title="لا توجد ملفات بعد في هذه المادة">
+            <div class="card-icon-wrapper"><i class="fa-solid fa-file-pdf"></i></div>
+            <h3 class="card-title">الملفات</h3>
+            <div class="card-btn card-btn-disabled">لا توجد ملفات بعد</div>
+        </div>
+        {% else %}
+        <a href="/?subject={{ subject.id|urlencode }}&type=files" class="card green">
+            <div class="card-icon-wrapper"><i class="fa-solid fa-file-pdf"></i></div>
+            <h3 class="card-title">الملفات</h3>
+            <div class="card-btn">تصفح الملفات</div>
+        </a>
+        {% endif %}
+        {% if _q_ch == 0 %}
+        <div class="card card-disabled" aria-disabled="true" title="لا توجد اختبارات بعد في هذه المادة">
+            <div class="card-icon-wrapper" style="background:rgba(245,158,11,0.1); color:var(--warning);"><i class="fa-solid fa-trophy"></i></div>
+            <h3 class="card-title">اختبار</h3>
+            <div class="card-btn card-btn-disabled">لا توجد اختبارات بعد</div>
+        </div>
+        {% else %}
+        <a href="/?subject={{ subject.id|urlencode }}&type=quiz" class="card" style="border-color:transparent;">
+            <div class="card-icon-wrapper" style="background:rgba(245,158,11,0.1); color:var(--warning);"><i class="fa-solid fa-trophy"></i></div>
+            <h3 class="card-title">اختبار</h3>
+            <div class="card-btn btn-warning">بدء الاختبار</div>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if view == 'chapters' %}
+    <div class="section-header"><h2>الفصول والمواضيع</h2></div>
+    <div class="grid-container grid-2col">
+        {% for chapter in chapters %}
+            <a href="/?subject={{ subject.id|urlencode }}&type={{ content_type|urlencode }}&chapter={{ chapter.name|urlencode }}" class="card" style="flex-direction:row; justify-content:space-between; padding:16px 20px; position:relative;">
+                <span style="font-size:1.1rem; font-weight:800; color:var(--text-main);"><i class="fa-solid fa-bookmark" style="color:var(--primary); margin-left:10px;"></i> {{ chapter.name|display_name }}{% if chapter.vip_locked %} <span class="vip-badge-inline"><i class="fa-solid fa-crown"></i> VIP</span>{% endif %}</span>
+                <i class="fa-solid fa-chevron-left" style="color:var(--text-muted);"></i>
+            </a>
+        {% else %}
+            <p style="text-align:center; color:var(--text-muted); font-weight:700; padding:30px 20px; grid-column:1 / -1;">لا توجد فصول متاحة لهذا النوع بعد.</p>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if view == 'content' %}
+    <div class="section-header" style="text-align:right; background:var(--bg-card); padding:16px 20px; border-radius:var(--radius-lg); border:1px solid var(--border);">
+        <h2 style="color:var(--primary); font-size:1.2rem; margin:0;">
+            {% if content_type == 'videos' %}<i class="fa-solid fa-play-circle" style="margin-left:8px;"></i>{% else %}<i class="fa-solid fa-book-open" style="margin-left:8px;"></i>{% endif %}
+            {{ subject.name|display_name }}
+        </h2>
+        <p style="font-weight:700; color:var(--text-muted); margin:0; font-size:0.95rem;"><i class="fa-solid fa-thumbtack" style="margin-left:8px;"></i> {{ chapter.name|display_name }}</p>
+    </div>
+
+    {% if content_type == 'quiz' %}
+        <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:30px 20px; margin-top:25px;">
+            {% if chapter_vip_locked %}
+            <div style="text-align:center;">
+                <span class="vip-badge-inline" style="font-size:0.85rem; padding:5px 14px;"><i class="fa-solid fa-crown"></i> VIP</span>
+                <div style="width:70px; height:70px; background:rgba(245,158,11,0.1); color:var(--warning); border-radius:20px; display:flex; align-items:center; justify-content:center; font-size:2.2rem; margin:18px auto 15px;"><i class="fa-solid fa-lock"></i></div>
+                <h3 style="margin-bottom:12px; font-size:1.4rem; font-weight:900;">هذا المحتوى مدفوع، للفتح تواصل معنا</h3>
+                <p style="color:var(--text-muted); font-weight:700; margin-bottom:20px;">اختبار «{{ chapter.name|display_name }}» من المحتوى المدفوع — تواصل معنا عبر واتساب لتفعيله.</p>
+                <a href="https://wa.me/967774485611?text={{ ('أريد تفعيل أسئلة ' + chapter.name)|urlencode }}" target="_blank" class="btn-calc-action" style="background:#25D366; max-width:320px; margin:0 auto; text-decoration:none; display:flex; align-items:center; justify-content:center; gap:8px;"><i class="fa-brands fa-whatsapp"></i> تواصل عبر واتساب</a>
+            </div>
+            {% else %}
+            <div id="quiz-start" style="text-align:center;">
+                <div style="width:70px; height:70px; background:rgba(245,158,11,0.1); color:var(--warning); border-radius:20px; display:flex; align-items:center; justify-content:center; font-size:2.2rem; margin:0 auto 15px;"><i class="fa-solid fa-award"></i></div>
+                <h3 style="margin-bottom:12px; font-size:1.4rem; font-weight:900;">تقييم فهمك للفصل</h3>
+                <input type="text" id="studentNameInput" placeholder="الاسم الثلاثي..." class="qa-input-field" style="max-width:100%; margin:0 auto 20px;" value="{{ student_name or '' }}">
+                <div id="quizStartMsg" class="form-msg error" role="alert"></div>
+                <button id="startQuizBtn" class="btn-calc-action" style="background:var(--primary); max-width:100%; margin:0 auto;" onclick="startQuiz(this.dataset.chapter)" data-chapter="{{ chapter.name }}">بدء الاختبار <i class="fa-solid fa-rocket"></i></button>
+                {% if student_id %}
+                <button id="practiceBtn" class="btn-calc-outline" style="margin-top:12px" onclick="startQuiz(this.dataset.chapter, true)" data-chapter="{{ chapter.name }}">مراجعة أخطائي في هذا الفصل <i class="fa-solid fa-rotate-right"></i></button>
+                {% endif %}
+            </div>
+
+            <div id="quiz-view" class="hidden">
+                <div class="progress-container"><div id="quizProgressBar" class="progress-bar"></div></div>
+                <div class="quiz-meta" style="font-weight:800;">
+                    <span id="qCount" class="quiz-count-chip"></span>
+                    <button onclick="confirmEndQuiz(this)" style="color:var(--danger); background:rgba(239,68,68,0.1); padding:6px 14px; border-radius:8px; border:none; font-weight:bold; cursor:pointer;">إنهاء <i class="fa-solid fa-right-from-bracket"></i></button>
+                </div>
+                <div id="qText" class="quiz-question-text"></div>
+                <div id="qOptions"></div>
+                <div id="quizExplanation" style="background:rgba(245,158,11,0.08); padding:16px; border-radius:12px; margin:16px 0; display:none; border-right:4px solid var(--warning);"></div>
+                <div style="display:flex; gap:10px; margin-top:25px; flex-wrap:wrap;">
+                    <button id="btnPrev" class="btn-calc-outline" style="display:none; flex:1;" onclick="prevQuestion()"><i class="fa-solid fa-arrow-right"></i> السابق</button>
+                    <button id="btnHint" class="btn-calc-outline" style="flex:1; border-color:var(--warning); color:var(--warning);" onclick="showHint()"><i class="fa-regular fa-lightbulb"></i> تلميح</button>
+                    <button id="btnSkipNext" class="btn-calc-action" style="flex:2; background:var(--primary);" onclick="nextQuestion()">التالي <i class="fa-solid fa-arrow-left"></i></button>
+                </div>
+            </div>
+
+            <div id="result-view" class="hidden" style="text-align:center;">
+                <div id="quizFailMsg" style="display:none; background:rgba(239,68,68,0.1); color:var(--danger); border:1px solid var(--danger); border-radius:12px; padding:16px; font-weight:800; margin-bottom:30px;">لم تحقق نسبة النجاح هذه المرة — راجع الدرس وحاول مجدداً.</div>
+                <div id="quizResultSummary" style="background:var(--bg-card-inner); border:1px solid var(--border); border-radius:16px; padding:20px; margin-bottom:20px;">
+                    <div style="font-size:2.2rem; font-weight:900; line-height:1.2;" id="resultPercent"></div>
+                    <div id="resultGrade" style="font-weight:bold; font-size:1.1rem; padding:6px 20px; border-radius:50px; display:inline-block; margin-top:8px;"></div>
+                    <div id="resultScore" style="margin-top:10px; font-weight:800; color:var(--text-muted);"></div>
+                    <div id="resultXp" style="margin-top:6px; font-weight:800; color:var(--text-muted);">النقاط المكتسبة: 0 XP</div>
+                </div>
+                <button class="btn-calc-outline" style="margin-bottom:12px" id="retryMistakes" hidden onclick="startQuiz(this.dataset.chapter, true)" data-chapter="{{ chapter.name }}">تدرّب على الأسئلة المتبقية</button>
+                <div id="certificateCard" style="background:linear-gradient(135deg, #0f172a, #1e293b); border:2px solid var(--warning); border-radius:24px; padding:30px; text-align:center; color:white; margin-bottom:30px;">
+                    <div style="color:var(--warning); font-size:1.2rem; font-weight:900; margin-bottom:20px;">AMR ACADEMY</div>
+                    <div id="certStudentName" style="font-size:1.8rem; font-weight:900; margin-bottom:15px;"></div>
+                    <div id="certChapterName" style="color:#cbd5e1; margin-bottom:20px;"></div>
+                    <div style="font-size:3rem; font-weight:900; color:var(--accent); margin-bottom:10px; text-shadow:0 0 20px rgba(16,185,129,0.4);" id="certPercent"></div>
+                    <div id="certGrade" style="font-weight:bold; font-size:1.1rem; background:rgba(16,185,129,0.1); padding:6px 20px; border-radius:50px; display:inline-block;"></div>
+                </div>
+                <div style="display:flex; gap:15px; justify-content:center; flex-wrap:wrap;">
+                    <button id="downloadCertBtn" class="btn-calc-action" style="background:var(--accent); flex:1; min-width:200px;" onclick="downloadCertificate()"><i class="fa-solid fa-download"></i> حفظ الشهادة</button>
+                    <button class="btn-calc-outline" style="flex:1; min-width:200px;" onclick="location.reload()"><i class="fa-solid fa-rotate-right"></i> إعادة الاختبار</button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    {% else %}
+
+    <div class="student-progress-box" style="margin-top:25px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span style="font-weight:800; font-size:1rem;"><i class="fa-solid fa-chart-line" style="color:var(--primary); margin-left:6px;"></i> نسبة إنجازك في هذا الفصل</span>
+            <span id="progressPercent" style="font-weight:900; font-size:1.1rem; color:var(--primary); font-family:'Outfit', sans-serif;">0%</span>
+        </div>
+        <div class="progress-container" style="height:10px; margin-bottom:0; background:var(--bg-body);">
+            <div id="studentProgressBar" class="progress-bar" style="width:0%;"></div>
+        </div>
+    </div>
+
+    <div class="content-list">
+        {% for item in chapter.lessons %}
+        <div class="list-item" id="lesson-{{ item.id }}" style="scroll-margin-top:90px"{% if item.vip_locked %} data-vip-title="{{ item.title|e }}"{% endif %}>
+            <div class="item-info">
+                <label class="custom-checkbox">
+                    <input type="checkbox" class="lesson-check" aria-label="إنجاز {{ item.title }}" {% if item.vip_locked %}disabled{% endif %} {% if item.completed %}checked{% endif %} data-lesson-id="{{ item.id }}" onchange="calculateStudentProgress(this)">
+                    <span class="checkmark"></span>
+                </label>
+                <div class="item-icon-box" style="width:40px; height:40px; font-size:1.1rem;{% if item.vip_locked %} cursor:pointer;{% endif %}"{% if item.vip_locked %} onclick="showVipPayPopup(this.closest('.list-item').dataset.vipTitle)" title="محتوى مدفوع"{% endif %}>
+                    {% if content_type == 'videos' %}<i class="fa-solid fa-circle-play"></i>{% else %}<i class="fa-solid fa-file-pdf" style="color:var(--danger);"></i>{% endif %}
+                </div>
+                <div class="item-text">
+                    <h4 class="item-title"{% if item.vip_locked %} onclick="showVipPayPopup(this.closest('.list-item').dataset.vipTitle)" style="cursor:pointer;" title="محتوى مدفوع — اضغط للتفعيل"{% endif %}>{{ item.title }}
+                        {% if item.vip_locked %} <span class="vip-badge-inline"><i class="fa-solid fa-crown"></i> VIP</span>{% endif %}
+                        {% if is_admin or is_assistant %}
+                            {% if item.status == 'pending_review' %}<span class="status-badge status-pending">قيد المراجعة</span>{% endif %}
+                            {% if item.status == 'rejected' %}<span class="status-badge status-rejected">مرفوض</span>{% endif %}
+                        {% endif %}
+                    </h4>
+                    {% if item.notes %}<p class="item-meta"><i class="fa-regular fa-lightbulb"></i> {{ item.notes }}</p>{% endif %}
+                </div>
+            </div>
+            <div class="item-actions">
+                <button class="action-btn fav-btn{% if item.favorite %} fav-active{% endif %}" data-lesson-id="{{ item.id }}" onclick="toggleFavorite(this)" title="مفضلة"><i class="{% if item.favorite %}fa-solid{% else %}fa-regular{% endif %} fa-heart"{% if item.favorite %} style="color:var(--danger);"{% endif %}></i></button>
+                <a href="/planner?lesson={{ item.id }}" target="_blank" rel="noopener" class="action-btn plan-btn" title="أضف الدرس إلى خطتك"><i class="fa-solid fa-calendar-check" style="color:#8b5cf6;"></i></a>
+                {% if item.vip_locked %}
+                    <button class="action-btn view" onclick="showVipPayPopup(this.closest('.list-item').dataset.vipTitle)" title="محتوى مدفوع" style="color:var(--warning);"><i class="fa-solid fa-lock"></i></button>
+                {% else %}
+                {% if item.video or item.file %}
+                    <a href="{{ item.video or item.file }}" target="_blank" class="action-btn view" title="فتح الدرس" rel="noopener" onclick="noteLessonOpen({{ item.id }})">{% if content_type == 'videos' %}<i class="fa-solid fa-play"></i>{% else %}<i class="fa-regular fa-eye"></i>{% endif %}</a>
+                {% endif %}
+                {% if item.download %}
+                    <a href="{{ item.download }}" target="_blank" class="action-btn download" title="تنزيل" rel="noopener" onclick="noteLessonOpen({{ item.id }})"><i class="fa-solid fa-cloud-arrow-down"></i></a>
+                {% endif %}
+                {% if student_id %}
+                <button class="action-btn report-btn" title="إبلاغ عن رابط معطّل" aria-label="إبلاغ عن رابط معطّل" onclick="reportLesson(this, {{ item.id }})"><i class="fa-regular fa-flag"></i></button>
+                {% endif %}
+                {% if content_type == 'files' and not item.is_vip and item.download and item.status == 'approved' %}
+                <button class="action-btn offline-btn" title="حفظ PDF على الجهاز" aria-label="حفظ PDF على الجهاز" data-src="{{ item.download }}" data-title="{{ item.title }}" onclick="saveAllowedPdf(this)"><i class="fa-solid fa-floppy-disk"></i></button>
+                {% endif %}
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <div style="text-align:center; padding:50px 20px; color:var(--text-muted); background:var(--bg-card); border-radius:var(--radius-lg); border:1px dashed var(--border);">
+            <i class="fa-solid fa-folder-open" style="font-size:2.5rem; margin-bottom:15px; color:var(--border);"></i>
+            <div style="font-size:1rem; font-weight:700;">لا توجد عناصر متاحة حالياً.</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div style="margin-top:50px; background:var(--bg-card); border-radius:var(--radius-lg); padding:30px 25px; border:1px solid var(--border);">
+        <div style="font-size:1.1rem; font-weight:900; margin-bottom:20px; display:flex; align-items:center; gap:8px;">
+            <div style="width:35px; height:35px; background:var(--primary-light); color:var(--primary); border-radius:10px; display:flex; align-items:center; justify-content:center;"><i class="fa-solid fa-comments"></i></div>
+            استفسارات الطلاب
+        </div>
+        <div id="qaSuccessAlert" style="background:var(--accent-light); color:var(--accent); padding:12px; border-radius:10px; margin-bottom:15px; display:none; font-weight:bold;"><i class="fa-solid fa-check-circle"></i> تم إرسال استفسارك بنجاح!</div>
+        <form onsubmit="handleQuestionSubmit(event)" style="margin-bottom:30px;">
+            <input type="hidden" id="qa_subject_id" value="{{ subject.id }}">
+            <input type="hidden" id="qa_chapter_name" value="{{ chapter.name }}">
+            <input type="text" id="qa_student_name" placeholder="الاسم (اختياري)" class="qa-input-field" value="{{ student_name or '' }}">
+            <textarea id="qa_question_text" rows="2" placeholder="اكتب سؤالك بوضوح..." required class="qa-input-field"></textarea>
+            <button type="submit" id="qaSubmitBtn" class="btn-calc-action" style="background:var(--primary);"><i class="fa-solid fa-paper-plane"></i> طرح السؤال</button>
+        </form>
+        <div style="display:flex; flex-direction:column; gap:15px;">
+            {% if questions %}
+                {% for q in questions %}
+                <div style="background:var(--bg-body); border-radius:14px; padding:15px; border:1px solid var(--border);">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                        <strong style="color:var(--text-main);"><i class="fa-solid fa-user-circle" style="color:var(--primary);"></i> {{ q.student_name }}</strong>
+                        {% if is_admin %}<button onclick="deleteQuestionDirect({{ q.id }}, this)" style="color:var(--danger); background:none; border:none; cursor:pointer;"><i class="fa-solid fa-trash"></i></button>{% endif %}
+                    </div>
+                    <p style="margin:0 0 10px; line-height:1.5;">{{ q.question_text }}</p>
+                    {% if q.is_answered %}
+                        <div style="background:var(--accent-light); border-right:3px solid var(--accent); padding:10px; border-radius:8px;">
+                            <div style="font-weight:bold; color:var(--accent); font-size:0.85rem; margin-bottom:5px;"><i class="fa-solid fa-reply"></i> رد الأكاديمية:</div>
+                            <div style="margin:0; font-size:0.95rem;">{{ q.answer_text }}</div>
+                        </div>
+                    {% elif is_admin or is_assistant %}
+                        <textarea id="inline_reply_{{ q.id }}" rows="1" placeholder="اكتب الرد..." class="qa-input-field" style="margin-bottom:5px;"></textarea>
+                        <button onclick="submitInlineReply({{ q.id }})" class="btn-calc-outline" style="border-color:var(--accent); color:var(--accent); padding:8px;"><i class="fa-solid fa-check"></i> نشر الرد</button>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <div style="text-align:center; color:var(--text-muted); font-size:0.9rem; padding:15px; border:1px dashed var(--border); border-radius:12px;">لا توجد استفسارات منشورة. كن أول من يسأل!</div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+    {% endif %}
+</div>

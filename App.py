@@ -7,22 +7,29 @@ import json
 import ssl
 import base64
 import requests
+import hashlib
+from pathlib import Path
 from datetime import datetime, timedelta
 from functools import wraps
 from flask import (
     Flask, render_template, request, jsonify,
     send_from_directory, send_file, redirect, url_for, session,
-    make_response
+    make_response, g
 )
 from urllib.parse import quote as _url_quote, unquote as _url_unquote
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import CheckConstraint, Uuid, func
+from sqlalchemy import CheckConstraint, Uuid, func, inspect
 from sqlalchemy.sql import text
+from sqlalchemy.orm import joinedload, load_only
 from groq import Groq
 from werkzeug.security import generate_password_hash, check_password_hash
 import math
 
 app = Flask(__name__)
+_ASSET_NAMES = ('academy.js', 'academy.css')
+_ASSET_VERSION = hashlib.sha256(b''.join(
+    (Path(app.static_folder) / name).read_bytes() for name in _ASSET_NAMES)).hexdigest()[:16]
+
 app.secret_key = os.environ.get('SECRET_KEY') or os.urandom(32)
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=14)
 
@@ -159,7 +166,7 @@ class Subject(db.Model):
     __table_args__ = (db.UniqueConstraint('college', 'year', 'term', 'name',
                                            name='uq_subject_college_year_term_name'),)
 
-    def to_dict(self):
+    def to_dict(self, counts=None):
         return {
             "id": self.id,
             "name": self.name,
@@ -168,8 +175,8 @@ class Subject(db.Model):
             # دون تغيير الصف المخزن حتى لا تنكسر روابط الدروس/الأسئلة.
             "year": _display_year(self.year),
             "term": self.term,
-            "lesson_count": _subject_lesson_count(self),
-            "question_count": _subject_question_count(self),
+            "lesson_count": counts[0] if counts else _subject_lesson_count(self),
+            "question_count": counts[1] if counts else _subject_question_count(self),
             "created_at": self.created_at.strftime("%Y-%m-%d %H:%M") if self.created_at else ""
         }
 
@@ -187,17 +194,12 @@ class DoctorOpinion(db.Model):
     status = db.Column(db.String(20), default='pending')  # pending / approved / rejected
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
-    def to_dict(self, viewer_id=None, include_real_author=False):
-        likes = DoctorOpinionVote.query.filter_by(opinion_id=self.id, value=1).count()
-        dislikes = DoctorOpinionVote.query.filter_by(opinion_id=self.id, value=-1).count()
-        user_vote = 0
-        if viewer_id:
-            v = DoctorOpinionVote.query.filter_by(opinion_id=self.id, student_id=viewer_id).first()
-            user_vote = v.value if v else 0
-        author = None
-        if not self.anonymous:
-            s = Student.query.get(self.student_id)
-            author = s.name if s else None
+    def to_dict(self, viewer_id=None, include_real_author=False, *, votes=None, authors=None):
+        if votes is None:
+            return _opinion_list([self], viewer_id, include_real_author)[0]
+        likes, dislikes, user_vote = votes.get(self.id, (0, 0, 0))
+        student = authors.get(self.student_id)
+        author = student.name if student and not self.anonymous else None
         result = {
             "id": self.id,
             "doctor_name": self.doctor_name,
@@ -213,9 +215,8 @@ class DoctorOpinion(db.Model):
             "created_at": self.created_at.strftime("%Y-%m-%d %H:%M") if self.created_at else ""
         }
         if include_real_author:
-            s = Student.query.get(self.student_id)
-            result["student_name"] = s.name if s else ""
-            result["student_username"] = s.username if s else ""
+            result["student_name"] = student.name if student else ""
+            result["student_username"] = student.username if student else ""
         return result
 
 class DoctorOpinionVote(db.Model):
@@ -227,6 +228,28 @@ class DoctorOpinionVote(db.Model):
     value = db.Column(db.Integer, nullable=False)  # 1 = لايك، -1 = ديسلايك
     __table_args__ = (db.UniqueConstraint('opinion_id', 'student_id',
                                            name='uq_opinion_vote'),)
+
+def _students_by_id(ids):
+    ids = {uid for uid in ids if uid is not None}
+    if not ids:
+        return {}
+    return {row.id: row for row in db.session.query(Student.id, Student.name, Student.username)
+            .filter(Student.id.in_(ids))}
+
+
+def _opinion_list(rows, viewer_id, include_real_author=False):
+    if not rows:
+        return []
+    vote = DoctorOpinionVote
+    totals = db.session.query(
+        vote.opinion_id, func.count(vote.id).filter(vote.value == 1),
+        func.count(vote.id).filter(vote.value == -1),
+        func.coalesce(func.max(vote.value).filter(vote.student_id == viewer_id), 0)
+    ).filter(vote.opinion_id.in_([row.id for row in rows])).group_by(vote.opinion_id)
+    votes = {row[0]: row[1:] for row in totals}
+    authors = _students_by_id(row.student_id for row in rows if include_real_author or not row.anonymous)
+    return [row.to_dict(viewer_id, include_real_author, votes=votes, authors=authors) for row in rows]
+
 
 class Store(db.Model):
     """متجر داخل «خدمات»: اسم + وصف + رقم واتساب + مدير + حالة + صورة.
@@ -242,9 +265,11 @@ class Store(db.Model):
     created_by = db.Column(db.Integer, nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
-    def to_dict(self):
-        manager = Student.query.get(self.manager_id) if self.manager_id else None
-        product_count = Product.query.filter_by(store_id=self.id).count()
+    def to_dict(self, managers=None, counts=None):
+        if counts is None:
+            return _store_list([self])[0]
+        manager = managers.get(self.manager_id)
+        product_count = counts.get(self.id, 0)
         return {
             "id": self.id,
             "name": self.name,
@@ -258,6 +283,15 @@ class Store(db.Model):
             "product_count": product_count,
             "created_at": self.created_at.strftime("%Y-%m-%d %H:%M") if self.created_at else ""
         }
+
+def _store_list(stores):
+    if not stores:
+        return []
+    managers = _students_by_id(store.manager_id for store in stores)
+    counts = dict(db.session.query(Product.store_id, func.count(Product.id))
+                  .filter(Product.store_id.in_([s.id for s in stores])).group_by(Product.store_id).all())
+    return [store.to_dict(managers, counts) for store in stores]
+
 
 class Product(db.Model):
     """منتج في متجر: اسم + سعر (عدد صحيح) + عملة (YER/SAR/USD، الافتراضي YER)
@@ -571,11 +605,15 @@ def _sync_profile_to_plan(user, plan):
     db.session.commit()
     return profile
 
-def _plans_with_progress(user):
+def _plans_with_progress(user, plans=None):
     """كل خطط الطالب مع تقدم كل خطة (متقَن / إجمالي مسارها)."""
-    plans = LanguagePlan.query.filter_by(student_id=user.id).order_by(LanguagePlan.id).all()
+    if plans is None:
+        plans = LanguagePlan.query.filter_by(student_id=user.id).order_by(LanguagePlan.id).all()
+    if not plans:
+        return []
     totals = _word_counts_by_track()
-    return [p.to_dict(mastered=_mastered_count(user.id, p.track),
+    mastered = _mastered_by_track(user.id)
+    return [p.to_dict(mastered=mastered.get(p.track, 0),
                       total_in_track=totals.get(p.track, 0)) for p in plans]
 
 def _get_or_create_user_profile(student_id):
@@ -590,6 +628,16 @@ def _get_or_create_user_profile(student_id):
 def _language_level(mastered_count):
     """مستوى اللغة: كل 100 كلمة متقَنة = مستوى. 0-99 → 1، 100-199 → 2 ..."""
     return math.floor((mastered_count or 0) / 100) + 1
+
+def _mastered_by_track(student_id):
+    counts = dict.fromkeys(LANGUAGE_TRACKS, 0)
+    rows = (db.session.query(LanguageWord.track, func.count(UserLanguageWord.id))
+            .join(UserLanguageWord, UserLanguageWord.word_id == LanguageWord.id)
+            .filter(UserLanguageWord.student_id == student_id, UserLanguageWord.state == 'mastered')
+            .group_by(LanguageWord.track))
+    counts.update(rows.all())
+    return counts
+
 
 def _mastered_count(student_id, track):
     return (db.session.query(UserLanguageWord)
@@ -946,6 +994,13 @@ class QuizQuestion(db.Model):
             "status": self.status or 'approved'
         }
 
+class QuizMistake(db.Model):
+    """Only question IDs are stored. Recheck access before each practice session."""
+    __tablename__ = 'quiz_mistakes'
+    student_id = db.Column(db.Integer, db.ForeignKey('students.id', ondelete='CASCADE'), primary_key=True)
+    question_id = db.Column(db.Integer, db.ForeignKey('quiz_questions.id', ondelete='CASCADE'), primary_key=True)
+
+
 class QuizAttempt(db.Model):
     __tablename__ = 'quiz_attempts'
     id = db.Column(db.Integer, primary_key=True)
@@ -971,6 +1026,16 @@ class QuizAttempt(db.Model):
             "created_at": self.created_at.strftime("%Y-%m-%d %H:%M") if self.created_at else ""
         }
 
+def _ensure_column(table, name, kind):
+    if db.engine.dialect.name == 'sqlite':
+        if name in {col['name'] for col in inspect(db.session.connection()).get_columns(table)}:
+            return
+        statement = f"ALTER TABLE {table} ADD COLUMN {name} {kind}"
+    else:
+        statement = f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {name} {kind}"
+    db.session.execute(db.text(statement))
+
+
 with app.app_context():
     try:
         db.create_all()
@@ -978,24 +1043,24 @@ with app.app_context():
         # ولا يضيف أعمدة لجداول موجودة، فأي استعلام على Student كان سيسقط التشغيل
         # (خطأ: column students.supervisor_college does not exist).
         try:
-            db.session.execute(db.text("ALTER TABLE students ADD COLUMN IF NOT EXISTS supervisor_college VARCHAR(150)"))
-            db.session.execute(db.text("ALTER TABLE students ADD COLUMN IF NOT EXISTS supervisor_specialization VARCHAR(150)"))
-            db.session.execute(db.text("ALTER TABLE custom_lessons ADD COLUMN IF NOT EXISTS college VARCHAR(150)"))
-            db.session.execute(db.text("ALTER TABLE quiz_questions ADD COLUMN IF NOT EXISTS college VARCHAR(150)"))
+            _ensure_column('students', 'supervisor_college', 'VARCHAR(150)')
+            _ensure_column('students', 'supervisor_specialization', 'VARCHAR(150)')
+            _ensure_column('custom_lessons', 'college', 'VARCHAR(150)')
+            _ensure_column('quiz_questions', 'college', 'VARCHAR(150)')
             # أعمدة ربط المواد ككيانات: create_all لا يضيف أعمدة لجداول موجودة
-            db.session.execute(db.text("ALTER TABLE custom_lessons ADD COLUMN IF NOT EXISTS subject_id INTEGER"))
-            db.session.execute(db.text("ALTER TABLE quiz_questions ADD COLUMN IF NOT EXISTS subject_id INTEGER"))
-            db.session.execute(db.text("ALTER TABLE students ADD COLUMN IF NOT EXISTS supervisor_subject_id INTEGER"))
+            _ensure_column('custom_lessons', 'subject_id', 'INTEGER')
+            _ensure_column('quiz_questions', 'subject_id', 'INTEGER')
+            _ensure_column('students', 'supervisor_subject_id', 'INTEGER')
             # الصورة الرمزية للحساب: create_all() لا يضيف أعمدة لجداول موجودة.
-            db.session.execute(db.text("ALTER TABLE students ADD COLUMN IF NOT EXISTS avatar VARCHAR(32)"))
+            _ensure_column('students', 'avatar', 'VARCHAR(32)')
             # أعمدة «خدمات» الجديدة: create_all() لا يضيف أعمدة لجداول موجودة،
             # والمنتجات القديمة بلا عملة تُعامل كريال يمني (YER).
-            db.session.execute(db.text("ALTER TABLE stores ADD COLUMN IF NOT EXISTS image_url VARCHAR(500)"))
-            db.session.execute(db.text("ALTER TABLE products ADD COLUMN IF NOT EXISTS currency VARCHAR(10)"))
+            _ensure_column('stores', 'image_url', 'VARCHAR(500)')
+            _ensure_column('products', 'currency', 'VARCHAR(10)')
             db.session.execute(db.text("UPDATE products SET currency = 'YER' WHERE currency IS NULL"))
             # علم «محتوى VIP» على الدروس: create_all() لا يضيف أعمدة لجداول
             # موجودة، والقديم كله مجاني (False).
-            db.session.execute(db.text("ALTER TABLE custom_lessons ADD COLUMN IF NOT EXISTS is_vip BOOLEAN"))
+            _ensure_column('custom_lessons', 'is_vip', 'BOOLEAN')
             db.session.execute(db.text("UPDATE custom_lessons SET is_vip = FALSE WHERE is_vip IS NULL"))
             # توسيع عمود الدور إلى VARCHAR(50): قيمة specialization_supervisor طولها 25 حرفاً
             # فلا تتسع في VARCHAR(20) وكان الحفظ يفشل بخطأ 500. يُتخطى على SQLite، وآمن عند
@@ -1028,12 +1093,10 @@ with app.app_context():
         except Exception as _mig_e:
             db.session.rollback()
             print(f"تعذر ترحيل الأعمدة الجديدة (تجاهل — قد تكون قاعدة بيانات محلية): {_mig_e}", flush=True)
-        students = Student.query.all()
-        for s in students:
-            if not UserProfile.query.filter_by(student_id=s.id).first():
-                profile = UserProfile(student_id=s.id)
-                db.session.add(profile)
-
+        missing_profiles = db.session.query(Student.id).outerjoin(
+            UserProfile, UserProfile.student_id == Student.id
+        ).filter(UserProfile.student_id.is_(None))
+        db.session.add_all(UserProfile(student_id=uid) for uid, in missing_profiles.all())
         db.session.commit()
 
     except Exception as e:
@@ -1078,7 +1141,7 @@ with app.app_context():
 # حتى لا يُسقط أي خطأ بياناتٍ التشغيل أبداً، وهي خاملة (idempotent) عند إعادة التشغيل.
 with app.app_context():
     try:
-        _subject_keys = set()
+        _subjects = {(s.college, s.year, s.term, s.name): s for s in Subject.query.all()}
         for _model in (CustomLesson, QuizQuestion):
             for _college, _year, _term, _sname in db.session.query(
                     _model.college, _model.year, _model.term, _model.subject_name).distinct().all():
@@ -1089,12 +1152,10 @@ with app.app_context():
                 if not _year or not _term:
                     continue
                 _key = (_college, _year, _term, _sname)
-                if _key in _subject_keys:
-                    continue
-                _subject_keys.add(_key)
-                if not Subject.query.filter_by(college=_college, year=_year, term=_term, name=_sname).first():
-                    db.session.add(Subject(name=_sname, college=_college, year=_year, term=_term))
-        db.session.commit()
+                if _key not in _subjects:
+                    _subjects[_key] = Subject(name=_sname, college=_college, year=_year, term=_term)
+                    db.session.add(_subjects[_key])
+        db.session.flush()
         # ربط الصفوف التي بلا subject_id بمادتها المطابقة
         for _model in (CustomLesson, QuizQuestion):
             for _row in _model.query.filter(_model.subject_id == None).all():
@@ -1104,10 +1165,11 @@ with app.app_context():
                 _sname = (_row.subject_name or '').strip() or 'عام'
                 if not _year or not _term:
                     continue
-                _subj = Subject.query.filter_by(college=_college, year=_year, term=_term, name=_sname).first()
+                _subj = _subjects.get((_college, _year, _term, _sname))
                 if _subj:
                     _row.subject_id = _subj.id
         db.session.commit()
+        del _subjects
         print("تم بذر المواد وربط الدروس والأسئلة بها", flush=True)
     except Exception as e:
         db.session.rollback()
@@ -1122,7 +1184,10 @@ def get_current_user():
     uid = session.get('student_id')
     if not uid:
         return None
-    return Student.query.get(uid)
+    if getattr(g, 'account_id', None) != uid:
+        g.account = db.session.get(Student, uid)
+        g.account_id = uid
+    return g.account
 
 def admin_required(f):
     @wraps(f)
@@ -1167,6 +1232,9 @@ def _scope_query(query, user, model):
 
 def _subject_college_info(subject_id):
     """كلية واسم مادة معرّف مادة ما (year_term_subject) من صفوف الدروس أو الأسئلة."""
+    if str(subject_id).isdecimal() and len(str(subject_id)) <= 10 and int(subject_id) < 2**31:
+        subject = db.session.get(Subject, int(subject_id))
+        return (subject.college, subject.name) if subject else None
     for model in (CustomLesson, QuizQuestion):
         for row in model.query.with_entities(model.year, model.term, model.subject_name, model.college).all():
             sid = f"{row.year}_{row.term}_{row.subject_name}".replace(" ", "_")
@@ -1180,7 +1248,8 @@ def _question_in_scope(q, user):
     if not info:
         return False
     college, subject_name = info
-    return _in_scope(user, college, subject_name)
+    number = int(q.subject_id) if q.subject_id.isdecimal() else None
+    return _in_scope(user, college, subject_name, number)
 
 def admin_or_supervisor_required(f):
     @wraps(f)
@@ -1260,15 +1329,22 @@ def _vip_grant_is_active(grant):
         return False
     return grant.expires_at is None or grant.expires_at > datetime.utcnow()
 
+def _active_scopes(user):
+    # Per request only. Grants can expire or be revoked between navigations.
+    if getattr(g, 'grant_owner', None) != user.id:
+        g.grant_scopes = {(v.scope_type, str(v.scope_key))
+                          for v in VipGrant.query.filter_by(student_id=user.id).all()
+                          if _vip_grant_is_active(v)}
+        g.grant_owner = user.id
+    return g.grant_scopes
+
 def _has_vip_grant(user, scope_type, scope_key):
     """هل لدى المستخدم منح VIP نشط يغطي الهدف؟ الأدمن والمساعد معفيان."""
     if not user:
         return False
     if user.role in ('admin', 'assistant'):
         return True
-    now = datetime.utcnow()
-    grants = VipGrant.query.filter_by(student_id=user.id, scope_type=scope_type, scope_key=str(scope_key)).all()
-    return any(g.expires_at is None or g.expires_at > now for g in grants)
+    return (scope_type, str(scope_key)) in _active_scopes(user)
 
 def _lesson_vip_locked(user, lesson):
     """هل هذا الدرس VIP ومغلق أمام المستخدم؟ منح محتوى على الدرس نفسه أو
@@ -1292,9 +1368,11 @@ def _quiz_chapter_locked(user, subject_id=None, subject_name=None, chapter_name=
         return False
     if user and user.role in ('admin', 'assistant'):
         return False
-    q = CustomLesson.query.filter_by(content_type='quiz', chapter_name=chapter_name, is_vip=True)
+    q = _catalog_query(CustomLesson, user).filter_by(content_type='quiz', chapter_name=chapter_name, is_vip=True)
     if subject_id:
-        q = q.filter_by(subject_id=subject_id)
+        q = q.filter(db.or_(CustomLesson.subject_id == subject_id,
+                            db.and_(CustomLesson.subject_id.is_(None), CustomLesson.subject_name == subject_name,
+                                    CustomLesson.college == college)))
     elif subject_name:
         q = q.filter_by(subject_name=subject_name)
         if college:
@@ -1340,11 +1418,26 @@ def _vip_scope_label(scope_type, scope_key):
         return str(scope_key)
     return str(scope_key)
 
-def _serialize_vip_grant(grant):
+def _grant_list(grants):
+    students = _students_by_id(grant.student_id for grant in grants)
+    labels = {}
+    for scope, model, field in [('subject', Subject, Subject.name), ('content', CustomLesson, CustomLesson.title)]:
+        ids = {int(v.scope_key) for v in grants if v.scope_type == scope and v.scope_key.isdecimal()
+               and len(v.scope_key) <= 10 and int(v.scope_key) < 2**31}
+        if ids:
+            for key, name in db.session.query(model.id, field).filter(model.id.in_(ids)):
+                labels[scope, str(key)] = name
+    return [_serialize_vip_grant(v, students, labels) for v in grants]
+
+
+def _serialize_vip_grant(grant, students=None, labels=None):
     d = grant.to_dict()
-    d["scope_label"] = _vip_scope_label(grant.scope_type, grant.scope_key)
+    if labels is None or grant.scope_type == 'service':
+        d["scope_label"] = _vip_scope_label(grant.scope_type, grant.scope_key)
+    else:
+        d["scope_label"] = labels.get((grant.scope_type, grant.scope_key), grant.scope_key)
     d["is_active"] = _vip_grant_is_active(grant)
-    student = Student.query.get(grant.student_id)
+    student = students.get(grant.student_id) if students is not None else db.session.get(Student, grant.student_id)
     d["student_name"] = student.name if student else ""
     d["student_username"] = student.username if student else ""
     return d
@@ -1359,7 +1452,7 @@ def _check_session_account_active():
     uid = session.get('student_id')
     if not uid:
         return None
-    user = Student.query.get(uid)
+    user = get_current_user()
     if user and user.is_active:
         return None
     reason = 'banned' if (user and not user.is_active) else 'deleted'
@@ -1419,14 +1512,32 @@ def display_name(value):
 app.template_filter('display_name')(display_name)
 app.template_filter('display_year')(display_year)
 
-def get_platform_data(user):
+def _lesson_url(row):
+    sid = row.subject_id or f"{_display_year(row.year)}_{row.term}_{row.subject_name}".replace(" ", "_")
+    return url_for('home', subject=sid, type=row.content_type, chapter=row.chapter_name or "عام",
+                   _anchor=f"lesson-{row.id}")
+
+
+def _catalog_query(model, user):
+    query = model.query
+    if not user or user.role == 'student':
+        return query.filter_by(status='approved')
+    if user.role == 'assistant':
+        return query.filter((model.status == 'approved') | (model.created_by == user.id))
+    if user.role in SUPERVISOR_ROLES:
+        return query.filter((model.status == 'approved') | _scope_query(
+            model.query, user, model).whereclause)
+    return query if user.role == 'admin' else query.filter_by(status='approved')
+
+
+def get_platform_data(user, colleges=None, target=None):
     # البنية: كلية -> سنوات -> فصول دراسية -> مواد -> أنواع محتوى -> فصول -> دروس
     data = {}
     try:
         # الكليات المعروفة من جدول الكليات (مرتبة حسب الإضافة)؛
         # وأي كلية تظهر في محتوى قديم تُضاف تلقائياً حتى لا يضيع محتواها.
         try:
-            known_colleges = [c.name for c in College.query.order_by(College.id).all()]
+            known_colleges = [c["name"] for c in colleges] if colleges is not None else [c.name for c in College.query.order_by(College.id).all()]
         except Exception:
             known_colleges = []
         if not known_colleges:
@@ -1438,7 +1549,7 @@ def get_platform_data(user):
         # المواد الفارغة أيضاً على الصفحة الرئيسية مع حالة فارغة (Q1).
         _subjects_by_id = {}
         try:
-            _all_subjects = Subject.query.order_by(Subject.id).all()
+            _all_subjects = ([target] if target else Subject.query.order_by(Subject.id).all())
         except Exception:
             db.session.rollback()
             _all_subjects = []
@@ -1470,23 +1581,34 @@ def get_platform_data(user):
                     }
                 }
 
-        query = CustomLesson.query
-        if not user or user.role == 'student':
-            query = query.filter_by(status='approved')
-        elif user.role == 'assistant':
-            query = query.filter((CustomLesson.status == 'approved') | (CustomLesson.created_by == user.id))
-
-        lessons = query.order_by(CustomLesson.id.asc()).all()
-        quiz_query = QuizQuestion.query
-        if not user or user.role == 'student':
-            quiz_query = quiz_query.filter_by(status='approved')
-        elif user.role == 'assistant':
-            quiz_query = quiz_query.filter((QuizQuestion.status == 'approved') | (QuizQuestion.created_by == user.id))
-        quiz_groups = quiz_query.with_entities(QuizQuestion.year, QuizQuestion.term, QuizQuestion.subject_name, QuizQuestion.chapter_name, QuizQuestion.college).distinct().all()
+        query = _catalog_query(CustomLesson, user)
+        quiz_query = _catalog_query(QuizQuestion, user)
+        if target:
+            # The browser has the catalogue already. Only read this chapter.
+            def in_chapter(q, model):
+                legacy = db.and_(model.subject_id.is_(None), model.college == target.college,
+                                 model.year == target.year, model.term == target.term,
+                                 model.subject_name == target.name)
+                chapter = func.coalesce(func.nullif(func.trim(model.chapter_name), ''), 'عام')
+                return q.filter(db.or_(model.subject_id == target.id, legacy),
+                                chapter == request.args['chapter'])
+            query = in_chapter(query, CustomLesson).filter_by(content_type=request.args['type'])
+            quiz_query = in_chapter(quiz_query, QuizQuestion)
+        # Keep URLs and notes out of the initial catalogue. Only the open chapter needs them.
+        lessons = query.options(load_only(
+            CustomLesson.id, CustomLesson.title, CustomLesson.status, CustomLesson.is_vip,
+            CustomLesson.year, CustomLesson.term, CustomLesson.college, CustomLesson.subject_id,
+            CustomLesson.subject_name, CustomLesson.chapter_name, CustomLesson.content_type
+        )).order_by(CustomLesson.id).all()
+        fields = (QuizQuestion.year, QuizQuestion.term, QuizQuestion.subject_name,
+                  QuizQuestion.chapter_name, QuizQuestion.college, QuizQuestion.subject_id)
+        quiz_groups = [] if target and request.args['type'] != 'quiz' else (
+            quiz_query.with_entities(*fields, func.count(QuizQuestion.id).label('n'))
+            .group_by(*fields).order_by(func.min(QuizQuestion.id)).all())
         for item in [*lessons, *quiz_groups]:
             # الدروس المرتبطة بمادة تُحلّ عبر subject_id (الكلية/السنة/الترم/
             # الاسم من صف المادة نفسه)؛ أما الصفوف بلا رابط فتُجمّع بالنص كما قبل.
-            _linked = _subjects_by_id.get(item.subject_id) if isinstance(item, CustomLesson) else None
+            _linked = _subjects_by_id.get(item.subject_id)
             if _linked is not None:
                 college = (_linked.college or '').strip() or "كلية الهندسة"
                 year = YEAR_NAME_FIXES.get((_linked.year or '').strip(), (_linked.year or '').strip())
@@ -1529,65 +1651,32 @@ def get_platform_data(user):
                 subj_data["types"][c_type] = {"chapters": {}}
 
             if chapter not in subj_data["types"][c_type]["chapters"]:
-                subj_data["types"][c_type]["chapters"][chapter] = {"name": chapter, "lessons": []}
+                subj_data["types"][c_type]["chapters"][chapter] = {"name": chapter, "lessons": [], "has_vip": False, "vip_locked": False}
 
             if not isinstance(item, CustomLesson):
+                subj_data["question_count"] = subj_data.get("question_count", 0) + item.n
                 continue
-            lesson_dict = {
-                "id": item.id,
-                "title": item.title,
-                "notes": item.notes or "",
-                "status": item.status,
-                "is_vip": bool(item.is_vip),
-                "vip_locked": _lesson_vip_locked(user, item),
-                "custom_id": item.id
-            }
-            if c_type == "videos":
-                lesson_dict["video"] = item.url or ""
-                lesson_dict["download"] = item.download_url or ""
-            elif c_type == "files":
-                lesson_dict["file"] = item.url or item.download_url or ""
-                lesson_dict["download"] = item.download_url or ""
-            if lesson_dict["vip_locked"]:
-                # الروابط نفسها لا تظهر أبداً في الصفحة للدرس المقفل — الكتالوج
-                # كاملاً مضمّن JSON في الصفحة للبحث، فأي رابط باقٍ فيه يُستخرج
-                # من مصدر الصفحة ويفتح المحتوى المدفوع دون منح.
-                lesson_dict["video"] = ""
-                lesson_dict["file"] = ""
-                lesson_dict["download"] = ""
-
-            subj_data["types"][c_type]["chapters"][chapter]["lessons"].append(lesson_dict)
+            group = subj_data["types"][c_type]["chapters"][chapter]
+            group["has_vip"] |= bool(item.is_vip)
+            group["vip_locked"] |= _lesson_vip_locked(user, item)
+            group["lessons"].append({"id": item.id, "title": item.title})
             subj_data["lesson_count"] = subj_data.get("lesson_count", 0) + 1
             if c_type == "videos":
                 subj_data["video_count"] = subj_data.get("video_count", 0) + 1
             elif c_type == "files":
                 subj_data["file_count"] = subj_data.get("file_count", 0) + 1
 
-        # عدد أسئلة الاختبار لكل مادة (استعلامان مجمّعان فقط — لبطاقات المواد «N درس · M سؤال»)
-        try:
-            _qc = dict(db.session.query(QuizQuestion.subject_id, func.count(QuizQuestion.id)).filter(QuizQuestion.subject_id.isnot(None)).group_by(QuizQuestion.subject_id).all())
-            _qc_legacy = {(r[0], r[1], r[2], r[3]): r[4] for r in db.session.query(QuizQuestion.college, QuizQuestion.year, QuizQuestion.term, QuizQuestion.subject_name, func.count(QuizQuestion.id)).filter(QuizQuestion.subject_id.is_(None)).group_by(QuizQuestion.college, QuizQuestion.year, QuizQuestion.term, QuizQuestion.subject_name).all()}
-        except Exception:
-            db.session.rollback()
-            _qc, _qc_legacy = {}, {}
-
         for c in data.values():
             for y in c["years"].values():
                 for t in y["terms"].values():
                     t["subjects"] = list(t["subjects"].values())
                     for s in t["subjects"]:
-                        # شارة VIP على الفصل: أي درس VIP مغلق فيه يقفل الفصل كله
-                        # (للفيديو/الملف تُقفل الدروس المغلقة فردياً داخل الفصل،
-                        # وللاختبار يُقفل زر «بدء الاختبار» كاملاً).
-                        for _ctype in ("videos", "files", "quiz"):
-                            for _ch in s["types"][_ctype]["chapters"].values():
-                                _ch_lessons = _ch.get("lessons", [])
-                                _ch["has_vip"] = any(l.get("is_vip") for l in _ch_lessons)
-                                _ch["vip_locked"] = any(l.get("vip_locked") for l in _ch_lessons)
-                        s["types"]["videos"]["chapters"] = list(s["types"]["videos"]["chapters"].values())
-                        s["types"]["files"]["chapters"] = list(s["types"]["files"]["chapters"].values())
-                        s["types"]["quiz"]["chapters"] = list(s["types"]["quiz"]["chapters"].values())
-                        s["question_count"] = _qc.get(s.get("subject_id"), 0) + _qc_legacy.get((s.get("college"), s.get("year"), s.get("term"), s.get("name")), 0)
+                        for kind in s["types"].values():
+                            kind["chapters"] = list(kind["chapters"].values())
+                        s.setdefault("question_count", 0)
+                        s["legacy_id"] = s["id"]
+                        if s["subject_id"] is not None:
+                            s["id"] = str(s["subject_id"])
                         # عدد الاختبارات = عدد فصول بنك الأسئلة في المادة (كل فصل اختبار مستقل)
                         s["test_count"] = len(s["types"]["quiz"]["chapters"])
                         s["has_vip"] = any(_ch.get("has_vip") for _ctype in ("videos", "files", "quiz") for _ch in s["types"][_ctype]["chapters"])
@@ -1628,6 +1717,9 @@ def get_platform_data(user):
 
 @app.after_request
 def add_header(response):
+    if (request.endpoint == 'static' and request.view_args.get('filename') in _ASSET_NAMES
+            and request.args.get('v') == _ASSET_VERSION and response.status_code == 200):
+        response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
     if request.path.startswith('/') and not request.path.startswith(('/static', '/audio/')):
         response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate, private'
         response.headers['Pragma'] = 'no-cache'
@@ -1641,7 +1733,34 @@ def add_header(response):
 # Main Routes
 # ==========================================
 
-def _build_dashboard_data(user):
+def _populate_chapter(chapter, user, content_type):
+    # No per-lesson requests and no resource URLs in the global search index.
+    ids = [item["id"] for item in chapter["lessons"]]
+    if not ids or content_type == "quiz":
+        return
+    rows = _catalog_query(CustomLesson, user).filter(CustomLesson.id.in_(ids)).all()
+    completed, favorites = set(), set()
+    if user:
+        completed = {lid for lid, in db.session.query(Progress.lesson_id).filter(
+            Progress.student_id == user.id, Progress.status == "completed", Progress.lesson_id.in_(ids))}
+        favorites = {lid for lid, in db.session.query(Favorite.lesson_id).filter(
+            Favorite.student_id == user.id, Favorite.lesson_id.in_(ids))}
+    lessons = []
+    for row in sorted(rows, key=lambda row: row.id):
+        locked = _lesson_vip_locked(user, row)
+        item = dict(id=row.id, title=row.title, status=row.status, is_vip=bool(row.is_vip),
+                    vip_locked=locked, completed=row.id in completed, favorite=row.id in favorites)
+        if not locked:
+            item.update(notes=row.notes or "", download=row.download_url or "")
+            if content_type == "videos":
+                item["video"] = row.url or ""
+            elif content_type == "files":
+                item["file"] = row.url or row.download_url or ""
+        lessons.append(item)
+    chapter["lessons"] = lessons
+
+
+def _build_dashboard_data(user, data):
     """بيانات لوحة الرئيسية للطالب (تُضمَّن JSON في DASH_DATA وتُعرض Jinja):
     نقاط/مستوى/تتابع + مواد بدأها + «تابع من حيث توقفت» (أحدث 3:
     دروس بتقدم >0 وآخر محاولات اختبار). لا قيم تجريبية — كلها من قاعدة البيانات."""
@@ -1661,23 +1780,16 @@ def _build_dashboard_data(user):
         # مواد بدأها الطالب: أزواج (كلية، مادة) مميزة لها أي صف تقدم.
         started_pairs = db.session.query(CustomLesson.college, CustomLesson.subject_name).join(
             Progress, Progress.lesson_id == CustomLesson.id).filter(
-            Progress.student_id == user.id).distinct().all()
+            Progress.student_id == user.id, Progress.progress_percent > 0).distinct().all()
         items = []
-        prog_rows = (Progress.query.filter_by(student_id=user.id)
+        prog_rows = (Progress.query.options(joinedload(Progress.lesson)).filter_by(student_id=user.id)
                      .filter(Progress.progress_percent > 0)
                      .order_by(Progress.last_accessed.desc()).limit(3).all())
         for pr in prog_rows:
             lesson = pr.lesson
             if not lesson:
                 continue
-            url = None
-            subj_id = getattr(lesson, 'subject_id', None)
-            if not subj_id:
-                subj = Subject.query.filter_by(name=lesson.subject_name).first()
-                subj_id = subj.id if subj else None
-            if subj_id:
-                url = ('/?subject=' + _url_quote(str(subj_id)) + '&type=' + _url_quote(lesson.content_type or 'videos')
-                       + '&chapter=' + _url_quote(lesson.chapter_name or 'عام'))
+            url = _lesson_url(lesson)
             items.append({
                 "kind": "lesson",
                 "title": lesson.title or "",
@@ -1690,9 +1802,12 @@ def _build_dashboard_data(user):
                     .order_by(QuizAttempt.created_at.desc()).limit(3).all())
         for a in attempts:
             url = None
-            subj = Subject.query.filter_by(name=a.subject_name).first() if a.subject_name else None
-            if subj:
-                url = ('/?subject=' + _url_quote(str(subj.id)) + '&type=quiz&chapter=' + _url_quote(a.chapter_name or ''))
+            candidates = [s for c in data.values() for y in c["years"].values()
+                          for t in y["terms"].values() for s in t["subjects"]
+                          if s["name"] == a.subject_name and
+                          any(ch["name"] == a.chapter_name for ch in s["types"]["quiz"]["chapters"])]
+            if len(candidates) == 1:
+                url = ('/?subject=' + _url_quote(candidates[0]["id"]) + '&type=quiz&chapter=' + _url_quote(a.chapter_name or ''))
             items.append({
                 "kind": "quiz",
                 "title": (a.subject_name or "") + (" — " + a.chapter_name if a.chapter_name else ""),
@@ -1724,29 +1839,36 @@ def _build_dashboard_data(user):
 @app.route('/')
 def home():
     user = get_current_user()
-    data = get_platform_data(user)
-    catalog_error = data is None
-    data = data or {}
-
+    fragment = (request.headers.get('X-Academy-Fragment') == '1' and
+                (request.args.get('page') == 'services' or
+                 (request.args.get('chapter') and request.args.get('subject')
+                  and request.args.get('type') in ('videos', 'files'))))
+    if fragment and request.headers.get('X-Academy-Student') != str(user.id if user else ''):
+        return '', 409  # Restore the full shell if the active account changed.
+    template = '_academy_content.html' if fragment else 'index.html'
+    services_only = fragment and request.args.get('page') == 'services'
+    sid = request.args.get('subject', type=int)
+    target = (db.session.get(Subject, sid) if fragment and not services_only
+              and sid and 0 < sid < 2**31 else None)
     is_admin = (user.role == 'admin') if user else False
     is_assistant = (user.role == 'assistant') if user else False
     is_supervisor = (user.role in SUPERVISOR_ROLES) if user else False
     is_store_manager = (user.role == 'store_manager') if user else False
 
     try:
-        colleges = [c.to_dict() for c in College.query.order_by(College.id).all()]
+        colleges = [] if services_only or target else [c.to_dict() for c in College.query.order_by(College.id).all()]
     except Exception:
         db.session.rollback()
         colleges = []
     if not colleges:
         colleges = [{"id": 0, "name": "كلية الهندسة"}]
 
-    try:
-        updates = PlatformUpdate.query.order_by(PlatformUpdate.created_at.desc()).all()
-    except Exception:
-        db.session.rollback()
-        updates = []
-
+    data = {} if services_only else get_platform_data(user, colleges, target)
+    catalog_error = data is None
+    data = data or {}
+    closed = set()
+    if not fragment or services_only:
+        closed = {key for key, in db.session.query(VipService.service_key).filter_by(is_vip=True)}
     # عدد المواد في كل كلية (لبطاقة الكلية «N مواد») — محسوب من بيانات الكتالوج نفسها.
     _college_subject_counts = {}
     for _cname, _cdata in data.items():
@@ -1762,14 +1884,14 @@ def home():
     # يحفظ ترتيب الإدراج الرقمي كما بناه get_platform_data، مع هروب آمن
     # لعلامات HTML كما يفعل tojson (بلا فرز للمفاتيح).
     try:
-        catalog_json = json.dumps(data, ensure_ascii=False).replace('&', '\\u0026').replace('<', '\\u003c').replace('>', '\\u003e')
+        catalog_json = '{}' if fragment else json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('&', '\\u0026').replace('<', '\\u003c').replace('>', '\\u003e')
     except Exception:
         app.logger.exception("تعذر بناء catalog_json")
         catalog_json = '{}'
 
     view_context = {
+        'asset_version': _ASSET_VERSION,
         'catalog_error': catalog_error,
-        'updates': updates,
         'is_admin': is_admin,
         'is_assistant': is_assistant,
         'is_supervisor': is_supervisor,
@@ -1779,9 +1901,10 @@ def home():
         'supervisor_specialization': (user.supervisor_specialization or '') if user else '',
         'student_id': user.id if user else None,
         'student_name': user.name if user else None,
+        'student_avatar': user.avatar if user else None,
         'student_college': (user.college or '') if user else '',
         # بيانات لوحة الرئيسية للطالب (Jinja + DASH_DATA للمسار الجافاسكربتي).
-        'dash_data': _build_dashboard_data(user),
+        'dash_data': None if fragment else _build_dashboard_data(user, data),
         'colleges': colleges,
         'data': data,
         'catalog_json': catalog_json,
@@ -1789,10 +1912,11 @@ def home():
         # tojson يحفظ ترتيب القوائم كما هو (الفرز الأبجدي يطال مفاتيح القواميس فقط).
         'college_order': [c.get("name") for c in colleges],
         # خدمات VIP المغلقة حالياً + خدمات VIP التي يملك المستخدم منحاً عليها.
-        'vip_closed_services': [k for k in VIP_SERVICE_KEY_LIST if _service_is_vip(k)],
-        'my_vip_services': [g.scope_key for g in VipGrant.query.filter_by(student_id=user.id, scope_type='service').all() if _vip_grant_is_active(g)] if user else [],
+        'vip_closed_services': [k for k in VIP_SERVICE_KEY_LIST if k in closed],
+        'my_vip_services': sorted(key for scope, key in _active_scopes(user) if scope == 'service')
+                           if user and (not fragment or services_only) else [],
         # سبب إنهاء جلسة (حظر/حذف) يُعرض مرة واحدة بعد إنهاء الجلسة.
-        'terminated_reason': session.pop('terminated_reason', None),
+        'terminated_reason': None if fragment else session.pop('terminated_reason', None),
     }
 
     college_name = (request.args.get('college') or '').strip()
@@ -1803,23 +1927,27 @@ def home():
     chapter_name = request.args.get('chapter')
 
     if request.args.get('page') == 'services':
-        return render_template('index.html', view='services_hub', **view_context)
+        return render_template(template, view='services_hub', **view_context)
 
     if request.args.get('page') == 'profile':
-        return render_template('index.html', view='profile', **view_context)
+        return render_template(template, view='profile', **view_context)
 
     def _find_subject(sid):
         for c in data.values():
+            if college_name and c["name"] != college_name:
+                continue
             for y in c["years"].values():
                 for t in y["terms"].values():
                     for s in t["subjects"]:
-                        if s["id"] == sid:
+                        if sid in (s["id"], s["legacy_id"]):
                             return s
         return None
 
     def _find_year_term(yname, tname=None):
         # أول كلية تحوي هذه السنة (والترم إن حدّد) — كلية الهندسة أولاً لأنها بُذرت أولاً
         for c in data.values():
+            if college_name and c["name"] != college_name:
+                continue
             years = c["years"]
             if yname in years:
                 if tname is None:
@@ -1833,29 +1961,35 @@ def home():
         if s and content_type in s["types"]:
             for c in s["types"][content_type]["chapters"]:
                 if c["name"] == chapter_name:
-                    q_query = LessonQuestion.query.filter_by(subject_id=subject_id, chapter_name=chapter_name)
+                    _populate_chapter(c, user, content_type)
+                    q_query = LessonQuestion.query.filter(
+                        LessonQuestion.subject_id.in_([s["id"], s["legacy_id"]]),
+                        LessonQuestion.chapter_name == chapter_name)
                     if is_admin or is_assistant:
                         questions = q_query.order_by(LessonQuestion.is_answered.asc(), LessonQuestion.created_at.desc()).all()
                     else:
                         questions = q_query.filter_by(is_answered=True).order_by(LessonQuestion.created_at.desc()).all()
                     # فصل اختبار VIP مغلق: يُعرض صندوق القفل بدل زر البدء.
                     chapter_vip_locked = (content_type == 'quiz' and bool(c.get("vip_locked")))
-                    return render_template('index.html', view='content', subject=s, chapter=c, content_type=content_type, questions=questions, chapter_vip_locked=chapter_vip_locked, **view_context)
+                    return render_template(template, view='content', subject=s, chapter=c, content_type=content_type, questions=questions, chapter_vip_locked=chapter_vip_locked, **view_context)
+
+    if fragment:
+        return '', 409  # Stale catalogue or legacy spelling: fall back to a full navigation.
 
     if subject_id and content_type:
         s = _find_subject(subject_id)
         if s and content_type in s["types"]:
-            return render_template('index.html', view='chapters', subject=s, content_type=content_type, chapters=s["types"][content_type]["chapters"], **view_context)
+            return render_template(template, view='chapters', subject=s, content_type=content_type, chapters=s["types"][content_type]["chapters"], **view_context)
 
     if subject_id:
         s = _find_subject(subject_id)
         if s:
-            return render_template('index.html', view='select_type', subject=s, **view_context)
+            return render_template(template, view='select_type', subject=s, **view_context)
 
     if year and term:
         c, ydata = _find_year_term(year, term)
         if ydata:
-            return render_template('index.html', view='subjects', subjects=ydata["terms"][term]["subjects"], y_id=year, college_name=c["name"], **view_context)
+            return render_template(template, view='subjects', subjects=ydata["terms"][term]["subjects"], y_id=year, college_name=c["name"], **view_context)
 
     if year:
         c, ydata = _find_year_term(year)
@@ -1863,14 +1997,14 @@ def home():
             # فرز صريح عند العرض (حزام أمان فوق ترتيب get_platform_data):
             # مفاتيح القاموس وحدها لا تضمن الترتيب الرقمي 1، 2، 3.
             _terms_sorted = dict(sorted(ydata["terms"].items(), key=lambda kv: _term_order(kv[0])))
-            return render_template('index.html', view='terms', terms=_terms_sorted, y_id=year, college_name=c["name"], **view_context)
+            return render_template(template, view='terms', terms=_terms_sorted, y_id=year, college_name=c["name"], **view_context)
 
     if college_name and college_name in data:
         # فرز صريح عند العرض (حزام أمان فوق ترتيب get_platform_data).
         _years_sorted = dict(sorted(data[college_name]["years"].items(), key=lambda kv: _year_order(kv[0])))
-        return render_template('index.html', view='years', years=_years_sorted, college_name=college_name, **view_context)
+        return render_template(template, view='years', years=_years_sorted, college_name=college_name, **view_context)
 
-    return render_template('index.html', view='colleges', **view_context)
+    return render_template(template, view='colleges', **view_context)
 
 # ==========================================
 # Auth APIs (تسجيل الدخول والتسجيل)
@@ -2403,7 +2537,19 @@ def get_subjects():
         # «السنة الثالثة» قبل «السنة الثانية» فيعرض 1، 3، 2.
         rows = query.all()
         rows.sort(key=lambda s: ((s.college or ""), _year_order(s.year), _term_order(s.term), (s.name or "")))
-        return jsonify([s.to_dict() for s in rows])
+        def counts(model):
+            linked = db.session.query(model.subject_id, func.count(model.id)).filter(
+                model.subject_id.isnot(None)).group_by(model.subject_id)
+            fields = (model.college, model.year, model.term, model.subject_name)
+            legacy = db.session.query(*fields, func.count(model.id)).filter(
+                model.subject_id.is_(None)).group_by(*fields)
+            by_id = dict(linked.all())
+            by_name = {tuple(row[:4]): row[4] for row in legacy}
+            return {row.id: by_id.get(row.id, 0) + by_name.get(
+                (row.college, row.year, row.term, row.name), 0) for row in rows}
+
+        lessons, quizzes = counts(CustomLesson), counts(QuizQuestion)
+        return jsonify([row.to_dict((lessons[row.id], quizzes[row.id])) for row in rows])
     except Exception:
         db.session.rollback()
         return jsonify([])
@@ -2614,7 +2760,7 @@ def list_doctor_opinions():
             query = query.filter(DoctorOpinion.doctor_name.ilike(f"%{q}%"))
         viewer_id = session.get('student_id')
         opinions = query.order_by(DoctorOpinion.created_at.desc()).all()
-        return jsonify([o.to_dict(viewer_id=viewer_id) for o in opinions])
+        return jsonify(_opinion_list(opinions, viewer_id))
     except Exception:
         app.logger.exception("فشل جلب آراء الدكاترة")
         db.session.rollback()
@@ -2694,7 +2840,7 @@ def get_doctor_opinions_admin():
         opinions = query.order_by(
             db.case((DoctorOpinion.status == 'pending', 0), else_=1),
             DoctorOpinion.created_at.desc()).all()
-        return jsonify([o.to_dict(viewer_id=user.id, include_real_author=True) for o in opinions])
+        return jsonify(_opinion_list(opinions, user.id, True))
     except Exception:
         app.logger.exception("فشل جلب آراء الدكاترة للإدارة")
         db.session.rollback()
@@ -2841,62 +2987,99 @@ def remove_supervisor():
 
 @app.route('/api/quiz', methods=['GET'])
 def get_quiz():
-    chapter_name = request.args.get('chapter')
-    subject_name = request.args.get('subject')
     user = get_current_user()
+    questions, error = _quiz_rows(user, request.args)
+    if error:
+        return error
+    if request.args.get('practice') == '1':
+        if not user:
+            return jsonify(status='error', message='سجّل الدخول لمراجعة الأخطاء'), 401
+        missed = _missed_ids(user, questions)
+        questions = [q for q in questions if q.id in missed]
+    return jsonify([q.to_dict() for q in questions])
 
-    try:
-        # ترتيب ثابت حسب id: بدون ORDER BY كان Postgres يعيد الصفوف بترتيب غير
-        # مضمون يتغير بين الطلبات، فتظهر أسئلة الاختبار بترتيب مختلف في كل محاولة.
-        college_name = request.args.get('college')
-        query = QuizQuestion.query.order_by(QuizQuestion.id)
-        if chapter_name:
-            query = query.filter_by(chapter_name=chapter_name)
-        if college_name:
-            query = query.filter_by(college=college_name)
-        # لا نفلتر بالسنة/الترم: نصوصهما قد تختلف بين صفوف الدروس والأسئلة
-        # (مثلاً خطأ إملائي في "السنة الاولئ") فيعيد الفلتر صفر سؤال رغم وجود أسئلة.
-        if subject_name:
-            query = query.filter_by(subject_name=subject_name)
 
-        if not user or user.role == 'student':
-            query = query.filter_by(status='approved')
+def _quiz_rows(user, params):
+    chapter = params.get('chapter')
+    subject = params.get('subject')
+    college = params.get('college')
+    sid = params.get('subject_id')
+    if not isinstance(subject, str) or not isinstance(chapter, str) or not subject or not chapter:
+        return [], (jsonify(status='error', message='حدّد المادة والفصل'), 400)
+    query = _catalog_query(QuizQuestion, user).filter_by(chapter_name=chapter)
+    if sid:
+        if not str(sid).isdecimal() or len(str(sid)) > 10 or not 0 < int(sid) < 2**31:
+            return [], (jsonify(status='error', message='المادة غير صالحة'), 400)
+        sid = int(sid)
+        row = db.session.get(Subject, sid)
+        if not row or row.name != subject or row.college != college:
+            return [], (jsonify(status='error', message='أعد فتح المادة بعد تحديثها'), 409)
+        year, term = _display_year(row.year), row.term
+    else:
+        year, term = params.get('year'), params.get('term')
+    legacy = QuizQuestion.subject_name == subject
+    if college:
+        legacy = db.and_(legacy, QuizQuestion.college == college)
+    if year:
+        years = [year] + [v for v, canonical in YEAR_NAME_FIXES.items() if canonical == year]
+        legacy = db.and_(legacy, QuizQuestion.year.in_(years))
+    if term:
+        legacy = db.and_(legacy, QuizQuestion.term == term)
+    if sid:
+        query = query.filter(db.or_(QuizQuestion.subject_id == sid,
+                                    db.and_(QuizQuestion.subject_id.is_(None), legacy)))
+    else:
+        query = query.filter(legacy)
+    if _quiz_chapter_locked(user, subject_id=sid, subject_name=subject, chapter_name=chapter, college=college):
+        return [], (jsonify(status='error', message='هذا المحتوى مدفوع، للفتح تواصل معنا', vip_locked=True), 403)
+    return query.order_by(QuizQuestion.id).all(), None
 
-        # فصل اختبار VIP مغلق: لا تُعاد أسئلته لمن ليس لديه منح تغطيه.
-        if chapter_name and (subject_name or college_name):
-            _sid = None
-            if subject_name:
-                _sub = Subject.query.filter_by(name=subject_name)
-                if college_name:
-                    _sub = _sub.filter_by(college=college_name)
-                _sub_row = _sub.first()
-                _sid = _sub_row.id if _sub_row else None
-            if _quiz_chapter_locked(user, subject_id=_sid, subject_name=subject_name, chapter_name=chapter_name, college=college_name):
-                return jsonify({"status": "error", "message": "هذا المحتوى مدفوع، للفتح تواصل معنا", "vip_locked": True, "vip_title": f"أسئلة {subject_name or chapter_name}"}), 403
 
-        questions = query.all()
-        return jsonify([q.to_dict() for q in questions])
-    except Exception as e:
-        db.session.rollback()
-        return jsonify([])
+def _missed_ids(user, questions):
+    return {qid for qid, in db.session.query(QuizMistake.question_id).filter(
+        QuizMistake.student_id == user.id, QuizMistake.question_id.in_([q.id for q in questions]))}
+
+
+def _answer_key(value):
+    table = str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹أإآٱةى', '01234567890123456789ااااهي')
+    return ' '.join(str(value or '').split()).translate(table)
+
 
 @app.route('/api/quiz/attempt', methods=['POST'])
 @student_required
 def record_quiz_attempt():
     user = get_current_user()
     data = request.get_json(silent=True) or {}
-
     try:
-        score = int(data.get('score', 0))
-        total = int(data.get('total_questions', 1))
-        perc = float(data.get('percentage', 0))
-        subject = str(data.get('subject_name', 'مادة عامة')).strip()
-        chapter = str(data.get('chapter_name', 'عام')).strip()
-
-        # فصل اختبار VIP مغلق: لا تُسجَّل محاولة لمن ليس لديه منح تغطيه.
-        if _quiz_chapter_locked(user, subject_name=subject, chapter_name=chapter):
-            return jsonify({"status": "error", "message": "هذا المحتوى مدفوع، للفتح تواصل معنا", "vip_locked": True}), 403
-
+        questions, error = _quiz_rows(user, data)
+        if error:
+            return error
+        previous = _missed_ids(user, questions)
+        practice = data.get('practice') is True
+        if practice:
+            questions = [q for q in questions if q.id in previous]
+        answers = data.get('answers')
+        if not questions or not isinstance(answers, dict) or set(answers) != {str(q.id) for q in questions}:
+            return jsonify(status='error', message='تغيّرت الأسئلة، أعد فتح الاختبار'), 409
+        wrong = set()
+        for question in questions:
+            q = question.to_dict()
+            options = [q['option_' + k] for k in 'abcde' if q['option_' + k]]
+            selection = answers[str(question.id)]
+            if (type(selection) is not int or not 0 <= selection < len(options)
+                    or _answer_key(options[selection]) != _answer_key(q['correct_answer'])):
+                wrong.add(question.id)
+        if previous - wrong:
+            QuizMistake.query.filter(QuizMistake.student_id == user.id,
+                                     QuizMistake.question_id.in_(previous - wrong)).delete(synchronize_session=False)
+        db.session.add_all(QuizMistake(student_id=user.id, question_id=qid) for qid in wrong - previous)
+        if practice:
+            db.session.commit()
+            return jsonify(status='success', remaining=len(wrong), xp_awarded=False)
+        subject, chapter = data['subject'], data['chapter']
+        total = len(questions)
+        score = total - len(wrong)
+        perc = 100 * score / total
         attempt = QuizAttempt(
             student_id=user.id,
             subject_name=subject,
@@ -2906,7 +3089,7 @@ def record_quiz_attempt():
             percentage=perc
         )
         db.session.add(attempt)
-        db.session.commit()
+        db.session.flush()
 
         # احتساب XP مستقل (يمنح مرة واحدة فقط عند اجتياز الفصل بنجاح)
         profile = UserProfile.query.filter_by(student_id=user.id).first()
@@ -2921,10 +3104,10 @@ def record_quiz_attempt():
             if not already_rewarded:
                 profile.add_points(20, reason)
                 attempt.xp_awarded = 20
-                db.session.commit()
                 xp_granted = True
 
-        return jsonify({"status": "success", "attempt_id": attempt.id, "xp_awarded": xp_granted})
+        db.session.commit()
+        return jsonify({"status": "success", "attempt_id": attempt.id, "xp_awarded": xp_granted, "remaining": len(wrong)})
     except Exception as e:
         db.session.rollback()
         return jsonify({"status": "error", "message": str(e)}), 500
@@ -3239,7 +3422,10 @@ def planner():
     user = get_current_user()
     if _service_locked(user, 'planner'):
         return render_template('vip_locked.html', service_name='الخطة الدراسية', service_key='planner', student_id=user.id if user else None)
-    return render_template('planner.html', student_id=user.id if user else None, student_name=user.name if user else None)
+    lesson_id = request.args.get('lesson', type=int)
+    lesson = _catalog_query(CustomLesson, user).filter_by(id=lesson_id).first() if lesson_id and 0 < lesson_id < 2**31 else None
+    return render_template('planner.html', student_id=user.id if user else None, student_name=user.name if user else None,
+                           linked_lesson={'id': lesson.id, 'title': lesson.title} if lesson else None)
 
 @app.route('/guide')
 def guide():
@@ -3433,7 +3619,7 @@ def language_plans_list():
             db.session.add(plan)
             db.session.commit()
             plans = [plan]
-    out = _plans_with_progress(user)
+    out = _plans_with_progress(user, plans)
     current_id = next((p["id"] for p in out if p["is_current"]), out[0]["id"] if out else None)
     return jsonify({"status": "success", "plans": out, "current_plan_id": current_id})
 
@@ -3638,7 +3824,8 @@ def language_progress():
     user = get_current_user()
     plan = _ensure_language_plan(user)
     lang_profile = _get_or_create_language_profile(user)
-    mastered = _mastered_count(user.id, plan.track)
+    by_track = _mastered_by_track(user.id)
+    mastered = by_track.get(plan.track, 0)
     return jsonify({"status": "success", "mastered": mastered,
                     "level": _language_level(mastered),
                     "progress_pct": mastered % 100,
@@ -3647,7 +3834,7 @@ def language_progress():
                     "track": plan.track,
                     "current_plan_id": plan.id,
                     "counts": _word_counts_by_track(),
-                    "mastered_by_track": {t: _mastered_count(user.id, t) for t in LANGUAGE_TRACKS}})
+                    "mastered_by_track": by_track})
 
 @app.route('/admin/import-language-words', methods=['POST'])
 @admin_required
@@ -3700,7 +3887,7 @@ def get_public_stores():
     """المتاجر الظاهرة للعموم مع عدد المنتجات."""
     try:
         stores = Store.query.filter_by(status='active').order_by(Store.id).all()
-        return jsonify([s.to_dict() for s in stores])
+        return jsonify(_store_list(stores))
     except Exception:
         app.logger.exception("فشل جلب المتاجر العامة")
         db.session.rollback()
@@ -3880,7 +4067,7 @@ def get_stores_admin():
     """كل المتاجر مع الحالة والمدير وعدد المنتجات (للمشرف الأعلى)."""
     try:
         stores = Store.query.order_by(Store.id).all()
-        return jsonify([s.to_dict() for s in stores])
+        return jsonify(_store_list(stores))
     except Exception:
         app.logger.exception("فشل جلب المتاجر للإدارة")
         db.session.rollback()
@@ -4077,7 +4264,7 @@ def get_my_stores():
             stores = Store.query.order_by(Store.id).all()
         else:
             stores = Store.query.filter_by(manager_id=user.id).order_by(Store.id).all()
-        return jsonify([s.to_dict() for s in stores])
+        return jsonify(_store_list(stores))
     except Exception:
         app.logger.exception("فشل جلب متاجر المدير")
         db.session.rollback()
@@ -4281,6 +4468,7 @@ def admin_delete_user():
         UnifiedTask.query.filter_by(student_id=student.id).delete(synchronize_session=False)
         Favorite.query.filter_by(student_id=student.id).delete(synchronize_session=False)
         Progress.query.filter_by(student_id=student.id).delete(synchronize_session=False)
+        QuizMistake.query.filter_by(student_id=student.id).delete(synchronize_session=False)
         QuizAttempt.query.filter_by(student_id=student.id).delete(synchronize_session=False)
         UserProfile.query.filter_by(student_id=student.id).delete(synchronize_session=False)
         # أسئلة الدروس ومحتواه تبقى للمنصة بلا مالك (student_id -> NULL).
@@ -4312,7 +4500,7 @@ def get_admin_vip_grants():
             except (TypeError, ValueError):
                 return jsonify([])
         grants = query.order_by(VipGrant.created_at.desc()).all()
-        return jsonify([_serialize_vip_grant(g) for g in grants])
+        return jsonify(_grant_list(grants))
     except Exception as e:
         app.logger.exception("get_admin_vip_grants failed")
         db.session.rollback()
@@ -4670,6 +4858,10 @@ def manage_unified_tasks():
         source = data.get('source', 'manual')
         priority = data.get('priority', 2)
         lesson_id = data.get('lesson_id')
+        if lesson_id is not None:
+            if (type(lesson_id) is not int or not 0 < lesson_id < 2**31 or
+                    not _catalog_query(CustomLesson, get_current_user()).filter_by(id=lesson_id).first()):
+                return jsonify(status='error', message='الدرس غير متاح'), 400
         description = data.get('description', '')
         allocated_hours = data.get('allocated_hours', 1.0)
         is_wird = data.get('is_wird', False)
@@ -4779,6 +4971,30 @@ def handle_single_task(task_id):
         db.session.rollback()
         app.logger.exception("handle_single_task: failed")
         return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.get('/lesson/<int:lesson_id>')
+def open_lesson(lesson_id):
+    lesson = _catalog_query(CustomLesson, get_current_user()).filter_by(id=lesson_id).first()
+    return redirect(_lesson_url(lesson) if lesson else url_for('home'))
+
+
+@app.post('/api/lessons/<int:lesson_id>/report')
+@student_required
+def report_lesson(lesson_id):
+    user = get_current_user()
+    lesson = _catalog_query(CustomLesson, user).filter_by(id=lesson_id).first()
+    if not lesson or _lesson_vip_locked(user, lesson):
+        return jsonify(status='error', message='الدرس غير متاح'), 404
+    sid = str(lesson.subject_id or f"{_display_year(lesson.year)}_{lesson.term}_{lesson.subject_name}".replace(" ", "_"))
+    message = f"بلاغ رابط معطّل · {lesson.college or ''} · {lesson.subject_name} · {lesson.title} (#{lesson.id})"
+    # The existing moderated questions inbox already supports scoped review and replies.
+    if not LessonQuestion.query.filter_by(subject_id=sid, chapter_name=lesson.chapter_name,
+                                           question_text=message, is_answered=False).first():
+        db.session.add(LessonQuestion(subject_id=sid, chapter_name=lesson.chapter_name, student_id=user.id,
+                                      student_name=user.name, question_text=message))
+        db.session.commit()
+    return jsonify(status='success', message='البلاغ في قائمة مراجعة الإدارة')
+
 
 @app.route('/api/lessons', methods=['GET'])
 @student_required
@@ -4905,7 +5121,7 @@ def generate_exam_plan():
 def get_profile():
     try:
         student_id = session['student_id']
-        student = Student.query.get(student_id)
+        student = get_current_user()
         profile = UserProfile.query.filter_by(student_id=student_id).first()
 
         if not profile:
@@ -4915,15 +5131,27 @@ def get_profile():
 
         # الدروس المكتملة تُحتسب ضمن المهام: إكمال درس لا ينشئ UnifiedTask،
         # فكان عدّاد «مهام مكتملة» ونسبة الإنجاز يبقيان صفراً رغم إكمال الدروس.
-        completed_lessons = Progress.query.filter_by(student_id=student_id, progress_percent=100).count()
-        # تُحتسب فقط الدروس التي بدأها الطالب فعلاً (progress_percent > 0):
-        # صفوف 0% كانت تُنشأ عند حفظ حالة أي درس آخر في الصفحة ولا تعني مهمة
-        # بدأها الطالب، فكان تضمينها يضخّم «إجمالي المهام» ويهبط بنسبة الإنجاز.
-        total_lessons = Progress.query.filter(Progress.student_id == student_id, Progress.progress_percent > 0).count()
-        completed_tasks = UnifiedTask.query.filter_by(student_id=student_id, completed=True).count() + completed_lessons
-        total_tasks = UnifiedTask.query.filter_by(student_id=student_id).count() + total_lessons
+        total_lessons, completed_lessons = db.session.query(
+            func.count(Progress.id), func.count(Progress.id).filter(Progress.progress_percent == 100)
+        ).filter(Progress.student_id == student_id, Progress.progress_percent > 0).one()
+        total_tasks, completed_tasks = db.session.query(
+            func.count(UnifiedTask.id), func.count(UnifiedTask.id).filter(UnifiedTask.completed.is_(True))
+        ).filter_by(student_id=student_id).one()
+        completed_tasks += completed_lessons
+        total_tasks += total_lessons
+        extra = {}
+        if request.args.get("summary") == "1":
+            # Reading a badge must never implicitly enrol a new student in a language plan.
+            language = UserLanguageProfile.query.filter_by(student_id=student_id).first()
+            extra = {
+                "language_streak": (language.streak_days or 0) if language else 0,
+                "daily_target": language.daily_target if language else 10,
+                "mastered": sum(_mastered_by_track(student_id).values()),
+                "completed_lessons": completed_lessons,
+                "attempts": QuizAttempt.query.filter_by(student_id=student_id).count(),
+            }
         recent_transactions = PointTransaction.query.filter_by(student_id=student_id).order_by(PointTransaction.created_at.desc()).limit(10).all()
-        vip_grants = [_serialize_vip_grant(g) for g in VipGrant.query.filter_by(student_id=student_id).order_by(VipGrant.created_at.desc()).all()]
+        vip_grants = _grant_list(VipGrant.query.filter_by(student_id=student_id).order_by(VipGrant.created_at.desc()).all())
 
         return jsonify({
             "status": "success",
@@ -4931,6 +5159,7 @@ def get_profile():
             "student": student.to_dict(),
             "vip_grants": vip_grants,
             "stats": {
+                **extra,
                 "completed_tasks": completed_tasks,
                 "total_tasks": total_tasks,
                 "completion_rate": round((completed_tasks / total_tasks * 100) if total_tasks > 0 else 0, 1)
@@ -4959,22 +5188,15 @@ def update_profile_visibility():
 @app.route('/api/leaderboard', methods=['GET'])
 def get_leaderboard():
     try:
-        profiles = UserProfile.query.filter_by(show_in_leaderboard=True).order_by(UserProfile.points.desc()).limit(50).all()
-        result = []
-        rank = 1
-        for p in profiles:
-            student = Student.query.get(p.student_id)
-            if student:
-                result.append({
-                    "rank": rank,
-                    "student_id": p.student_id,
-                    "name": student.name,
-                    "username": student.username,
-                    "level": p.level,
-                    "points": p.points,
-                    "streak_days": p.streak_days
-                })
-                rank += 1
+        profiles = (db.session.query(UserProfile, Student.name, Student.username)
+                    .join(Student, Student.id == UserProfile.student_id)
+                    .filter(UserProfile.show_in_leaderboard.is_(True))
+                    .order_by(UserProfile.points.desc(), UserProfile.student_id).limit(50))
+        result = [
+            dict(rank=rank, student_id=p.student_id, name=name, username=username,
+                 level=p.level, points=p.points, streak_days=p.streak_days)
+            for rank, (p, name, username) in enumerate(profiles, 1)
+        ]
         return jsonify({"status": "success", "leaderboard": result})
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
@@ -4985,8 +5207,20 @@ def manage_favorites():
     try:
         student_id = session['student_id']
         if request.method == 'GET':
-            favs = Favorite.query.filter_by(student_id=student_id).order_by(Favorite.added_at.desc()).all()
-            return jsonify([f.to_dict() for f in favs])
+            user = get_current_user()
+            visible = _catalog_query(CustomLesson, user).with_entities(CustomLesson.id)
+            favs = (Favorite.query.options(joinedload(Favorite.lesson))
+                    .filter(Favorite.student_id == student_id, Favorite.lesson_id.in_(visible))
+                    .order_by(Favorite.added_at.desc()).all())
+            result = []
+            for fav in favs:
+                lesson = fav.lesson
+                item = fav.to_dict()
+                item["lesson"]["path"] = _lesson_url(lesson)
+                if _lesson_vip_locked(user, lesson):
+                    item["lesson"].update(url="", download_url="", notes="", vip_locked=True)
+                result.append(item)
+            return jsonify(result)
 
         data = request.get_json(silent=True) or {}
         lesson_id = data.get('lesson_id')
@@ -4997,6 +5231,8 @@ def manage_favorites():
         except (TypeError, ValueError):
             return jsonify({"status": "error", "message": "معرف الدرس غير صالح"}), 400
 
+        if request.method == 'POST' and not _catalog_query(CustomLesson, get_current_user()).filter_by(id=lesson_id).first():
+            return jsonify(status='error', message='الدرس غير متاح'), 404
         fav = Favorite.query.filter_by(student_id=student_id, lesson_id=lesson_id).first()
 
         if request.method == 'POST':
@@ -5020,20 +5256,30 @@ def manage_progress():
     student_id = session['student_id']
     try:
         if request.method == 'GET':
-            return jsonify([p.to_dict() for p in Progress.query.filter_by(student_id=student_id).all()])
+            return jsonify([p.to_dict() for p in Progress.query.options(joinedload(Progress.lesson)).filter_by(student_id=student_id).all()])
 
         data = request.get_json(silent=True) or {}
         lesson_id = data.get('lesson_id')
-        status = data.get('status', 'not_started')
         progress_percent = data.get('progress_percent', 0)
         try:
             lesson_id = int(lesson_id)
         except (TypeError, ValueError):
             return jsonify({"status": "error", "message": "معرف الدرس غير صالح"}), 400
 
-        if type(progress_percent) is not int or not 0 <= progress_percent <= 100 or not db.session.get(CustomLesson, lesson_id):
+        user = get_current_user()
+        lesson = _catalog_query(CustomLesson, user).filter_by(id=lesson_id).first()
+        if not lesson or _lesson_vip_locked(user, lesson):
+            return jsonify(status='error', message='الدرس غير متاح'), 403
+        if type(progress_percent) is not int or not 0 <= progress_percent <= 100:
             return jsonify({"status":"error","message":"بيانات الدرس غير صالحة"}), 400
         prog = Progress.query.filter_by(student_id=student_id, lesson_id=lesson_id).first()
+        if data.get('opened') is True:
+            # Opening a resource updates recency, never resets a completed lesson.
+            if prog and prog.progress_percent:
+                prog.last_accessed = datetime.utcnow()
+                db.session.commit()
+                return jsonify(status="success")
+            progress_percent = 1
         if not prog:
             # لا ننشئ صفاً لدرس لم يبدأه الطالب (0%): صفوف 0% كانت تُحتسب
             # ضمن «إجمالي المهام» في الملف الشخصي فتضخّم المقام دون إنجاز.
@@ -5043,7 +5289,7 @@ def manage_progress():
             db.session.add(prog)
 
         old_progress = prog.progress_percent or 0
-        prog.status = status
+        prog.status = "completed" if progress_percent == 100 else ("in_progress" if progress_percent else "not_started")
         prog.progress_percent = progress_percent
         prog.last_accessed = datetime.utcnow()
         db.session.commit()
@@ -5051,7 +5297,6 @@ def manage_progress():
         if prog.progress_percent == 100 and old_progress < 100:
             profile = UserProfile.query.filter_by(student_id=student_id).first()
             if profile:
-                lesson = CustomLesson.query.get(lesson_id)
                 lesson_title = lesson.title if lesson else "درس"
                 profile.add_points(10, f"إكمال الدرس: {lesson_title}")
 

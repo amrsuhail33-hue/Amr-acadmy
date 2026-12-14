@@ -18,8 +18,11 @@
         const LOGGED_OUT = {% if logged_out %}true{% else %}false{% endif %};
         const DEFAULT_TRACK = '{{ default_track }}';
     </script>
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Outfit:wght@400;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Outfit:wght@400;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all';this.onload=null">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Outfit:wght@400;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+    <link rel="stylesheet" media="print" onload="this.media='all';this.onload=null" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
     <style>
         :root {
             --bg-body: #f8fafc;
@@ -830,40 +833,25 @@ function renderHero(p) {
     var trackName = TRACK_LABELS[p.track] || 'عام';
     $('heroTrackLine').textContent = 'مسارك الحالي: ' + trackName + ' — ' + (p.daily_target || 10) + ' كلمات جديدة كل يوم';
 }
-async function loadProfile() {
-    var res = await fetch('/api/language/profile');
-    if (isLoggedOutResponse(res)) { showLoggedOut(); return null; }
-    if (!res.ok) throw new Error('تعذر تحميل الملف');
-    var data = await res.json();
-    profile = data.profile || data;
-    renderHero(profile);
-    return profile;
-}
-async function loadToday() {
-    var res = await fetch('/api/language/today');
-    if (isLoggedOutResponse(res)) { showLoggedOut(); return null; }
-    if (!res.ok) throw new Error('تعذر تحميل درس اليوم');
-    var data = await res.json();
-    var review = data.review || [];
-    var fresh = data.new || [];
-    lessonWords = review.concat(fresh);
-    if (data.mastered !== undefined) {
-        var p = profile || {};
-        p.mastered = data.mastered;
-        if (data.level !== undefined) p.level = data.level;
-        if (data.streak !== undefined) p.streak = data.streak;
-        if (data.track) p.track = data.track;
-        if (data.daily_target) p.daily_target = data.daily_target;
-        profile = p;
-        renderHero(profile);
+async function loadToday(data) {
+    if (!data) {
+        var res = await fetch('/api/language/today');
+        if (isLoggedOutResponse(res)) { showLoggedOut(); return null; }
+        if (!res.ok) throw new Error('تعذر تحميل درس اليوم');
+        data = await res.json();
     }
+    lessonWords = (data.review || []).concat(data.new || []);
+    profile = data;
+    renderHero(profile);
     return data;
 }
-async function loadProgress() {
+async function loadProgress(data) {
     try {
-        var res = await fetch('/api/language/progress');
-        if (!res.ok) return;
-        var data = await res.json();
+        if (!data) {
+            var res = await fetch('/api/language/progress');
+            if (!res.ok) return;
+            data = await res.json();
+        }
         var counts = data.counts || {};
         var masteredByTrack = data.mastered_by_track || {};
         var rows = '';
@@ -885,12 +873,16 @@ async function loadProgress() {
 
 /* ===== خطط التعلم: إنشاء / تفعيل / عرض ===== */
 async function loadPlans() {
-    var res = await fetch('/api/language/plans');
+    var res = await fetch('/api/language/plans?lesson=1');
     if (isLoggedOutResponse(res)) { showLoggedOut(); return null; }
     if (!res.ok) throw new Error('تعذر تحميل الخطط');
     var data = await res.json();
     plans = data.plans || [];
     renderPlans();
+    if (plans.length) {
+        await reloadLesson(data.lesson);
+        loadProgress(data.counts ? data : null);
+    }
     return plans;
 }
 function renderPlans() {
@@ -937,9 +929,6 @@ async function createPlan() {
         if (!res.ok) throw new Error((data && data.message) || 'تعذر إنشاء الخطة');
         showToast('تم إنشاء خطتك — بالتوفيق!', 'success');
         await loadPlans();
-        await loadProfile();
-        await reloadLesson();
-        loadProgress();
     } catch (e) {
         showLangError(e.message || 'تعذر إنشاء الخطة — تحقق من الاتصال وحاول مجدداً.');
     } finally {
@@ -957,9 +946,6 @@ async function activatePlan(planId) {
         if (!res.ok) throw new Error('تعذر تفعيل الخطة');
         showToast('تم تفعيل الخطة', 'success');
         await loadPlans();
-        await loadProfile();
-        await reloadLesson();
-        loadProgress();
     } catch (e) {
         showLangError('تعذر تفعيل الخطة — تحقق من الاتصال وحاول مجدداً.');
     }
@@ -1009,7 +995,7 @@ function bindSpeakButtons(container) {
 function nextStudyCard() {
     if (studyIndex < lessonWords.length - 1) { studyIndex++; renderStudyCard(); }
 }
-async function reloadLesson() {
+async function reloadLesson(lesson) {
     studyIndex = 0;
     quizQuestions = [];
     quizIndex = 0;
@@ -1022,7 +1008,7 @@ async function reloadLesson() {
     $('lessonCard').style.display = 'block';
     $('lessonBody').innerHTML = '<div class="loading-state"><div class="spinner"></div>جارٍ تحميل درس اليوم...</div>';
     try {
-        var data = await loadToday();
+        var data = await loadToday(lesson);
         if (!data) return;
         lessonWords._reviewCount = (data.review || []).length;
         renderStudyCard();
@@ -1217,13 +1203,7 @@ async function initLanguage() {
         /* الخطط أولاً: طالب بلا خطط يرى بطاقة إنشاء الخطة فقط
            (لا درس ولا تقدم حتى يضغط «ابدأ»)، ومن له خطط يُحمَّل
            ملفه ودرسه كالمعتاد. */
-        var loadedPlans = await loadPlans();
-        if (!$('langApp') || $('langApp').style.display === 'none') return;
-        if (loadedPlans && loadedPlans.length) {
-            await loadProfile();
-            await reloadLesson();
-            loadProgress();
-        }
+        await loadPlans();
     } catch (e) {
         showLangError('تعذر تحميل صفحة اللغة — تحقق من الاتصال وحاول مجدداً.');
         $('lessonBody').innerHTML = '<div class="loading-state">تعذر تحميل درس اليوم — تحقق من الاتصال وحاول مجدداً.</div>';

@@ -20,6 +20,20 @@
     <meta name="theme-color" content="#2563eb">
     <link rel="icon" type="image/png" href="https://i.postimg.cc/mDFqRtsJ/logo.png">
 
+    <link rel="preload" as="style" href="{{ url_for('static', filename='academy.css', v=asset_version) }}">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Outfit:wght@400;600;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all';this.onload=null">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Outfit:wght@400;600;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+    <link rel="stylesheet" media="print" onload="this.media='all';this.onload=null" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+
+    {% if student_id %}
+    <script fetchpriority="high" defer src="{{ url_for('static', filename='academy-profile-avatars.js', v=asset_version) }}"></script>
+    {% endif %}
+    <script fetchpriority="high" defer src="{{ url_for('static', filename='academy.js', v=asset_version) }}"></script>
+    {% if is_admin or is_assistant or is_supervisor or is_store_manager %}
+    <script defer src="{{ url_for('static', filename='academy-admin.js', v=asset_version) }}"></script>
+    {% endif %}
     <script>
         if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark-mode');
         const IS_ADMIN = {% if is_admin %}true{% else %}false{% endif %};
@@ -35,20 +49,17 @@
         const DASH_DATA = {{ dash_data|tojson }};
         const CATALOG_DATA = {{ catalog_json | safe }};
         const COLLEGE_ORDER_JS = {{ college_order|tojson }};
-        const SUBJECT_INFO = {{ ([subject.year, subject.term, subject.college, subject.subject_id] if subject else []) | tojson }};
-        const CURRENT_SUBJECT = {{ (subject.name if subject else "")|tojson }};
         // نظام VIP: الخدمات المغلقة حالياً + الخدمات التي يملك المستخدم منحاً عليها
         const VIP_CLOSED_SERVICES = {{ vip_closed_services|tojson }};
         const MY_VIP_SERVICES = {{ my_vip_services|tojson }};
         const TERMINATED_REASON = {{ terminated_reason|tojson }};
     </script>
     
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Outfit:wght@400;600;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
     <script>window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] }, startup: { typeset: false } };</script>
     <link rel="stylesheet" href="{{ url_for('static', filename='academy.css', v=asset_version) }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='academy-profile-avatars.css') }}">
+    {% if student_id %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='academy-profile-avatars.css', v=asset_version) }}">
+    {% endif %}
 </head>
 <body>
 
@@ -69,53 +80,6 @@
 
 <div id="chatOverlay" class="chat-overlay" onclick="closeAllPopups()"></div>
 
-<!-- ملفات الشخصيات المحلية، مع الاحتفاظ بمعرّفات الحسابات السابقة. -->
-<script defer src="{{ url_for('static', filename='academy-profile-avatars.js') }}"></script>
-<script>
-function avatarCatalog() { return window.AcademyAvatarArt || {}; }
-function avatarRecord(id) {
-    var catalog = avatarCatalog(); return Object.prototype.hasOwnProperty.call(catalog, id) ? catalog[id] : null;
-}
-function avatarLabel(id) { return (avatarRecord(id) || {}).name || 'شخصية الأكاديمية'; }
-function avatarSVG(id) {
-    var avatar = avatarRecord(id) || avatarRecord('av-01');
-    if (!avatar) return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#dbeafe"/><circle cx="32" cy="25" r="10" fill="#2563eb"/><path d="M13 53a19 16 0 0 1 38 0" fill="#2563eb"/></svg>';
-    return '<img class="academy-avatar-art" src="data:image/svg+xml,' + encodeURIComponent(avatar.svg) + '" alt="" draggable="false">';
-}
-function renderHeaderAvatar(id) { var el = document.getElementById('headerAvatar'); if (el) el.innerHTML = avatarSVG(id); }
-function renderProfileAvatar(id) { var el = document.getElementById('profileAvatarLarge'); if (el) el.innerHTML = avatarSVG(id); }
-/* أيقونة احترافية مميزة لكل كلية حسب اسمها */
-window.COLLEGE_ICONS = {
-medicine: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v5a4 4 0 0 0 8 0V3"/><path d="M6 3H4.5v2A2.5 2.5 0 0 0 7 7.5"/><path d="M14 3h-1.5v2A2.5 2.5 0 0 0 15 7.5"/><circle cx="17" cy="17" r="3.5"/><path d="M17 13.5V11a3 3 0 0 0-3-3"/></svg>',
-engineering: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="M12 7L5.5 20M12 7l6.5 13M8.2 14.5h7.6"/></svg>',
-pharmacy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16v2a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z"/><path d="M14 4l5 5M17 4l-3 3"/></svg>',
-dentistry: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5.5c-2.6-1.8-6.5-1-7.5 2-.8 2.5.3 5.5 1.2 8.2.7 2.1 1.2 5.3 2.8 5.3 1.9 0 1.3-4.6 3.5-4.6s1.6 4.6 3.5 4.6c1.6 0 2.1-3.2 2.8-5.3.9-2.7 2-5.7 1.2-8.2-1-3-4.9-3.8-7.5-2z"/></svg>',
-science: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5.5 8.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-3.5L14 9V3"/><path d="M7.5 14h9"/></svg>',
-arts: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg>',
-law: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 21h14M12 6L5 8m7-2l7 2"/><path d="M3 13l2-5 2 5a3.5 3.5 0 0 1-4 0zM17 13l2-5 2 5a3.5 3.5 0 0 1-4 0z"/></svg>',
-business: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg>',
-education: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-4 10 4-10 4z"/><path d="M6 11v5c0 1.5 12 1.5 12 0v-5M22 9v5"/></svg>',
-computing: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6M13 4l-2 16"/></svg>',
-agriculture: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19c3-6 7-9 11-11"/></svg>',
-landmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 18h14M6 18v-8M10 18v-8M14 18v-8M18 18v-8M2.5 10L12 4l9.5 6z"/></svg>'
-};
-function collegeIconSVG(name) {
-    var n = String(name || '');
-    if (n.indexOf('أسنان') !== -1 || n.indexOf('اسنان') !== -1) return window.COLLEGE_ICONS.dentistry;
-    if (n.indexOf('صيدل') !== -1) return window.COLLEGE_ICONS.pharmacy;
-    if (n.indexOf('طب') !== -1) return window.COLLEGE_ICONS.medicine;
-    if (n.indexOf('هندس') !== -1) return window.COLLEGE_ICONS.engineering;
-    if (n.indexOf('حاسوب') !== -1 || n.indexOf('حاسب') !== -1 || n.indexOf('تقنية') !== -1 || n.indexOf('ذكاء') !== -1) return window.COLLEGE_ICONS.computing;
-    if (n.indexOf('علوم') !== -1) return window.COLLEGE_ICONS.science;
-    if (n.indexOf('آداب') !== -1 || n.indexOf('لغات') !== -1 || n.indexOf('لغة') !== -1) return window.COLLEGE_ICONS.arts;
-    if (n.indexOf('حقوق') !== -1 || n.indexOf('شريعة') !== -1 || n.indexOf('قانون') !== -1) return window.COLLEGE_ICONS.law;
-    if (n.indexOf('تجارة') !== -1 || n.indexOf('إدارة') !== -1 || n.indexOf('اقتصاد') !== -1 || n.indexOf('محاسبة') !== -1) return window.COLLEGE_ICONS.business;
-    if (n.indexOf('تربية') !== -1 || n.indexOf('تعليم') !== -1) return window.COLLEGE_ICONS.education;
-    if (n.indexOf('زراعة') !== -1) return window.COLLEGE_ICONS.agriculture;
-    return window.COLLEGE_ICONS.landmark;
-}
-function enhanceCollegeIcons(root) { (root || document).querySelectorAll('.college-icon-slot').forEach(function (el) { el.innerHTML = collegeIconSVG(el.getAttribute('data-college') || ''); }); }
-</script>
 
 <!-- Navbar -->
 <nav class="navbar">
@@ -133,9 +97,9 @@ function enhanceCollegeIcons(root) { (root || document).querySelectorAll('.colle
     <div class="nav-actions">
         <button class="more-menu-btn" type="button" onclick="openWhatsNewModal()" title="التنبيهات" aria-label="التنبيهات"><i class="fa-solid fa-bell"></i><span class="fab-badge-dot" id="unreadUpdateFabDot" style="display:none;"></span></button>
         {% if student_id %}
-            <button class="compact-user-pill" onclick="location.href='/?page=profile'" title="ملفي الشخصي" aria-label="ملفي الشخصي">
+            <a class="compact-user-pill" href="/?page=profile" title="ملفي الشخصي" aria-label="ملفي الشخصي">
                 <span class="header-avatar" id="headerAvatar"></span>
-            </button>
+            </a>
         {% else %}
             <button onclick="togglePopup('loginBox')" class="navbar-contact"><i class="fa-regular fa-user"></i> دخول</button>
         {% endif %}
@@ -235,6 +199,7 @@ function enhanceCollegeIcons(root) { (root || document).querySelectorAll('.colle
     </div>
 </div>
 
+{% if is_admin or is_assistant or is_supervisor or is_store_manager %}
 <!-- Admin & Assistant Dashboard -->
 <div class="popup-box" id="adminBox" style="max-width: 700px;">
     <div class="popup-header" style="border-bottom:2px solid var(--primary);">
@@ -492,6 +457,7 @@ function enhanceCollegeIcons(root) { (root || document).querySelectorAll('.colle
         {% endif %}
     </div>
 </div>
+{% endif %}
 
 <!-- AI Chat Box -->
 <div class="popup-box" id="aiChatBox">
@@ -518,6 +484,11 @@ function enhanceCollegeIcons(root) { (root || document).querySelectorAll('.colle
 <!-- MAIN CONTENT AREA -->
 <!-- ========================================================== -->
 {% include '_academy_content.html' %}
+{% for shell in ['services_hub', 'profile'] if shell != view %}
+<template id="shell-{{ shell }}">
+    {% with view=shell %}{% include '_academy_content.html' %}{% endwith %}
+</template>
+{% endfor %}
 
 <footer class="footer">
     <div style="margin-bottom:12px; letter-spacing:1px; color:var(--text-main); font-family:'Outfit', sans-serif; font-weight:900; font-size:1rem;"><img src="https://i.postimg.cc/mDFqRtsJ/logo.png" alt="Logo" class="footer-logo">AMR ACADEMY &copy; 2026</div>
@@ -527,10 +498,6 @@ function enhanceCollegeIcons(root) { (root || document).querySelectorAll('.colle
     </div>
 </footer>
 
-<!-- ========================================================== -->
-<!-- JAVASCRIPT LOGIC الكامل والخالي من الأخطاء -->
-<!-- ========================================================== -->
-<script defer src="{{ url_for('static', filename='academy.js', v=asset_version) }}"></script>
     <button {% if view == 'services_hub' %}style="display:none"{% endif %} id="botBubble" class="bot-bubble" type="button" title="المساعد الذكي" aria-label="المساعد الذكي" onclick="guardVipPopup('bot', 'المساعد الذكي', 'aiChatBox')"><i class="fa-solid fa-robot"></i></button>
 <!-- شريط التنقل السفلي للجوال -->
 <nav class="mobile-bottom-nav" aria-label="التنقل الرئيسي">

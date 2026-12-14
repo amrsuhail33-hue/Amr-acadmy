@@ -233,7 +233,7 @@
         </a>
     </div>
     <div class="hub-extra-row">
-        <a href="/?tool=updates" class="hub-extra"><i class="fa-solid fa-bell"></i><span><b>التحديثات</b><small>آخر أخبار وتحديثات المنصة</small></span></a>
+        <a href="/?tool=updates" onclick="openWhatsNewModal(); return false" class="hub-extra"><i class="fa-solid fa-bell"></i><span><b>التحديثات</b><small>آخر أخبار وتحديثات المنصة</small></span></a>
         <a href="https://wa.me/967774485611" target="_blank" class="hub-extra"><i class="fa-solid fa-headset"></i><span><b>الدعم</b><small>تواصل معنا عبر واتساب</small></span></a>
     </div>
     {% endif %}
@@ -473,7 +473,9 @@
                 <h3 style="margin-bottom:12px; font-size:1.4rem; font-weight:900;">تقييم فهمك للفصل</h3>
                 <input type="text" id="studentNameInput" placeholder="الاسم الثلاثي..." class="qa-input-field" style="max-width:100%; margin:0 auto 20px;" value="{{ student_name or '' }}">
                 <div id="quizStartMsg" class="form-msg error" role="alert"></div>
-                <button id="startQuizBtn" class="btn-calc-action" style="background:var(--primary); max-width:100%; margin:0 auto;" onclick="startQuiz(this.dataset.chapter)" data-chapter="{{ chapter.name }}">بدء الاختبار <i class="fa-solid fa-rocket"></i></button>
+                <button id="startQuizBtn"
+                        data-subject='{{ dict(name=subject.name, year=subject.year, term=subject.term, college=subject.college, subject_id=subject.subject_id)|tojson }}'
+                        class="btn-calc-action" style="background:var(--primary); max-width:100%; margin:0 auto;" onclick="startQuiz(this.dataset.chapter)" data-chapter="{{ chapter.name }}">بدء الاختبار <i class="fa-solid fa-rocket"></i></button>
                 {% if student_id %}
                 <button id="practiceBtn" class="btn-calc-outline" style="margin-top:12px" onclick="startQuiz(this.dataset.chapter, true)" data-chapter="{{ chapter.name }}">مراجعة أخطائي في هذا الفصل <i class="fa-solid fa-rotate-right"></i></button>
                 {% endif %}

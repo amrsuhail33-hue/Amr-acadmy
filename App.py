@@ -26,7 +26,8 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import math
 
 app = Flask(__name__)
-_ASSET_NAMES = ('academy.js', 'academy.css')
+_ASSET_NAMES = ('academy.js', 'academy-admin.js', 'academy.css',
+                'academy-profile-avatars.css', 'academy-profile-avatars.js')
 _ASSET_VERSION = hashlib.sha256(b''.join(
     (Path(app.static_folder) / name).read_bytes() for name in _ASSET_NAMES)).hexdigest()[:16]
 
@@ -605,14 +606,16 @@ def _sync_profile_to_plan(user, plan):
     db.session.commit()
     return profile
 
-def _plans_with_progress(user, plans=None):
+def _plans_with_progress(user, plans=None, *, totals=None, mastered=None):
     """كل خطط الطالب مع تقدم كل خطة (متقَن / إجمالي مسارها)."""
     if plans is None:
         plans = LanguagePlan.query.filter_by(student_id=user.id).order_by(LanguagePlan.id).all()
     if not plans:
         return []
-    totals = _word_counts_by_track()
-    mastered = _mastered_by_track(user.id)
+    if totals is None:
+        totals = _word_counts_by_track()
+    if mastered is None:
+        mastered = _mastered_by_track(user.id)
     return [p.to_dict(mastered=mastered.get(p.track, 0),
                       total_in_track=totals.get(p.track, 0)) for p in plans]
 
@@ -663,12 +666,13 @@ def _xp_from_language(student_id):
              .scalar())
     return int(total or 0)
 
-def _language_profile_payload(user, lang_profile):
+def _language_profile_payload(user, lang_profile, *, plan=None, totals=None, by_track=None):
     """حمولة الملف: المسار والهدف اليومي من الخطة الحالية للطالب،
     والتتابع ونقاط اللغة من ملفه (مشتركة بين كل خططه)."""
-    plan = _ensure_language_plan(user)
-    mastered = _mastered_count(user.id, plan.track)
-    total_in_track = LanguageWord.query.filter_by(track=plan.track).count()
+    plan = plan or _ensure_language_plan(user)
+    mastered = by_track.get(plan.track, 0) if by_track is not None else _mastered_count(user.id, plan.track)
+    total_in_track = (totals.get(plan.track, 0) if totals is not None
+                      else LanguageWord.query.filter_by(track=plan.track).count())
     return {
         "track": plan.track,
         "daily_target": plan.daily_target,
@@ -681,7 +685,7 @@ def _language_profile_payload(user, lang_profile):
         "current_plan_id": plan.id,
     }
 
-def import_language_words_csv(file_storage_or_path, default_track=None):
+def import_language_words_csv(file_storage_or_path, default_track=None, *, existing=None):
     """استيراد كلمات لغة من CSV — مشترك بين رفع المسؤول وسكربت البذر.
     يقبل: مسار ملف، أو FileStorage من Flask، أو كائن ملف مفتوح.
     الأعمدة: word,translation,sentence,sentence_translation,track,pos.
@@ -711,8 +715,9 @@ def import_language_words_csv(file_storage_or_path, default_track=None):
     skipped = 0
     skipped_invalid = 0
     seen_in_file = set()
-    existing = {(w.track, w.word) for w in
-                db.session.query(LanguageWord.track, LanguageWord.word).all()}
+    if existing is None:
+        existing = _language_word_keys()
+    additions = []
     for row in reader:
         word = (row.get('word') or '').strip()
         translation = (row.get('translation') or '').strip()
@@ -725,7 +730,7 @@ def import_language_words_csv(file_storage_or_path, default_track=None):
             skipped += 1
             continue
         seen_in_file.add(key)
-        db.session.add(LanguageWord(
+        additions.append(dict(
             track=track,
             word=word,
             translation=translation,
@@ -734,8 +739,15 @@ def import_language_words_csv(file_storage_or_path, default_track=None):
             pos=(row.get('pos') or '').strip() or None,
         ))
         imported += 1
-    db.session.commit()
+    if additions:
+        db.session.execute(LanguageWord.__table__.insert(), additions)
+        db.session.commit()
+        existing.update(seen_in_file)
     return {"imported": imported, "skipped": skipped, "skipped_invalid": skipped_invalid}
+
+def _language_word_keys():
+    return {(track, word) for track, word in db.session.query(LanguageWord.track, LanguageWord.word)}
+
 
 def _seed_language_words():
     """بذر/تحديث كلمات اللغة من ملفات CSV المرفقة عند كل تشغيل:
@@ -744,13 +756,14 @@ def _seed_language_words():
     يحوي صفوفاً قديمة — فإضافة كلمات جديدة للملفات تكفي لاستيرادها
     عند النشر التالي دون مسح الجدول. يعيد عدد الكلمات المستوردة."""
     seeded = 0
+    existing = _language_word_keys()
     app_dir = os.path.dirname(os.path.abspath(__file__))
     for fname, track in (("lang_seed_medical.csv", "medical"),
                          ("lang_seed_engineering.csv", "engineering"),
                          ("lang_seed_general.csv", "general")):
         fpath = os.path.join(app_dir, fname)
         if os.path.exists(fpath):
-            res = import_language_words_csv(fpath, default_track=track)
+            res = import_language_words_csv(fpath, default_track=track, existing=existing)
             seeded += res["imported"]
     return seeded
 
@@ -1185,7 +1198,10 @@ def get_current_user():
     if not uid:
         return None
     if getattr(g, 'account_id', None) != uid:
-        g.account = db.session.get(Student, uid)
+        need_profile = request.endpoint == 'get_profile' or (
+            request.endpoint == 'home' and request.headers.get('X-Academy-Fragment') != '1')
+        options = [joinedload(Student.profile)] if need_profile else []
+        g.account = db.session.get(Student, uid, options=options)
         g.account_id = uid
     return g.account
 
@@ -1530,7 +1546,7 @@ def _catalog_query(model, user):
     return query if user.role == 'admin' else query.filter_by(status='approved')
 
 
-def get_platform_data(user, colleges=None, target=None):
+def get_platform_data(user, colleges=None, target=None, chapter_rows=None):
     # البنية: كلية -> سنوات -> فصول دراسية -> مواد -> أنواع محتوى -> فصول -> دروس
     data = {}
     try:
@@ -1595,11 +1611,16 @@ def get_platform_data(user, colleges=None, target=None):
             query = in_chapter(query, CustomLesson).filter_by(content_type=request.args['type'])
             quiz_query = in_chapter(quiz_query, QuizQuestion)
         # Keep URLs and notes out of the initial catalogue. Only the open chapter needs them.
-        lessons = query.options(load_only(
-            CustomLesson.id, CustomLesson.title, CustomLesson.status, CustomLesson.is_vip,
-            CustomLesson.year, CustomLesson.term, CustomLesson.college, CustomLesson.subject_id,
-            CustomLesson.subject_name, CustomLesson.chapter_name, CustomLesson.content_type
-        )).order_by(CustomLesson.id).all()
+        if target and request.args['type'] != 'quiz' and chapter_rows is not None:
+            # Reuse this request's restricted rows when rendering the chapter below.
+            chapter_rows.update(_chapter_rows(query, user))
+            lessons = [row for row, _, _ in chapter_rows.values()]
+        else:
+            lessons = query.options(load_only(
+                CustomLesson.id, CustomLesson.title, CustomLesson.status, CustomLesson.is_vip,
+                CustomLesson.year, CustomLesson.term, CustomLesson.college, CustomLesson.subject_id,
+                CustomLesson.subject_name, CustomLesson.chapter_name, CustomLesson.content_type
+            )).order_by(CustomLesson.id).all()
         fields = (QuizQuestion.year, QuizQuestion.term, QuizQuestion.subject_name,
                   QuizQuestion.chapter_name, QuizQuestion.college, QuizQuestion.subject_id)
         quiz_groups = [] if target and request.args['type'] != 'quiz' else (
@@ -1733,23 +1754,35 @@ def add_header(response):
 # Main Routes
 # ==========================================
 
-def _populate_chapter(chapter, user, content_type):
-    # No per-lesson requests and no resource URLs in the global search index.
+def _chapter_rows(query, user):
+    """Get the visible lessons and only this student's marks in a single round trip."""
+    query = query.order_by(CustomLesson.id)
+    if not user:
+        return {row.id: (row, False, False) for row in query.all()}
+    marked = (query.outerjoin(Progress, db.and_(
+        Progress.lesson_id == CustomLesson.id, Progress.student_id == user.id,
+        Progress.status == 'completed'))
+        .outerjoin(Favorite, db.and_(
+            Favorite.lesson_id == CustomLesson.id, Favorite.student_id == user.id))
+        .add_columns(Progress.id.isnot(None), Favorite.id.isnot(None)))
+    # Older databases can have duplicate marks. Render one entry per lesson.
+    return {row.id: (row, done, fav) for row, done, fav in marked.all()}
+
+
+def _populate_chapter(chapter, user, content_type, rows=None):
     ids = [item["id"] for item in chapter["lessons"]]
     if not ids or content_type == "quiz":
         return
-    rows = _catalog_query(CustomLesson, user).filter(CustomLesson.id.in_(ids)).all()
-    completed, favorites = set(), set()
-    if user:
-        completed = {lid for lid, in db.session.query(Progress.lesson_id).filter(
-            Progress.student_id == user.id, Progress.status == "completed", Progress.lesson_id.in_(ids))}
-        favorites = {lid for lid, in db.session.query(Favorite.lesson_id).filter(
-            Favorite.student_id == user.id, Favorite.lesson_id.in_(ids))}
+    if rows is None:
+        rows = _chapter_rows(_catalog_query(CustomLesson, user).filter(CustomLesson.id.in_(ids)), user)
     lessons = []
-    for row in sorted(rows, key=lambda row: row.id):
+    for lesson_id in ids:
+        if lesson_id not in rows:
+            continue
+        row, completed, favorite = rows[lesson_id]
         locked = _lesson_vip_locked(user, row)
         item = dict(id=row.id, title=row.title, status=row.status, is_vip=bool(row.is_vip),
-                    vip_locked=locked, completed=row.id in completed, favorite=row.id in favorites)
+                    vip_locked=locked, completed=completed, favorite=favorite)
         if not locked:
             item.update(notes=row.notes or "", download=row.download_url or "")
             if content_type == "videos":
@@ -1767,7 +1800,7 @@ def _build_dashboard_data(user, data):
     if not user:
         return None
     try:
-        profile = UserProfile.query.filter_by(student_id=user.id).first()
+        profile = user.profile
         if profile:
             p = profile.to_dict()
             points = p.get("points") or 0
@@ -1778,13 +1811,19 @@ def _build_dashboard_data(user, data):
         else:
             points, level, level_progress, next_level, streak = 0, 1, 0, 100, 0
         # مواد بدأها الطالب: أزواج (كلية، مادة) مميزة لها أي صف تقدم.
-        started_pairs = db.session.query(CustomLesson.college, CustomLesson.subject_name).join(
+        started = db.session.query(CustomLesson.college, CustomLesson.subject_name).join(
             Progress, Progress.lesson_id == CustomLesson.id).filter(
-            Progress.student_id == user.id, Progress.progress_percent > 0).distinct().all()
+            Progress.student_id == user.id, Progress.progress_percent > 0).distinct().subquery()
+        count_started = db.session.query(func.count()).select_from(started).scalar_subquery()
         items = []
-        prog_rows = (Progress.query.options(joinedload(Progress.lesson)).filter_by(student_id=user.id)
-                     .filter(Progress.progress_percent > 0)
-                     .order_by(Progress.last_accessed.desc()).limit(3).all())
+        recent = (Progress.query.options(joinedload(Progress.lesson).load_only(
+            CustomLesson.id, CustomLesson.title, CustomLesson.subject_name, CustomLesson.year,
+            CustomLesson.term, CustomLesson.subject_id, CustomLesson.content_type, CustomLesson.chapter_name))
+            .add_columns(count_started)
+            .filter(Progress.student_id == user.id, Progress.progress_percent > 0)
+            .order_by(Progress.last_accessed.desc()).limit(3).all())
+        started_count = recent[0][1] if recent else 0
+        prog_rows = [progress for progress, _ in recent]
         for pr in prog_rows:
             lesson = pr.lesson
             if not lesson:
@@ -1828,7 +1867,7 @@ def _build_dashboard_data(user, data):
             "points": points, "level": level, "level_progress": level_progress,
             "next_level_points": next_level, "remaining": max(0, next_level - points),
             "ring_offset": round(232.5 * (1 - min(100, max(0, level_progress)) / 100), 1),
-            "streak": streak, "started_subjects": len(started_pairs),
+            "streak": streak, "started_subjects": started_count,
             "subtitle": subtitle, "continue": cont,
         }
     except Exception:
@@ -1842,7 +1881,7 @@ def home():
     fragment = (request.headers.get('X-Academy-Fragment') == '1' and
                 (request.args.get('page') == 'services' or
                  (request.args.get('chapter') and request.args.get('subject')
-                  and request.args.get('type') in ('videos', 'files'))))
+                  and request.args.get('type') in ('videos', 'files', 'quiz'))))
     if fragment and request.headers.get('X-Academy-Student') != str(user.id if user else ''):
         return '', 409  # Restore the full shell if the active account changed.
     template = '_academy_content.html' if fragment else 'index.html'
@@ -1863,7 +1902,8 @@ def home():
     if not colleges:
         colleges = [{"id": 0, "name": "كلية الهندسة"}]
 
-    data = {} if services_only else get_platform_data(user, colleges, target)
+    chapter_rows = {} if target else None
+    data = {} if services_only else get_platform_data(user, colleges, target, chapter_rows)
     catalog_error = data is None
     data = data or {}
     closed = set()
@@ -1961,7 +2001,7 @@ def home():
         if s and content_type in s["types"]:
             for c in s["types"][content_type]["chapters"]:
                 if c["name"] == chapter_name:
-                    _populate_chapter(c, user, content_type)
+                    _populate_chapter(c, user, content_type, chapter_rows)
                     q_query = LessonQuestion.query.filter(
                         LessonQuestion.subject_id.in_([s["id"], s["legacy_id"]]),
                         LessonQuestion.chapter_name == chapter_name)
@@ -3619,9 +3659,19 @@ def language_plans_list():
             db.session.add(plan)
             db.session.commit()
             plans = [plan]
-    out = _plans_with_progress(user, plans)
+    # The page can open with one response. Never create a default plan for a new visitor.
+    extra = {}
+    if plans and request.args.get('lesson') == '1':
+        plan = next((p for p in plans if p.is_current), None) or _ensure_language_plan(user)
+        totals = _word_counts_by_track()
+        mastered = _mastered_by_track(user.id)
+        out = _plans_with_progress(user, plans, totals=totals, mastered=mastered)
+        extra = dict(lesson=_today_lesson(user, plan, totals=totals, by_track=mastered),
+                     counts=totals, mastered_by_track=mastered)
+    else:
+        out = _plans_with_progress(user, plans)
     current_id = next((p["id"] for p in out if p["is_current"]), out[0]["id"] if out else None)
-    return jsonify({"status": "success", "plans": out, "current_plan_id": current_id})
+    return jsonify({"status": "success", "plans": out, "current_plan_id": current_id, **extra})
 
 @app.route('/api/language/plans', methods=['POST'])
 @student_required
@@ -3705,7 +3755,10 @@ def language_plan_delete(plan_id):
 @student_required
 def language_today():
     user = get_current_user()
-    plan = _ensure_language_plan(user)
+    return jsonify(_today_lesson(user, _ensure_language_plan(user)))
+
+
+def _today_lesson(user, plan, *, totals=None, by_track=None):
     lang_profile = _get_or_create_language_profile(user)
     track = plan.track
     # المراجعة أولاً: كلمات بحالة seen (غير متقَنة) في هذا المسار،
@@ -3728,11 +3781,9 @@ def language_today():
                  .limit(plan.daily_target)
                  .all())
     new = [w.to_dict(state='new') for w in new_words]
-    payload = _language_profile_payload(user, lang_profile)
-    return jsonify({"status": "success", "review": review, "new": new,
-                    "mastered": payload["mastered"], "level": payload["level"],
-                    "streak": payload["streak"], "daily_target": payload["daily_target"],
-                    "track": payload["track"]})
+    payload = _language_profile_payload(user, lang_profile, plan=plan, totals=totals, by_track=by_track)
+    return {"status": "success", "review": review, "new": new, **payload}
+
 
 @app.route('/api/language/answer', methods=['POST'])
 @student_required
@@ -5122,34 +5173,51 @@ def get_profile():
     try:
         student_id = session['student_id']
         student = get_current_user()
-        profile = UserProfile.query.filter_by(student_id=student_id).first()
+        profile = student.profile
 
         if not profile:
             profile = UserProfile(student_id=student_id)
             db.session.add(profile)
             db.session.commit()
 
+        if request.args.get('badge') == '1':
+            return jsonify(status='success', profile=profile.to_dict(), student=student.to_dict())
+
         # الدروس المكتملة تُحتسب ضمن المهام: إكمال درس لا ينشئ UnifiedTask،
         # فكان عدّاد «مهام مكتملة» ونسبة الإنجاز يبقيان صفراً رغم إكمال الدروس.
-        total_lessons, completed_lessons = db.session.query(
-            func.count(Progress.id), func.count(Progress.id).filter(Progress.progress_percent == 100)
-        ).filter(Progress.student_id == student_id, Progress.progress_percent > 0).one()
-        total_tasks, completed_tasks = db.session.query(
-            func.count(UnifiedTask.id), func.count(UnifiedTask.id).filter(UnifiedTask.completed.is_(True))
-        ).filter_by(student_id=student_id).one()
-        completed_tasks += completed_lessons
-        total_tasks += total_lessons
+        # Each aggregate returns exactly one row. Keep the two counts independent.
+        tasks = db.session.query(
+            func.count(UnifiedTask.id).label('total'),
+            func.count(UnifiedTask.id).filter(UnifiedTask.completed.is_(True)).label('done')
+        ).filter(UnifiedTask.student_id == student_id).subquery()
+        lessons = db.session.query(
+            func.count(Progress.id).label('total'),
+            func.count(Progress.id).filter(Progress.progress_percent == 100).label('done')
+        ).filter(Progress.student_id == student_id, Progress.progress_percent > 0).subquery()
+        counts = db.session.query(tasks.c.total + lessons.c.total,
+                                  tasks.c.done + lessons.c.done, lessons.c.done).select_from(
+                                      tasks.join(lessons, db.true()))
         extra = {}
         if request.args.get("summary") == "1":
-            # Reading a badge must never implicitly enrol a new student in a language plan.
-            language = UserLanguageProfile.query.filter_by(student_id=student_id).first()
+            # Read the badge counts without creating a language profile or plan.
+            mastered = (db.session.query(func.count(UserLanguageWord.id))
+                        .join(LanguageWord, UserLanguageWord.word_id == LanguageWord.id)
+                        .filter(UserLanguageWord.student_id == student_id,
+                                UserLanguageWord.state == 'mastered').scalar_subquery())
+            attempts = (db.session.query(func.count(QuizAttempt.id))
+                        .filter(QuizAttempt.student_id == student_id).scalar_subquery())
+            counts = counts.outerjoin(UserLanguageProfile, UserLanguageProfile.student_id == student_id)
+            total_tasks, completed_tasks, completed_lessons, streak, target, words, quizzes = counts.add_columns(
+                UserLanguageProfile.streak_days, UserLanguageProfile.daily_target, mastered, attempts).one()
             extra = {
-                "language_streak": (language.streak_days or 0) if language else 0,
-                "daily_target": language.daily_target if language else 10,
-                "mastered": sum(_mastered_by_track(student_id).values()),
+                "language_streak": streak or 0,
+                "daily_target": target or 10,
+                "mastered": words,
                 "completed_lessons": completed_lessons,
-                "attempts": QuizAttempt.query.filter_by(student_id=student_id).count(),
+                "attempts": quizzes,
             }
+        else:
+            total_tasks, completed_tasks, completed_lessons = counts.one()
         recent_transactions = PointTransaction.query.filter_by(student_id=student_id).order_by(PointTransaction.created_at.desc()).limit(10).all()
         vip_grants = _grant_list(VipGrant.query.filter_by(student_id=student_id).order_by(VipGrant.created_at.desc()).all())
 
@@ -5328,7 +5396,7 @@ def get_activity_week():
     today = aden_now.date()
     days = [today - timedelta(days=i) for i in range(6, -1, -1)]
     start_utc = datetime(days[0].year, days[0].month, days[0].day) - timedelta(hours=3)
-    rows = PointTransaction.query.filter(
+    rows = db.session.query(PointTransaction.created_at).filter(
         PointTransaction.student_id == student_id,
         PointTransaction.created_at >= start_utc).all()
     counts = {d: 0 for d in days}
@@ -5348,7 +5416,11 @@ def get_activity_week():
 @app.route('/api/updates', methods=['GET'])
 def get_platform_updates():
     try:
-        return jsonify([u.to_dict() for u in PlatformUpdate.query.order_by(PlatformUpdate.created_at.desc()).all()])
+        query = PlatformUpdate.query.order_by(PlatformUpdate.created_at.desc(), PlatformUpdate.id.desc())
+        if request.args.get('latest') == '1':
+            latest = query.with_entities(PlatformUpdate.id).first()
+            return jsonify([{'id': latest.id}] if latest else [])
+        return jsonify([u.to_dict() for u in query.all()])
     except Exception:
         db.session.rollback()
         return jsonify([])

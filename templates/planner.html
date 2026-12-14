@@ -11,8 +11,8 @@
     <link rel="apple-touch-icon" href="https://i.postimg.cc/mDFqRtsJ/logo.png">
     
     <!-- ===== Polyfills لدعم Safari (iPhone) ===== -->
-    <script src="https://cdn.jsdelivr.net/npm/core-js-bundle@3.33.0/minified.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/whatwg-fetch@3.6.2/dist/fetch.umd.min.js"></script>
+    <script nomodule src="https://cdn.jsdelivr.net/npm/core-js-bundle@3.33.0/minified.js"></script>
+    <script nomodule src="https://cdn.jsdelivr.net/npm/whatwg-fetch@3.6.2/dist/fetch.umd.min.js"></script>
     
     <title>AMR ACADEMY | خطتي الدراسية الموحدة</title>
     
@@ -24,11 +24,13 @@
         const STUDENT_NAME = {{ student_name|tojson }};
     </script>
 
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Outfit:wght@400;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Outfit:wght@400;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all';this.onload=null">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Outfit:wght@400;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+    <link rel="stylesheet" media="print" onload="this.media='all';this.onload=null" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
     
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script async fetchpriority="low" src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     
     <style>
         :root {
@@ -1106,7 +1108,7 @@ async function toggleTaskComplete(taskId, isChecked) {
             updateProgress(tasksNow);
         }
     } else if (isChecked) {
-        confetti({ particleCount: 80, spread: 60, origin: { y: 0.6 } });
+        if (window.confetti) confetti({ particleCount: 80, spread: 60, origin: { y: 0.6 } });
         document.getElementById('success-modal').style.display = 'flex';
     }
     loadTasks();
@@ -1245,12 +1247,20 @@ async function addManualTask() {
 // LOAD PROFILE BADGE
 // ==========================================
 let _badgeRetryPending = false;
+let badgeRequest;
+function plannerProfile() {
+    if (!badgeRequest) {
+        badgeRequest = fetch('/api/profile?badge=1').then(r => r.json())
+            .finally(() => { badgeRequest = null; });
+    }
+    return badgeRequest;
+}
 async function loadProfileBadge() {
     if (!isStudentLoggedIn()) return;
     try {
-        const res = await fetch('/api/profile');
-        const data = await res.json();
+        const data = await plannerProfile();
         if (data.status === 'success') {
+            __sideProfileData = data;
             const p = data.profile;
             if(document.getElementById('navLevelBadge')) document.getElementById('navLevelBadge').innerText = p.level;
             if(document.getElementById('navPoints')) document.getElementById('navPoints').innerText = p.points;
@@ -1557,6 +1567,19 @@ function updateStats() {
 // ==========================================
 // EXPORT
 // ==========================================
+let exportLibrary;
+function loadExportLibrary() {
+    if (window.html2canvas) return Promise.resolve(window.html2canvas);
+    if (!exportLibrary) exportLibrary = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+        script.onload = () => resolve(window.html2canvas);
+        script.onerror = () => { exportLibrary = null; reject(new Error('Export library unavailable')); };
+        document.head.appendChild(script);
+    });
+    return exportLibrary;
+}
+
 function exportFullPlan() {
     const tasks = JSON.parse(localStorage.getItem(tasksKey) || '[]');
     if (tasks.length === 0) return showToast('لا توجد مهام للتصدير', 'error');
@@ -1613,7 +1636,7 @@ function exportFullPlan() {
     const container = document.getElementById('hidden-export-container');
     container.innerHTML = exportHTML;
 
-    html2canvas(container, { backgroundColor: '#0b1120', scale: 2 }).then(canvas => {
+    loadExportLibrary().then(render => render(container, { backgroundColor: '#0b1120', scale: 2 })).then(canvas => {
         const link = document.createElement('a');
         link.download = 'Amr-Suhail-My-Plans.png';
         link.href = canvas.toDataURL('image/png');
@@ -1675,7 +1698,7 @@ async function loadSideProfile(){
     set('sideProfileLetter', letter);
   };
   if(__sideProfileData){ fill(__sideProfileData); return; }
-  try{ var res=await fetch('/api/profile'); var data=await res.json(); __sideProfileData=data; fill(data); }
+  try{ var data=await plannerProfile(); __sideProfileData=data; fill(data); }
   catch(err){ showSideProfileError('خطأ بالاتصال'); }
 }
 async function sideLogout(btn){
@@ -1694,16 +1717,6 @@ async function sideLogout(btn){
     else{ showSideProfileError('تعذر تسجيل الخروج'); if(btn){ btn.innerHTML=btn.dataset.origHtml||'تسجيل الخروج'; delete btn.dataset.armed; } }
   }catch(e){ showSideProfileError('خطأ بالاتصال'); if(btn){ btn.innerHTML=btn.dataset.origHtml||'تسجيل الخروج'; delete btn.dataset.armed; } }
 }
-/* جولة 5.2: جلب البروفايل مسبقاً عند تحميل الصفحة حتى تفتح النافذة والبيانات جاهزة */
-(function prefetchSideProfile(){
-    function go(){
-        if(__sideProfileData) return;
-        fetch('/api/profile').then(function(r){ return r.json(); }).then(function(d){
-            if(d && d.status==='success'){ __sideProfileData=d; }
-        }).catch(function(){});
-    }
-    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', go); else go();
-})();
 /* جولة 5.3: قلم التعديل في النافذة المدمجة + تعديل جزئي (الاسم فقط يكفي) */
 function toggleSideProfileEdit(){
   var sec=document.getElementById('sideProfileEditSection'); if(!sec) return;

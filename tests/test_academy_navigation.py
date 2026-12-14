@@ -1,4 +1,5 @@
 """Run with python -m unittest discover -s tests. No network or production data."""
+import io
 import os
 import unittest
 from datetime import datetime, timedelta
@@ -63,7 +64,7 @@ class NavigationTests(unittest.TestCase):
         self.assertNotIn(b'Engineering', fragment.data)
         self.assertNotIn(b'CATALOG_DATA', fragment.data)
         self.assertIn('no-store', fragment.headers['Cache-Control'])
-        self.assertLessEqual(count, 8)
+        self.assertLessEqual(count, 5)
         self.assertEqual(self.client.get(self.chapter, headers={**self.fragment, 'X-Academy-Student': '2'}).status_code, 409)
         by_term = self.client.get('/?college=Medicine&year=Y1&term=T1')
         self.assertIn(b'href="/?subject=2"', by_term.data)
@@ -177,6 +178,111 @@ class NavigationTests(unittest.TestCase):
         self.assertLessEqual(count, 6)
         self.assertEqual(result.json[0]['question_count'], 1)
         self.assertEqual(result.json[0]['lesson_count'], 1)
+
+    def test_student_templates_and_staff_assets(self):
+        page, count = self.measured('/')
+        self.assertLessEqual(count, 9)
+        self.assertIn(b'<template id="shell-services_hub">', page.data)
+        self.assertIn(b'<template id="shell-profile">', page.data)
+        self.assertNotIn(b'id="adminBox"', page.data)
+        self.assertNotIn(b'academy-admin.js', page.data)
+        self.assertIn('no-store', page.headers['Cache-Control'])
+        self.login(2)
+        staff = self.client.get('/')
+        self.assertIn(b'id="adminBox"', staff.data)
+        self.assertIn(b'academy-admin.js?v=', staff.data)
+        with self.client.session_transaction() as session:
+            session.clear()
+        guest = self.client.get('/')
+        self.assertNotIn(b'academy-profile-avatars.js', guest.data)
+        self.assertNotIn(b'id="profilePageRoot"', guest.data)
+
+    def test_quiz_fragment_has_its_own_subject_and_checks_account(self):
+        path = '/?subject=2&type=quiz&chapter=Intro'
+        fragment, count = self.measured(path, headers=self.fragment)
+        self.assertLessEqual(count, 5)
+        self.assertIn(fragment.data.strip(), self.client.get(path).data)
+        self.assertIn(b'id="startQuizBtn"', fragment.data)
+        self.assertIn(b'"subject_id": 2', fragment.data)
+        self.assertNotIn(b'CATALOG_DATA', fragment.data)
+        self.assertNotIn(b'Question Medicine', fragment.data)
+        self.login(2)
+        self.assertEqual(self.client.get(path, headers=self.fragment).status_code, 409)
+
+    def test_lesson_marks_belong_to_current_student(self):
+        with site.app.app_context():
+            for sid in (1, 2):
+                site.db.session.add(site.Favorite(student_id=sid, lesson_id=2))
+            site.db.session.add(site.Progress(student_id=2, lesson_id=2, status='completed',
+                                              progress_percent=100))
+            site.db.session.commit()
+        page = self.client.get(self.chapter, headers=self.fragment)
+        self.assertIn(b'fav-active', page.data)
+        self.assertNotIn(b' checked', page.data)
+        with site.app.app_context():
+            site.Favorite.query.filter_by(student_id=1).delete()
+            site.db.session.commit()
+        self.assertNotIn(b'fav-active', self.client.get(self.chapter, headers=self.fragment).data)
+        self.login(2)
+        staff = self.client.get(self.chapter, headers={**self.fragment, 'X-Academy-Student': '2'})
+        self.assertIn(b' checked', staff.data)
+        self.assertIn(b'fav-active', staff.data)
+
+    def test_summary_independent_totals_and_lightweight_planner_badge(self):
+        with site.app.app_context():
+            for done in (True, False, False):
+                site.db.session.add(site.UnifiedTask(student_id=1, title='Plan', completed=done,
+                                                     planned_date=datetime.now().date()))
+            for lid, pct in [(1, 100), (2, 30)]:
+                site.db.session.add(site.Progress(student_id=1, lesson_id=lid, progress_percent=pct))
+            site.db.session.add(site.Progress(student_id=2, lesson_id=1, progress_percent=100))
+            site.db.session.commit()
+        summary, count = self.measured('/api/profile?summary=1')
+        self.assertLessEqual(count, 4)
+        stats = summary.json['stats']
+        self.assertEqual((stats['total_tasks'], stats['completed_tasks'], stats['completed_lessons']),
+                         (5, 2, 1))
+        self.assertEqual(stats['completion_rate'], 40)
+        badge, count = self.measured('/api/profile?badge=1')
+        self.assertLessEqual(count, 1)
+        self.assertEqual(badge.json['profile'], summary.json['profile'])
+        self.assertNotIn('recent_transactions', badge.json)
+        self.assertIn(b'"started_subjects": 2', self.client.get('/').data)
+
+    def test_language_page_combines_data_only_after_enrolment(self):
+        path = '/api/language/plans?lesson=1'
+        first = self.client.get(path).json
+        self.assertEqual(first['plans'], [])
+        self.assertNotIn('lesson', first)
+        with site.app.app_context():
+            self.assertEqual(site.UserLanguageProfile.query.count(), 0)
+            site.db.session.add(site.UserLanguageProfile(student_id=1, track='medical', daily_target=5))
+            site.db.session.add(site.LanguagePlan(student_id=1, track='medical', daily_target=5, is_current=True))
+            for i in range(5):
+                site.db.session.add(site.LanguageWord(id=i+1, word=str(i), translation='word',
+                                                       track='medical' if i < 4 else 'general'))
+            site.db.session.add(site.UserLanguageWord(student_id=1, word_id=1, state='mastered'))
+            site.db.session.add(site.UserLanguageWord(student_id=1, word_id=2, state='seen'))
+            site.db.session.commit()
+        combined, count = self.measured(path)
+        self.assertLessEqual(count, 8)
+        self.assertEqual(combined.json['lesson'], self.client.get('/api/language/today').json)
+        self.assertEqual(combined.json['mastered_by_track'], self.client.get('/api/language/progress').json['mastered_by_track'])
+        self.assertEqual([w['id'] for w in combined.json['lesson']['new']], [3, 4])
+        self.assertEqual([w['id'] for w in combined.json['lesson']['review']], [2])
+        self.assertEqual(combined.json['counts']['medical'], 4)
+        self.assertNotIn('lesson', self.client.get('/api/language/plans').json)
+
+    def test_seed_reuses_existing_words_and_keeps_new_words(self):
+        with site.app.app_context():
+            known = site._language_word_keys()
+            rows = b'word,translation,track\nbook,test,general\nbook,test,general\nmissing,,general\n'
+            first = site.import_language_words_csv(io.BytesIO(rows), existing=known)
+            self.assertEqual(first, dict(imported=1, skipped=1, skipped_invalid=1))
+            second = site.import_language_words_csv(io.BytesIO(rows + b'book,test,medical\n'), existing=known)
+            self.assertEqual(second, dict(imported=1, skipped=2, skipped_invalid=1))
+            self.assertEqual(site._language_word_keys(), known)
+            self.assertEqual(site.LanguageWord.query.count(), 2)
 
     def test_page_smoke(self):
         for page in ['/', '/?page=profile', '/?page=services', '/language', '/guide',

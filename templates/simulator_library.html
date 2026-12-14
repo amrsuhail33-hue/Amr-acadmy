@@ -1,4 +1,5 @@
 <section id="discovery" class="sim-panel active al-lab">
+  <div id="lab-status" hidden><span role="status" id="lab-message"></span><button class="al-action" type="button" id="lab-retry" hidden>أعد المحاولة</button><a href="#" class="al-link" id="lab-home">المكتبة</a></div>
   <section id="library" aria-labelledby="catalog-title">
     <div class="al-library-intro">
       <div><p class="al-kicker"><i class="fa-solid fa-compass" aria-hidden="true"></i> استكشف · قِس · فسّر</p><h2 id="catalog-title">التجارب العلمية</h2><p>اختر ظاهرة، جرّبها، وقارن القياسات بنفسك.</p></div>
@@ -46,6 +47,7 @@
       <button class="al-link al-go-measure" id="jump-to-challenge" type="button">انتقل لأدوات التجربة <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
     </div>
     <div id="challenge-mount" class="acx-mount"></div>
+    <div id="challenge-review"></div>
     <footer class="acx-outcome"><p id="challenge-done" role="status"></p><a class="al-link" id="challenge-next" hidden>انتقل للتحدي التالي ←</a></footer>
   </section>
   <section id="experiment" hidden aria-labelledby="experiment-title">
@@ -72,12 +74,16 @@
           <p id="prediction-saved" role="status" hidden></p>
         </div>
         <button class="al-link al-go-measure" type="button" id="jump-to-stage">انتقل للأدوات <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+        <button class="al-link" type="button" id="jump-to-application" hidden>اختبر فهمك</button>
       </section>
       <div class="al-stage al-box">
         <header class="al-stage-head"><div><p class="al-kicker">سطح التجربة</p><h3 id="stage-title" tabindex="-1">المشاهدة والقياس</h3></div><div class="al-stage-tools"><span class="al-live"><i aria-hidden="true"></i> قراءة حيّة</span><button class="al-link" id="jump-to-mission" type="button">تعليمات التجربة</button></div></header>
         <figure class="al-scene" id="scene" hidden><svg id="scene-picture" viewBox="0 0 480 260" role="img" aria-labelledby="scene-title"></svg><figcaption id="scene-caption"></figcaption></figure>
+        <div id="sweep-tools"></div>
         <div class="al-measurement"><div><span id="out-label"></span><strong id="out-value" dir="ltr"></strong></div><span id="delta"></span></div>
         <div id="controls" class="al-controls"></div>
+        <div id="reading-guide"></div>
+        <div id="law-panel"></div>
         <div class="al-observe" id="beat-demo" hidden>
           <button type="button" id="beat-demo-play" class="al-action"><i class="fa-solid fa-volume-low" aria-hidden="true"></i> اسمع النغمتين</button>
           <p id="beat-demo-status" role="status">عرض صوتي اختياري. يمكنك فهم النتيجة من الرسم أيضًا.</p>
@@ -107,7 +113,7 @@
             <a id="compare-next" class="al-action al-inquiry-next" hidden>استقصاء مقترح <span aria-hidden="true">←</span></a>
           </div>
         </section>
-        <figure class="al-plot" id="plot"><svg id="graph" viewBox="0 0 460 220" role="img" aria-labelledby="graph-title"></svg><figcaption id="graph-caption"></figcaption></figure>
+        <figure class="al-plot" id="plot"><svg id="graph" viewBox="0 0 460 220" role="slider" tabindex="0" aria-labelledby="graph-title" aria-describedby="graph-caption"></svg><figcaption id="graph-caption"></figcaption></figure>
         <div id="readings" class="al-readings" hidden><table><caption>دفتر القياسات</caption><thead id="readings-head"></thead><tbody id="readings-body"></tbody></table></div>
         <details class="al-assumptions"><summary>الأداة والافتراضات</summary><p id="setup"></p><p>النتائج من نموذج تعليمي مبسّط؛ استخدمها لفهم العلاقة بين المتغيرات.</p></details>
       </div>
@@ -119,6 +125,7 @@
         <button id="reveal" type="button" class="al-link" aria-expanded="false" aria-controls="answer" hidden>اقرأ التفسير</button>
         <p id="answer" hidden></p>
         <div class="al-guide-actions"><button id="finish" type="button" class="al-action al-solid" disabled>احفظ إكمال النشاط</button><button id="next-mission" type="button" class="al-action" hidden>النشاط التالي <span aria-hidden="true">←</span></button></div>
+        <div id="lab-application" tabindex="-1"></div>
       </section>
     </div>
   </section>

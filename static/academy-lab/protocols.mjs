@@ -20,6 +20,7 @@ export function getTask(m, id) {
   const rule = 'ثبّت ' + w[0] + ' عند ' + format(held,other) + '؛ ';
   const fixed=vls=>nearly(vls[other],held,w[4]);
   const is=(vls,x)=>fixed(vls)&&nearly(vls[axis],x,v[4]);
+  let steps=[];
   let label, title, instruction, predict, answer, start, done, hint, check;
   const close=(a,b)=>Math.abs(a-b)<=Math.max(Math.abs(a),Math.abs(b),1e-12)*1e-7;
   const direction=(a,b)=>close(a,b)?0:Math.sign(b-a);
@@ -78,10 +79,15 @@ export function getTask(m, id) {
     answer='فرق القراءتين في الحالة الأولى '+out(b-a)+'، وفي الثانية '+out(d-c)+'. الإشارة توضّح اتجاه التغيّر.';
     check=choices(Number(close(b-a,d-c)),[[1,'نعم، بنفس المقدار والاتجاه'],[0,'لا، الفرق يتغيّر']],answer);
     predict='هل فرق القراءتين (الثانية ناقص الأولى) متساوٍ في الحالتين؟';
+    steps=pairs;
     start=pairs[0];done=(values,ref,pointsSaved)=>pairs.every(p=>pointsSaved.some(s=>vlsEqual(m,s,p)));
     hint='سجّل قياسين في كل ظرف، أربع قراءات بالمجموع.';
   }
-  return {axis, mode, label,title,instruction,predict,answer,start,done,hint,check, why:m.why};
+  // Only settings already given in the instructions. The inverse task stays undisclosed.
+  if(mode===0)steps=[pair(low),pair(high)];
+  if(mode===1)steps=[pair(turn)];
+  if(mode===3)steps=[low,mid,high].map(x=>pair(x));
+  return {axis, mode, steps, label,title,instruction,predict,answer,start,done,hint,check, why:m.why};
 }
 export const vlsEqual = (m,a,b) => a.every((x,i)=>nearly(x,b[i],m.vars[i][4]));
 

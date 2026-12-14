@@ -101,3 +101,26 @@ The shared activity flow updates every activity, but does not automatically coun
 ## Final coverage · all 100 models
 
 `phy-momentum-cart`, `phy-gas-piston`, `chem-arrhenius`, `chem-enzyme-model` and `chem-diffusion` complete the individual model review. Every catalogue model has a tailored Arabic brief, a dynamic scene, and a three- or two-setting assessed investigation (embedded with the model or in the comparison registry). The original ten guided tasks per model and the ten standalone challenges remain intact. Continue routine scientific/accessibility regression checks when modifying the catalogue; do not count a shared interface change as a new model.
+
+## Interactive applications on Dev
+
+The existing catalogue, scenes, instruments, URLs, activity history and theme belong to the Academy page. The shelf loads only metadata on entry. Selecting a model loads the relevant subject and scene modules. A route revision guards against late responses after another selection. The original instrument runs independently of the React bundle.
+
+- Each of the 100 models has an independent application in lab-ui/cases.ts. Curly and square brackets identify the two measured variables in the displayed expression. The code never evaluates formula text. All readings, plots, matches and numeric checks use the corresponding model’s calculator.
+- The file lab-ui/concepts.ts holds 23 scenarios for the ten standalone challenges and the five tool tabs. The PhET scenarios run locally. The simulations linked from PhET remain external.
+- The 1,000 existing activities use the settings in getTask. Guide cues show only explicitly requested settings, leaving inverse problems for the learner. A sweep, an applied answer or a saved reading alone cannot mark a mission complete.
+- The independent answers use amr-lab-applications-v1 in browser storage. They do not grant course credit or overwrite the original activity keys. The graph accepts touch, pointer and arrow keys. With reduced motion, a sweep advances by one step per press.
+- For calculus, the tangent is evaluated from the polynomial derivative. Signed areas use the existing Simpson integrator and are intended for continuous functions. The antiderivative control shifts the integration constant.
+
+### Rebuild and check
+
+With Node 22 or newer, run the following from the repository root.
+
+    cd lab-ui
+    npm ci
+    npm run build
+    cd ..
+    node --test tests/*.mjs
+    python -m unittest discover -s tests
+
+Rebuild after editing the model metadata, companion content, challenges or UI sources. Commit the resulting shelf.mjs, lesson-kit.mjs, lesson-runtime.mjs and lesson-kit.css in static/academy-lab. Flask serves these local files without a Node build at runtime. Check a direct model link, navigation during a pending load, incorrect responses, retries, keyboard controls, deliberately reversed integration limits, mobile width, the dark theme and reduced motion in a browser.

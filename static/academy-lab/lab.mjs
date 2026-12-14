@@ -1,23 +1,14 @@
-import challenges from './challenge-index.mjs';
+import {models,challenges,loadModels,loadChallenges} from './shelf.mjs';
 import {challengeGoals} from './lesson-guides.mjs';
 import {comparisons} from './compare-cases.mjs';
 import {measurementChecks,parseMeasurement,acceptsMeasurement} from './measurement-checks.mjs';
-import physics from './physics.mjs';
-import chemistry from './chemistry.mjs';
-import natural from './natural.mjs';
-import engineering from './engineering.mjs';
-import physicsScenes from './scenes-physics.mjs';
-import chemistryScenes from './scenes-chemistry.mjs';
-import naturalScenes from './scenes-natural.mjs';
-import engineeringScenes from './scenes-engineering.mjs';
 import {count,number,reading,getTask,checkPrediction,vlsEqual,tickCount,atTick} from './protocols.mjs';
 
-const models=[...physics,...chemistry,...engineering,...natural];
-const scenes={...physicsScenes,...chemistryScenes,...naturalScenes,...engineeringScenes};
+let sceneFor;
 const byId=new Map(models.map(m=>[m.id,m]));
 const icons={'الفيزياء':'wave-square','الكيمياء':'flask','الهندسة المدنية':'bridge','الرياضيات التطبيقية':'chart-line','علوم الأرض':'mountain','الفلك':'moon','علوم البيئة':'leaf'};
-const investigationFor=m=>m.lesson?.investigation??comparisons[m.id];
-const labelFor=m=>investigationFor(m)?'استقصاء تطبيقي':scenes[m.id]?'مشهد تفاعلي':'تحليل بياني';
+const investigationFor=m=>m.lesson?.investigation??comparisons[m.id]??(m.inquiry?{title:m.inquiry}:undefined);
+const labelFor=m=>investigationFor(m)?'استقصاء تطبيقي':'مشهد تفاعلي';
 const el=id=>document.getElementById(id);
 const txt=(id,value)=>{el(id).textContent=value};
 const safe=(value)=>String(value).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
@@ -52,7 +43,7 @@ function drawChallenges(list){
 
 function drawChallengeCompletion(c){
   const done=doneChallenges.has(c.id);
-  const next=challenges.slice(challenges.indexOf(c)+1).find(x=>!doneChallenges.has(x.id))
+  const next=challenges.slice(challenges.findIndex(item=>item.id===c.id)+1).find(x=>!doneChallenges.has(x.id))
     ||challenges.find(x=>x.id!==c.id&&!doneChallenges.has(x.id));
   txt('challenge-done',done?'✓ اكتمل هذا التحدّي. تقدمك محفوظ في هذا المتصفح.':'');
   const link=el('challenge-next');
@@ -176,7 +167,9 @@ function stopTone(){
 function openMission(index,{initializeComparison=false}={}){
   stopTone();
   el('beat-demo').hidden=model.id!=='phy-beat-frequency';
+  clearSweep();
   missionIndex=index;task=getTask(model,index);
+  plotAxis=task.axis;
   values=[...task.start];baseline=null;saved=[];prediction=undefined;
   selectOptions();
   txt('mode',task.label);txt('mission-title',task.title);txt('mission-description',task.instruction);txt('prediction',task.predict);
@@ -194,23 +187,71 @@ function openMission(index,{initializeComparison=false}={}){
   el('readings-head').innerHTML='<tr><th scope="col">القياس</th>'+[...model.vars.map(v=>v.slice(0,2)),model.output].map(([name,unit])=>'<th scope="col">'+safe(name)+(unit?' ('+safe(unit)+')':'')+'</th>').join('')+'</tr>';
   if(initializeComparison)resetComparison();
   else if(comparison)for(const node of el('compare-cases').children)node.setAttribute('aria-pressed','false');
-  renderRun();
+  drawReadings();renderRun();
 }
-function route(restoreFocus=true){
-  stopTone();
-  const key=location.hash.slice(1), selected=byId.get(key);
-  const challenge=challengeById.get(key);
-  if(challenge){openChallenge(challenge);return;}
-  const wasChallenge=Boolean(activeChallenge);closeChallenge();
-  if(!selected){
-    const wasOpen=Boolean(model)||wasChallenge;
-    model=undefined; el('library').hidden=false;el('experiment').hidden=true;catalog();
+// Each navigation owns its imports, timer and React roots. Late imports cannot overwrite a newer route.
+let revision=0, kitView, reviewDispose, plotAxis=0, sweepTimer=null, sweepStart=null;
+const loadKit=()=>import('./lesson-kit.mjs').catch(()=>null);
+const titles=Object.fromEntries(models.map(m=>[m.id,m.title]));
+async function attachLesson(request,feature){
+  const kit=await feature;
+  if(request!==revision)return;
+  if(!kit){
+    const host=el(model?'sweep-tools':'challenge-review');
+    const retry=document.createElement('button');
+    retry.type='button';retry.className='al-action';retry.textContent='إعادة تحميل أدوات الدرس وأسئلة التطبيق';
+    retry.onclick=()=>{retry.remove();attachLesson(request,loadKit())};
+    host.replaceChildren(retry);
+  }else if(model){
+    kitView=kit.mountLesson(el('sweep-tools'),el('law-panel'),el('lab-application'),model);
+    syncKit();
+    el('jump-to-application').hidden=false;
+  }else if(activeChallenge){
+    reviewDispose=kit.mountCompanion(el('challenge-review'),activeChallenge.id,titles);
+  }
+}
+async function route(restoreFocus=true){
+  const request=++revision;
+  stopTone();clearSweep();
+  kitView?.dispose();kitView=undefined;
+  reviewDispose?.();reviewDispose=undefined;
+  el('challenge-review').replaceChildren();el('sweep-tools').replaceChildren();
+  el('jump-to-application').hidden=true;
+  const key=location.hash.slice(1), selected=byId.get(key), challenge=challengeById.get(key);
+  const wasOpen=Boolean(model||activeChallenge)||!el('lab-status').hidden;
+  closeChallenge();model=undefined;
+  el('experiment').hidden=true;el('lab-status').hidden=true;
+  if(!selected&&!challenge){
+    el('library').hidden=false;catalog();
     if(wasOpen&&restoreFocus)el('search').focus({preventScroll:true});
     return;
   }
-  model=selected;
   if(typeof window.switchTab==='function')window.switchTab('discovery');
-  el('library').hidden=true;el('experiment').hidden=false;
+  el('library').hidden=true;
+  el('lab-status').hidden=false;el('lab-retry').hidden=true;
+  txt('lab-message','جارٍ فتح '+(selected||challenge).title+'… ');
+  const feature=loadKit();
+  try{
+    if(challenge){
+      const engine=await loadChallenges[challenge.id]();
+      if(request!==revision)return;
+      el('lab-status').hidden=true;
+      openChallenge({...challenge,...engine.default});
+      attachLesson(request,feature);
+      return;
+    }
+    const [{default:family},{default:scenes}]=await loadModels[selected.group]();
+    if(request!==revision)return;
+    model=family.find(m=>m.id===selected.id);
+    sceneFor=scenes[model.id];
+  }catch{
+    if(request!==revision)return;
+    closeChallenge();
+    el('lab-status').hidden=false;el('lab-retry').hidden=false;
+    txt('lab-message','تعذّر فتح التجربة. تحقّق من الاتصال وأعد المحاولة.');
+    return;
+  }
+  el('lab-status').hidden=true;el('experiment').hidden=false;
   txt('crumb',model.branch+' / '+model.topic);
   txt('experiment-title',model.title);txt('goal','هدف التعلّم: '+model.goal);txt('setup',model.setup);txt('out-label',model.output[0]);
   el('model-brief').hidden=!model.lesson;
@@ -219,11 +260,12 @@ function route(restoreFocus=true){
   txt('model-focus',model.lesson?.focus?'راقب: '+model.lesson.focus:'');
   const next=Array.from({length:count},(_,i)=>i).find(i=>!finished.has(model.id+':'+i));
   openMission(next??0,{initializeComparison:true});
+  attachLesson(request,feature);
   el('experiment-title').focus({preventScroll:true});
   el('back-to-library').scrollIntoView({block:'start',behavior:'instant'});
 }
 function drawScene(){
-  const fn=scenes[model.id];
+  const fn=sceneFor;
   el('scene').hidden=!fn;
   if(!fn){txt('stage-title','منحنى القياس');return;}
   const scene=fn({model,values});
@@ -233,11 +275,11 @@ function drawScene(){
 }
 const [plotL,plotR,plotT,plotB]=[86,440,22,180];
 function drawPlot(){
-  const axis=task.axis,v=model.vars[axis],fixed=values[1-axis],lo=v[2],hi=v[3];
+  const axis=plotAxis,v=model.vars[axis],fixed=values[1-axis],lo=v[2],hi=v[3];
   const refValue=baseline?.[1-axis], hasRef=Number.isFinite(refValue)&&Math.abs(refValue-fixed)>model.vars[1-axis][4]/10;
   const f=(value,other)=>axis?model.calc(other,value):model.calc(value,other);
-  const samples=(other)=>Array.from({length:49},(_,i)=>{
-    const x=lo+(hi-lo)*i/48;return [x,f(x,other)];
+  const samples=(other)=>Array.from({length:tickCount(v)+1},(_,i)=>{
+    const x=atTick(v,i);return [x,f(x,other)];
   }).filter(([,y])=>Number.isFinite(y));
   const curve=samples(fixed), ref=hasRef?samples(refValue):[];
   const curr=model.calc(...values);
@@ -254,8 +296,90 @@ function drawPlot(){
     return '<path d="M'+plotL+' '+py+' H'+plotR+' M'+px+' '+plotT+' V'+plotB+'" class="gridline"/><text x="'+(plotL-8)+'" y="'+(py+4)+'" text-anchor="end">'+safe(number(ymin+(ymax-ymin)*i/4))+'</text><text x="'+px+'" y="202" text-anchor="middle">'+safe(number(lo+(hi-lo)*i/4))+'</text>';
   }).join('');
   const readouts=saved.filter(p=>Math.abs(p[1-axis]-fixed)<model.vars[1-axis][4]/10||(hasRef&&Math.abs(p[1-axis]-refValue)<model.vars[1-axis][4]/10)).map(p=>mark(p[axis],model.calc(...p),4,'sample')).join('');
-  el('graph').innerHTML='<title id="graph-title">'+safe(model.output[0]+' بدلالة '+v[0])+'</title>'+grid+'<path d="M'+plotL+' '+plotT+' V'+plotB+' H'+plotR+'" fill="none" class="axis"/>'+poly('curve',curve)+(hasRef?poly('reference',ref):'')+readouts+mark(values[axis],curr,6,'current');
-  txt('graph-caption','أفقيًا: '+v[0]+(v[1]?' ('+v[1]+')':'')+' · رأسيًا: '+model.output[0]+(model.output[1]?' ('+model.output[1]+')':'')+(hasRef?' · الخط المتقطّع: حالة القياس الأول.':' · النقطة الكبيرة: قراءتك الحالية.'));
+  const graph=el('graph');
+  graph.setAttribute('aria-valuemin',lo);graph.setAttribute('aria-valuemax',hi);
+  graph.setAttribute('aria-valuenow',values[axis]);
+  graph.setAttribute('aria-valuetext',reading(values[axis],v[1])+'، '+model.output[0]+' '+reading(curr,model.output[1]));
+  graph.innerHTML='<title id="graph-title">'+safe(model.output[0]+' بدلالة '+v[0])+'</title>'+grid+'<path d="M'+plotL+' '+plotT+' V'+plotB+' H'+plotR+'" fill="none" class="axis"/>'+poly('curve',curve)+(hasRef?poly('reference',ref):'')+readouts+mark(values[axis],curr,6,'current');
+  txt('graph-caption','أفقيًا: '+v[0]+(v[1]?' ('+v[1]+')':'')+' · رأسيًا: '+model.output[0]+(model.output[1]?' ('+model.output[1]+')':'')+(hasRef?' · الخط المتقطّع: حالة القياس الأول.':' · النقطة الكبيرة: قراءتك الحالية.')+' اسحب على الرسم أو استخدم الأسهم لتغيير '+v[0]+'.');
+}
+const graph=el('graph');
+function readGraph(e){
+  if(!model)return;
+  const matrix=graph.getScreenCTM();
+  if(!matrix)return;
+  const pos=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());
+  const v=model.vars[plotAxis], fraction=(pos.x-plotL)/(plotR-plotL);
+  commitValue(plotAxis,v[2]+fraction*(v[3]-v[2]));
+}
+graph.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  graph.setPointerCapture(e.pointerId);readGraph(e);
+});
+graph.addEventListener('pointermove',e=>{
+  if(e.isPrimary&&graph.hasPointerCapture(e.pointerId))readGraph(e);
+});
+graph.addEventListener('keydown',e=>{
+  if(!model||e.altKey||e.metaKey||e.ctrlKey)return;
+  const v=model.vars[plotAxis],x=values[plotAxis],d=v[4];
+  const target={Home:v[2],End:v[3],PageUp:x+5*d,PageDown:x-5*d,
+    ArrowRight:x+d,ArrowUp:x+d,ArrowLeft:x-d,ArrowDown:x-d}[e.key];
+  if(target===undefined)return;
+  e.preventDefault();commitValue(plotAxis,target);
+});
+
+function syncKit(){
+  if(!kitView||!model)return;
+  kitView.sync({point:[...values],axis:plotAxis,playing:sweepTimer!==null,hasRun:Boolean(sweepStart),
+    setPoint:applyPoint,setAxis:selectAxis,play:playSweep,stop:pauseSweep,rewind:rewindSweep});
+}
+function clearSweep(reset=true){
+  clearInterval(sweepTimer);sweepTimer=null;
+  if(reset)sweepStart=null;
+}
+function pauseSweep(){clearSweep(false);syncKit()}
+function selectAxis(axis){
+  clearSweep();plotAxis=axis;drawPlot();syncKit();
+}
+function applyPoint(point){
+  stopTone();clearSweep();
+  if(comparison)for(const item of el('compare-cases').children)item.setAttribute('aria-pressed','false');
+  values=[...point];
+  values.forEach((x,i)=>{el('slider-'+i).value=x;el('entry-'+i).value=x});
+  renderRun();
+}
+function rewindSweep(){if(sweepStart)applyPoint(sweepStart)}
+function playSweep(i){
+  if(sweepTimer!==null||!model||i!==plotAxis)return;
+  stopTone();
+  const v=model.vars[i], end=tickCount(v);
+  let index=Math.round((values[i]-v[2])/v[4]);
+  if(!sweepStart)sweepStart=[...values];
+  function advance(){
+    index=index>=end?0:index+1;
+    if(index===end)clearSweep(false);
+    commitValue(i,atTick(v,index),true);
+  }
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    sweepTimer=setInterval(advance,Math.max(70,Math.min(220,4500/end)));
+  }
+  advance();
+}
+function drawGuide(ready){
+  const {steps,mode}=task;
+  el('reading-guide').dataset.ready=String(ready);
+  if(ready){
+    txt('reading-guide','✓ اكتمل القياس المطلوب. قارن النتيجة بتوقّعك في قسم «النتيجة».');
+    return;
+  }
+  if(!steps.length){txt('reading-guide',task.hint);return}
+  const left=steps.filter(p=>!saved.some(x=>vlsEqual(model,x,p)));
+  const next=left[0]||steps[steps.length-1];
+  const current=vlsEqual(model,values,next);
+  const action=current?'اضغط «'+el('save-label').textContent+'».':next.map((x,i)=>
+    model.vars[i][0]+' '+reading(x,model.vars[i][1])).join('، ');
+  const cue=!left.length&&mode===0?'ارجع إلى القراءة الثانية للمقارنة':current?'القيم جاهزة':'القياس التالي';
+  txt('reading-guide',(steps.length-left.length)+' / '+steps.length+' مسجّلة · '+cue+' · '+action);
 }
 function drawReadings(){
   el('readings').hidden=!saved.length;
@@ -277,7 +401,7 @@ function renderRun(){
   el('prediction-result').hidden=!ready||prediction===undefined;
   const outcome=checkPrediction(task,prediction);
   txt('prediction-result',!ready||outcome===null?'':(outcome?'القياس يدعم توقعك. ':'القياس اختلف عن توقعك. ')+task.check.reason);
-  drawScene();drawPlot();drawReadings();
+  drawScene();drawPlot();drawGuide(ready);syncKit();
 }
 function resetCatalog(){page=0;challengePage=0}
 function clearFilters(){
@@ -300,9 +424,16 @@ el('missions').addEventListener('change',e=>openMission(Number(e.target.value)))
 el('next-mission').addEventListener('click',()=>{if(missionIndex<count-1){openMission(missionIndex+1);el('missions').focus()}});
 el('reset').addEventListener('click',()=>openMission(missionIndex));
 el('save-a').addEventListener('click',()=>{
+  clearSweep(false);
   if(!baseline||(task.mode===0&&vlsEqual(model,values,task.start)))baseline=[...values];
-  if(!saved.some(p=>vlsEqual(model,p,values))&&saved.length<100)saved.push([...values]);
-  renderRun();
+  if(!saved.some(p=>vlsEqual(model,p,values))){
+    if(saved.length>=100){
+      const old=saved.findIndex(p=>!vlsEqual(model,p,baseline)&&!task.steps.some(q=>vlsEqual(model,p,q)));
+      if(old>=0)saved.splice(old,1);
+    }
+    saved.push([...values]);
+  }
+  drawReadings();renderRun();
 });
 el('prediction-buttons').addEventListener('click',e=>{
   const b=e.target.closest('button[data-guess]');if(!b)return;
@@ -311,7 +442,8 @@ el('prediction-buttons').addEventListener('click',e=>{
   for(const node of el('prediction-buttons').children)node.setAttribute('aria-pressed',String(node===b));
   renderRun();
 });
-function commitValue(i, raw){
+function commitValue(i, raw, sweeping=false){
+  if(!sweeping)clearSweep();
   stopTone();
   const v=model.vars[i];
   if(!Number.isFinite(raw))raw=values[i];
@@ -321,7 +453,7 @@ function commitValue(i, raw){
 }
 el('compare-cases').addEventListener('click',e=>{
   const button=e.target.closest('[data-case]');if(!button||!comparison)return;
-  const k=Number(button.dataset.case);seenCases.add(k);stopTone();
+  const k=Number(button.dataset.case);seenCases.add(k);stopTone();clearSweep();
   for(const node of el('compare-cases').children)node.setAttribute('aria-pressed',String(node===button));
   values=[...comparison.cases[k][1]];
   values.forEach((value,i)=>{el('slider-'+i).value=value;el('entry-'+i).value=value;});
@@ -381,6 +513,7 @@ el('compare-measure').addEventListener('submit',event=>{
 });
 el('beat-demo-play').addEventListener('click',async()=>{
   if(model?.id!=='phy-beat-frequency')return;
+  pauseSweep();
   if(activeTone){stopTone();return;}
   const C=window.AudioContext||window.webkitAudioContext;
   if(!C){txt('beat-demo-status','تشغيل الصوت غير متاح هنا؛ راقب غلاف الموجة في الرسم.');return;}
@@ -425,6 +558,11 @@ el('jump-to-challenge').addEventListener('click',()=>{
   const target=mount.querySelector('.acx-controls')||mount;
   target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});
 });
+el('lab-retry').addEventListener('click',()=>route());
+el('jump-to-application').addEventListener('click',()=>{
+  el('lab-application').focus({preventScroll:true});
+  el('lab-application').scrollIntoView({block:'start'});
+});
 el('jump-to-stage').addEventListener('click',()=>el('stage-title').focus());
 el('jump-to-mission').addEventListener('click',()=>{el('missions').focus();el('missions').scrollIntoView({block:'center'});});
 el('reveal').addEventListener('click',()=>{const show=el('answer').hidden;el('answer').hidden=!show;el('reveal').setAttribute('aria-expanded',String(show));txt('reveal',show?'أخفِ التفسير':'اقرأ التفسير')});
@@ -434,14 +572,17 @@ el('challenge-pagination').addEventListener('click',event=>{
   if(!button)return;
   challengePage+=Number(button.dataset.batch);catalog();el('challenge-cards').querySelector('a')?.focus();
 });
-for(const id of ['back-to-library','challenge-back'])el(id).addEventListener('click',event=>{
+for(const id of ['back-to-library','challenge-back','lab-home'])el(id).addEventListener('click',event=>{
   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
   if(location.hash)history.pushState(null,'',location.pathname+location.search);
   route();
 });
 window.addEventListener('hashchange',route);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTone()});
+function suspend(){stopTone();pauseSweep()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
+window.addEventListener('pagehide',suspend);
+window.addEventListener('academy-tab-open',e=>{if(e.detail!=='discovery')suspend()});
 window.addEventListener('academy-lab-reset',()=>route(false));
 txt('model-total',number(models.length));txt('experiment-total',number(models.length*count));
 drawBranches();drawTopics();route();

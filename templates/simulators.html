@@ -16,7 +16,9 @@
 <link rel="icon" type="image/png" href="https://i.postimg.cc/mDFqRtsJ/logo.png">
 <script>if(localStorage.getItem('theme')==='dark')document.documentElement.classList.add('dark-mode');</script>
 <link rel="stylesheet" href="{{ url_for('static', filename='academy-lab/legacy.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='academy-lab/challenges.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='academy-lab/lab.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='academy-lab/lesson-kit.css') }}">
 <script type="module" src="{{ url_for('static', filename='academy-lab/lab.mjs') }}"></script>
 <script type="module" src="{{ url_for('static', filename='academy-lab/legacy-guides.mjs') }}"></script>
 <style>
@@ -161,15 +163,15 @@ body{background:radial-gradient(1100px 600px at 85% -10%,var(--v22-bg1),transpar
     <p style="margin:0;color:var(--muted);line-height:1.8">احسب معدلك الفصلي والتراكمي: أدخل ساعات ودرجات موادك، وأضف معدلك السابق وساعاته المنجزة إن وجد، واختر سلم التقدير من 4 أو من 5. تعمل دون تسجيل دخول.</p>
   </div>
   <a href="/?tool=calculator" class="primary" style="text-decoration:none;text-align:center;flex:0 0 auto;min-width:190px;width:auto;margin:0">افتح حاسبة المعدل <i class="fa-solid fa-arrow-left"></i></a>
-</section><div class="panel-head"><div><h3>الحاسبة العلمية والتفاضل والتكامل</h3><p>استخدم الأزرار للكتابة، واختر وضع التشغيل: حساب عادي، تفاضل، أو تكامل (محدد أو غير محدد).</p></div><span class="badge">رياضيات متقدمة</span></div><div id="math-guided-graph" class="al-lab acx-mount legacy-investigation"></div><aside class="lab-guide"><p><strong>الهدف:</strong> اكتشف أثر الأسّ على ميل المنحنى</p><p><strong>توقّع وجرّب:</strong> جرّب اشتقاق <bdi>x^2</bdi> ثم <bdi>x^3</bdi>. قبل الضغط، توقّع ماذا سيحدث للأسّ. الدوال المثلثية تستخدم الراديان.</p><details><summary>ماذا ألاحظ؟</summary><p>الأسّ ينقص واحدًا ويظهر الأسّ الأصلي عاملًا أمام الحدّ.</p></details></aside><div class="toolbar math-modes"><button class="tab math-mode active" data-mode="normal">حساب عادي</button><button class="tab math-mode" data-mode="diff">تفاضل</button><button class="tab math-mode" data-mode="integral">تكامل</button></div><div id="mathModeHint" class="notice">الوضع الحالي: حساب عادي باستخدام لوحة الأزرار العلمية.</div><div class="calc-layout"><div class="calculator"><div id="calcDisplay" class="display">0</div><div class="keys"><button class="key danger" data-action="clear">AC</button><button class="key op" data-action="back" title="مسح" aria-label="مسح آخر رقم"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg></button><button class="key op" data-value="(">(</button><button class="key op" data-value=")">)</button><button class="key op" data-value="÷">÷</button><button class="key" data-value="7">7</button><button class="key" data-value="8">8</button><button class="key" data-value="9">9</button><button class="key op" data-value="×">×</button><button class="key op" data-value="^">xʸ</button><button class="key" data-value="4">4</button><button class="key" data-value="5">5</button><button class="key" data-value="6">6</button><button class="key op" data-value="−">−</button><button class="key op" data-value="√(">√</button><button class="key" data-value="1">1</button><button class="key" data-value="2">2</button><button class="key" data-value="3">3</button><button class="key op" data-value="+">+</button><button class="key op" data-value="sin(">sin</button><button class="key" data-value="0">0</button><button class="key" data-value=".">.</button><button class="key op" data-value="π">π</button><button class="key equal" data-action="equal">=</button><button class="key op" data-value="cos(">cos</button><button class="key op" data-value="tan(">tan</button><button class="key op" data-value="log10(">log</button></div></div><div class="control-card" id="calculusCard"><h4>التفاضل والتكامل</h4><p class="notice">اختر نوع العملية، ثم استخدم الحاسبة لكتابة الدالة.</p><div class="toolbar integral-modes"><button class="link-btn integral-mode active" data-integral="definite">تكامل محدد</button><button class="link-btn integral-mode" data-integral="indefinite">تكامل غير محدد</button></div><div id="intBounds" class="field-row"><label class="field">الدالة<input id="intFn" value="x^2"></label><label class="field">من<input id="intA" type="number" value="0"></label><label class="field">إلى<input id="intB" type="number" value="3"></label></div><button class="primary" id="integrateBtn">احسب التكامل (عددي)</button><div id="intResult" class="result">النتيجة ستظهر هنا</div><div id="indefiniteTool" style="display:none;margin-top:18px"><h4>التكامل غير المحدد</h4><div id="indefiniteResult" class="result">ستظهر الصيغة هنا</div></div><div id="derivativeTool" style="display:none;margin-top:18px"><h4>اشتقاق دالة</h4><p class="notice">أدخل دالة باستخدام الحاسبة أو اكتبها يدوياً (مثل: x^3 + 2*x).</p><label class="field">الدالة<input id="diffFn" value="x^3 + 2*x"></label><button class="primary" id="differentiateBtn">احسب المشتقة</button><div id="diffResult" class="result">النتيجة ستظهر هنا</div></div><h4 style="margin-top:22px">دوال سريعة</h4><div class="toolbar"><button class="link-btn preset" data-fn="x^2">x²</button><button class="link-btn preset" data-fn="sin(x)">sin(x)</button><button class="link-btn preset" data-fn="1/x">1/x</button></div></div></div></section>
+</section><div class="panel-head"><div><h3>الحاسبة العلمية والتفاضل والتكامل</h3><p>استخدم الأزرار للكتابة، واختر وضع التشغيل: حساب عادي، تفاضل، أو تكامل (محدد أو غير محدد).</p></div><span class="badge">رياضيات متقدمة</span></div><div id="math-guided-graph" class="al-lab acx-mount legacy-investigation"></div><aside class="lab-guide"><p><strong>الهدف:</strong> اكتشف أثر الأسّ على ميل المنحنى</p><p><strong>توقّع وجرّب:</strong> جرّب اشتقاق <bdi>x^2</bdi> ثم <bdi>x^3</bdi>. قبل الضغط، توقّع ماذا سيحدث للأسّ. الدوال المثلثية تستخدم الراديان.</p><details><summary>ماذا ألاحظ؟</summary><p>الأسّ ينقص واحدًا ويظهر الأسّ الأصلي عاملًا أمام الحدّ.</p></details></aside><div class="toolbar math-modes"><button class="tab math-mode active" data-mode="normal">حساب عادي</button><button class="tab math-mode" data-mode="diff">تفاضل</button><button class="tab math-mode" data-mode="integral">تكامل</button></div><div id="mathModeHint" class="notice">الوضع الحالي: حساب عادي باستخدام لوحة الأزرار العلمية.</div><div class="calc-layout"><div class="calculator"><div id="calcDisplay" class="display">0</div><div class="keys"><button class="key danger" data-action="clear">AC</button><button class="key op" data-action="back" title="مسح" aria-label="مسح آخر رقم"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg></button><button class="key op" data-value="(">(</button><button class="key op" data-value=")">)</button><button class="key op" data-value="÷">÷</button><button class="key" data-value="7">7</button><button class="key" data-value="8">8</button><button class="key" data-value="9">9</button><button class="key op" data-value="×">×</button><button class="key op" data-value="^">xʸ</button><button class="key" data-value="4">4</button><button class="key" data-value="5">5</button><button class="key" data-value="6">6</button><button class="key op" data-value="−">−</button><button class="key op" data-value="√(">√</button><button class="key" data-value="1">1</button><button class="key" data-value="2">2</button><button class="key" data-value="3">3</button><button class="key op" data-value="+">+</button><button class="key op" data-value="sin(">sin</button><button class="key" data-value="0">0</button><button class="key" data-value=".">.</button><button class="key op" data-value="π">π</button><button class="key equal" data-action="equal">=</button><button class="key op" data-value="cos(">cos</button><button class="key op" data-value="tan(">tan</button><button class="key op" data-value="log10(">log</button></div></div><div class="control-card" id="calculusCard"><h4>التفاضل والتكامل</h4><p class="notice">اختر نوع العملية، ثم استخدم الحاسبة لكتابة الدالة.</p><div id="integralTool"><div class="toolbar integral-modes"><button class="link-btn integral-mode active" data-integral="definite">تكامل محدد</button><button class="link-btn integral-mode" data-integral="indefinite">تكامل غير محدد</button></div><div id="intBounds" class="field-row"><label class="field">الدالة<input dir="ltr" id="intFn" value="x^2"></label><label class="field">من<input dir="ltr" id="intA" type="number" value="0"></label><label class="field">إلى<input dir="ltr" id="intB" type="number" value="3"></label></div><button class="primary" id="integrateBtn">احسب التكامل (عددي)</button><div id="intResult" role="status" class="result">النتيجة ستظهر هنا</div><div id="indefiniteTool" style="display:none;margin-top:18px"><h4>التكامل غير المحدد</h4><div id="indefiniteResult" role="status" class="result">ستظهر الصيغة هنا</div></div></div><div id="derivativeTool" style="display:none;margin-top:18px"><h4>اشتقاق دالة</h4><p class="notice">أدخل دالة باستخدام الحاسبة أو اكتبها يدوياً (مثل: x^3 + 2*x).</p><label class="field">الدالة<input dir="ltr" id="diffFn" value="x^3 + 2*x"></label><button class="primary" id="differentiateBtn">احسب المشتقة</button><div id="diffResult" role="status" class="result">النتيجة ستظهر هنا</div></div><div id="calculus-picture"></div><h4 style="margin-top:22px">دوال سريعة</h4><div class="toolbar"><button class="link-btn preset" data-fn="x^2">x²</button><button class="link-btn preset" data-fn="sin(x)">sin(x)</button><button class="link-btn preset" data-fn="1/x">1/x</button></div></div></div></section>
 <!-- ========== الكيمياء المتطورة ========== -->
-<section id="chem" class="sim-panel"><div class="panel-head"><div><h3>الجدول الدوري والمختبر الكيميائي</h3><p>اضغط على عنصر لترى تفاصيله، ثم جرّب مزج المواد في المختبر المتقدم.</p></div><span class="badge">مختبر كيميائي</span></div><div id="legacy-atom-task" class="al-lab acx-mount legacy-investigation"></div><aside class="lab-guide"><p><strong>الهدف:</strong> اربط العدد الذري بعدد الإلكترونات في ذرة متعادلة</p><p><strong>توقّع وجرّب:</strong> اختر الهيليوم ثم النيون. توقّع أيهما يحتاج إلى غلاف إلكتروني إضافي.</p><details><summary>ماذا ألاحظ؟</summary><p>النقاط تمثّل العدد الصحيح لإلكترونات الذرة المتعادلة. المدارات رسم تقريبي وليست مسارات حقيقية.</p></details></aside><div class="atom-layout"><div class="canvas-wrap"><canvas id="atomCanvas"></canvas></div><div class="control-card"><div id="elementInfo" class="result">اختر عنصراً من الجدول لترى نموذج الذرة.</div><div class="slider-row"><span>سرعة الإلكترونات</span><input id="atomSpeed" type="range" min=".2" max="3" step=".1" value="1"><b id="atomSpeedVal">1×</b></div><h4>عناصر شائعة</h4><div id="elementsGrid" class="chem-grid"></div></div></div><div class="control-card" style="margin-top:18px"><h4><i class="fa-solid fa-vial"></i> مختبر المزج الآمن</h4><div class="mixer"><label class="field">المادة الأولى<select id="chemA"><option value="acid">حمض الهيدروكلوريك HCl</option><option value="base">هيدروكسيد الصوديوم NaOH</option><option value="carbonate">كربونات الكالسيوم CaCO₃</option><option value="water">ماء H₂O</option><option value="salt">كلوريد الصوديوم NaCl</option></select></label><label class="field">المادة الثانية<select id="chemB"><option value="base">هيدروكسيد الصوديوم NaOH</option><option value="acid">حمض الهيدروكلوريك HCl</option><option value="carbonate">كربونات الكالسيوم CaCO₃</option><option value="water">ماء H₂O</option><option value="salt">كلوريد الصوديوم NaCl</option></select></label></div><button class="primary" id="mixBtn">ابدأ التفاعل</button><div id="mixResult" class="result">اختر مادتين ثم ابدأ التفاعل.</div></div></section>
+<section id="chem" class="sim-panel"><div class="panel-head"><div><h3>الجدول الدوري والمختبر الكيميائي</h3><p>اضغط على عنصر لترى تفاصيله، ثم جرّب مزج المواد في المختبر المتقدم.</p></div><span class="badge">مختبر كيميائي</span></div><div id="legacy-atom-task" class="al-lab acx-mount legacy-investigation"></div><aside class="lab-guide"><p><strong>الهدف:</strong> اربط العدد الذري بعدد الإلكترونات في ذرة متعادلة</p><p><strong>توقّع وجرّب:</strong> اختر الهيليوم ثم النيون. توقّع أيهما يحتاج إلى غلاف إلكتروني إضافي.</p><details><summary>ماذا ألاحظ؟</summary><p>النقاط تمثّل العدد الصحيح لإلكترونات الذرة المتعادلة. المدارات رسم تقريبي وليست مسارات حقيقية.</p></details></aside><div class="atom-layout"><div class="canvas-wrap"><canvas id="atomCanvas" role="img" aria-label="توزيع الإلكترونات على الأغلفة" aria-describedby="elementInfo"></canvas></div><div class="control-card"><div id="elementInfo" class="result">اختر عنصراً من الجدول لترى نموذج الذرة.</div><div class="slider-row"><label for="atomSpeed">سرعة العرض</label><input id="atomSpeed" type="range" min=".2" max="3" step=".1" value="1"><b id="atomSpeedVal">1×</b></div><div class="lx ed-flex ed-gap-2 ed-flex-wrap"><button type="button" class="lx-btn" id="atomToggle">إيقاف مؤقت</button><button type="button" class="lx-btn" id="atomReset">إعادة العرض</button></div><p class="notice">الحركة لتتبّع عدد الإلكترونات في كل غلاف. مساراتها وسرعتها هنا رمزية.</p><h4>عناصر شائعة</h4><div id="elementsGrid" class="chem-grid"></div></div></div><div class="control-card" style="margin-top:18px"><h4><i class="fa-solid fa-vial"></i> مختبر المزج الآمن</h4><div class="mixer"><label class="field">المادة الأولى<select id="chemA"><option value="acid">حمض الهيدروكلوريك HCl</option><option value="base">هيدروكسيد الصوديوم NaOH</option><option value="carbonate">كربونات الكالسيوم CaCO₃</option><option value="water">ماء H₂O</option><option value="salt">كلوريد الصوديوم NaCl</option></select></label><label class="field">المادة الثانية<select id="chemB"><option value="base">هيدروكسيد الصوديوم NaOH</option><option value="acid">حمض الهيدروكلوريك HCl</option><option value="carbonate">كربونات الكالسيوم CaCO₃</option><option value="water">ماء H₂O</option><option value="salt">كلوريد الصوديوم NaCl</option></select></label></div><label class="field">ما توقّعك قبل المزج الافتراضي؟<select id="mixGuess"><option value="">استكشف دون توقّع</option><option value="gas">تصاعد غاز</option><option value="neutral">تعادل حمض وقاعدة</option><option value="dilution">تخفيف محلول بالماء</option><option value="ordinary">لا تصف الحالة أيًّا من هذه الظواهر</option></select></label><button class="primary" id="mixBtn">اختبر المزج</button><div id="mixResult" role="status" class="result">اختر مادتين ثم ابدأ التفاعل.</div></div></section>
 <!-- ========== الكهرباء ========== -->
-<section id="electric" class="sim-panel"><div class="panel-head"><div><h3>مختبر الدوائر الكهربائية</h3><p>غيّر الجهد والمقاومة وقارن مخطط الدائرة والتيار والقدرة في أوضاع التوصيل الثلاثة.</p></div><span class="badge">قانون أوم</span></div><div id="legacy-electric-task" class="al-lab acx-mount legacy-investigation"></div><aside class="lab-guide"><p><strong>الهدف:</strong> قارن مقاومة الدائرة والتيار عند تغيير التوصيل</p><p><strong>توقّع وجرّب:</strong> ثبّت الجهد عند 12 V واجعل كل مقاومة 12 Ω، ثم بدّل بين التوالي والتوازي.</p><details><summary>ماذا ألاحظ؟</summary><p>في النموذج المثالي، التيار الكلي في التوازي أكبر. وعند فتح المفتاح يتوقف التيار في الفرعين.</p></details></aside><div class="circuit-layout"><div class="canvas-wrap"><canvas id="circuitCanvas"></canvas></div><div class="control-card"><label class="field">الجهد V <input id="voltageCtrl" type="range" min="0" max="24" step=".5" value="12"></label><div class="slider-row"><span>القيمة</span><b id="voltageVal">12 V</b></div><label class="field">المقاومة R <input id="resistanceCtrl" type="range" min="1" max="100" step="1" value="12"></label><div class="slider-row"><span>القيمة</span><b id="resistanceVal">12 Ω</b></div><label class="field">التوصيل<select id="circuitMode"><option value="single">مقاومة واحدة</option><option value="series">مقاومتان على التوالي</option><option value="parallel">مقاومتان على التوازي</option></select></label>
+<section id="electric" class="sim-panel"><div class="panel-head"><div><h3>مختبر الدوائر الكهربائية</h3><p>غيّر الجهد والمقاومة وقارن مخطط الدائرة والتيار والقدرة في أوضاع التوصيل الثلاثة.</p></div><span class="badge">قانون أوم</span></div><div id="legacy-electric-task" class="al-lab acx-mount legacy-investigation"></div><aside class="lab-guide"><p><strong>الهدف:</strong> قارن مقاومة الدائرة والتيار عند تغيير التوصيل</p><p><strong>توقّع وجرّب:</strong> ثبّت الجهد عند 12 V واجعل كل مقاومة 12 Ω، ثم بدّل بين التوالي والتوازي.</p><details><summary>ماذا ألاحظ؟</summary><p>في النموذج المثالي، التيار الكلي في التوازي أكبر. وعند فتح المفتاح يتوقف التيار في الفرعين.</p></details></aside><div class="circuit-layout"><div class="canvas-wrap"><canvas id="circuitCanvas" role="img" aria-label="مخطط الدائرة" aria-describedby="circuitStats circuitRule"></canvas></div><div class="control-card"><label class="field">الجهد V <input id="voltageCtrl" type="range" min="0" max="24" step=".5" value="12"></label><div class="slider-row"><span>القيمة</span><b id="voltageVal">12 V</b></div><label class="field">المقاومة R <input id="resistanceCtrl" type="range" min="1" max="100" step="1" value="12"></label><div class="slider-row"><span>القيمة</span><b id="resistanceVal">12 Ω</b></div><label class="field">التوصيل<select id="circuitMode"><option value="single">مقاومة واحدة</option><option value="series">مقاومتان على التوالي</option><option value="parallel">مقاومتان على التوازي</option></select></label>
 <label class="field" id="secondResistor" hidden>المقاومة الثانية R₂ <input id="resistance2Ctrl" type="range" min="1" max="100" step="1" value="12"><span id="resistance2Val">12 Ω</span></label>
-<label class="field lab-power">شدة إضاءة مؤشر القدرة (تقريبية)<meter id="circuitGlow" min="0" max="1" value="0"></meter></label><div id="circuitStats" class="result" aria-live="polite"></div><button class="primary" id="toggleCircuit"><i class="fa-solid fa-power-off"></i> تشغيل/إيقاف الدائرة</button><div class="notice">المحاكاة توضح دائرة توالٍ تعليمية: I = V ÷ R و P = V × I.</div></div></div></section>
+<label class="field lab-power">شدة إضاءة مؤشر القدرة (تقريبية)<meter id="circuitGlow" min="0" max="1" value="0"></meter></label><div id="circuitStats" class="result" aria-live="polite"></div><button class="primary" id="toggleCircuit"><i class="fa-solid fa-power-off"></i> تشغيل/إيقاف الدائرة</button><div class="notice" id="circuitRule"></div></div></div></section>
 <!-- ========== العمارة المتطورة ========== -->
-<section id="architecture" class="sim-panel"><div class="panel-head"><div><h3>محاكي تخطيط الغرفة (2D)</h3><p>ارسم مخططاً تفاعلياً، وأضف الأبواب والنوافذ والأثاث بالنقر على المخطط.</p></div><span class="badge">تخطيط احترافي</span></div><div id="legacy-room-task" class="al-lab acx-mount legacy-investigation"></div><aside class="lab-guide"><p><strong>الهدف:</strong> ميّز بين مساحة الأرضية ومحيط الغرفة</p><p><strong>توقّع وجرّب:</strong> صمّم غرفة 6 × 4 م وأضف قطعة أثاث. قبل تغيير الطول، توقّع كيف تتغير المساحة إذا صارت الغرفة 8 × 4 م.</p><details><summary>ماذا ألاحظ؟</summary><p>تتغير المساحة من 24 إلى 32 م². مكان الأثاث نفسه لا يغير المساحة أو المحيط.</p></details></aside><div class="circuit-layout"><div class="canvas-wrap"><canvas id="roomCanvas"></canvas></div><div class="control-card"><div class="field-row"><label class="field">الطول بالمتر<input id="roomL" type="range" min="2" max="15" step=".5" value="6"></label><label class="field">العرض بالمتر<input id="roomW" type="range" min="2" max="12" step=".5" value="4"></label></div><div class="slider-row"><span>الأبعاد</span><b id="roomDims">6 × 4 م</b></div><div class="arch-tools"><button class="arch-tool-btn active" data-tool="wall">حائط</button><button class="arch-tool-btn" data-tool="door">باب</button><button class="arch-tool-btn" data-tool="window">نافذة</button><button class="arch-tool-btn" data-tool="desk">أثاث</button></div><div class="notice">اختر أداة، ثم اضغط على المخطط لإضافة العنصر في المكان المحدد.</div><button type="button" class="arch-tool-btn" id="roomUndo" disabled>تراجع عن آخر عنصر</button><div id="roomResult" class="result">المساحة: 24 م²<br>المحيط: 20 م</div></div></div></section>
+<section id="architecture" class="sim-panel"><div class="panel-head"><div><h3>محاكي تخطيط الغرفة (2D)</h3><p>ارسم مخططاً تفاعلياً، وأضف الأبواب والنوافذ والأثاث بالنقر على المخطط.</p></div><span class="badge">تخطيط احترافي</span></div><div id="legacy-room-task" class="al-lab acx-mount legacy-investigation"></div><aside class="lab-guide"><p><strong>الهدف:</strong> ميّز بين مساحة الأرضية ومحيط الغرفة</p><p><strong>توقّع وجرّب:</strong> صمّم غرفة 6 × 4 م وأضف قطعة أثاث. قبل تغيير الطول، توقّع كيف تتغير المساحة إذا صارت الغرفة 8 × 4 م.</p><details><summary>ماذا ألاحظ؟</summary><p>تتغير المساحة من 24 إلى 32 م². مكان الأثاث نفسه لا يغير المساحة أو المحيط.</p></details></aside><div class="circuit-layout"><div class="canvas-wrap"><canvas id="roomCanvas" tabindex="0" aria-label="مخطط الغرفة" aria-describedby="roomHint roomPosition"></canvas></div><div class="control-card"><div class="field-row"><label class="field">الطول بالمتر<input id="roomL" type="range" min="2" max="15" step=".5" value="6"></label><label class="field">العرض بالمتر<input id="roomW" type="range" min="2" max="12" step=".5" value="4"></label></div><div class="slider-row"><span>الأبعاد</span><b id="roomDims">6 × 4 م</b></div><div class="arch-tools"><button class="arch-tool-btn active" data-tool="wall">حائط</button><button class="arch-tool-btn" data-tool="door">باب</button><button class="arch-tool-btn" data-tool="window">نافذة</button><button class="arch-tool-btn" data-tool="desk">أثاث</button></div><div class="notice" id="roomHint">اختر أداة، ثم اضغط على المخطط أو حرّك المؤشر بالأسهم وثبّت العنصر بمفتاح Enter. الرموز توضّح المواقع فقط.<div id="roomPosition" role="status"></div></div><button type="button" class="arch-tool-btn" id="roomUndo" disabled>تراجع عن آخر عنصر</button><div id="roomResult" class="result">المساحة: 24 م²<br>المحيط: 20 م</div></div></div></section>
 <!-- ========== منوع (PhET) ========== -->
 <section id="phet" class="sim-panel"><div class="panel-head"><div><h3>محاكيات PhET التفاعلية</h3><p>مجموعة من أشهر محاكيات الفيزياء والكيمياء من جامعة كولورادو.</p></div><span class="badge">مرجع علمي</span></div><div id="phet-collision-guide" class="al-lab acx-mount legacy-investigation"></div><aside class="lab-guide"><p><strong>الهدف:</strong> تدرّب على المقارنة العادلة قبل فتح المحاكاة</p><p><strong>توقّع وجرّب:</strong> اختر محاكاة، غيّر عاملًا واحدًا واترك البقية كما هي. اكتب توقعك قبل تشغيلها.</p><details><summary>ماذا ألاحظ؟</summary><p>قارن قراءتين أو شكلين، ثم اكتب ماذا تغير ولماذا. ستفتح هذه المحاكيات في موقع PhET.</p></details></aside><div class="phet-grid"><div class="phet-card"><i class="fa-solid fa-bolt"></i><h4>دائرة كهربائية</h4><p>بناء دوائر كهربائية وقياس التيار والجهد.</p><a href="https://phet.colorado.edu/sims/html/circuit-construction-kit-dc/latest/circuit-construction-kit-dc_ar.html" target="_blank">جرب المحاكي <i class="fa-solid fa-arrow-left"></i></a></div><div class="phet-card"><i class="fa-solid fa-flask"></i><h4>المحاليل الحمضية والقاعدية</h4><p>قارن الحموضة والجسيمات والتوصيل في محاليل مختلفة.</p><a href="https://phet.colorado.edu/sims/html/acid-base-solutions/latest/acid-base-solutions_ar.html" target="_blank">جرب المحاكي <i class="fa-solid fa-arrow-left"></i></a></div><div class="phet-card"><i class="fa-solid fa-mountain"></i><h4>الحركة والاصطدام</h4><p>محاكاة حركة الكتل والاصطدامات المرنة.</p><a href="https://phet.colorado.edu/sims/html/collision-lab/latest/collision-lab_ar.html" target="_blank">جرب المحاكي <i class="fa-solid fa-arrow-left"></i></a></div><div class="phet-card"><i class="fa-solid fa-sun"></i><h4>أشكال الطاقة وتحولاتها</h4><p>تتبّع انتقال الطاقة وتحوّلها بين أشكال مختلفة.</p><a href="https://phet.colorado.edu/sims/html/energy-forms-and-changes/latest/energy-forms-and-changes_ar.html" target="_blank">جرب المحاكي <i class="fa-solid fa-arrow-left"></i></a></div></div></section>
 </main><p class="footer-note">يُحفظ تقدمك في أنشطة المختبر والتحديات في المتصفح على هذا الجهاز.</p>
@@ -250,11 +252,9 @@ simTabs.forEach((tab, i) => {
             }
             veil.hidden = false;
             var num = veil.querySelector('.cl-num'), fill = veil.querySelector('.cl-fill');
-            /* اكتمل التحميل: قفزة فورية إلى 100 ثم فتح (120ms مهلة رسم فقط، لا حد أدنى للمدة) */
             if(num) num.textContent = '100';
             if(fill) fill.style.width = '100%';
-            setTimeout(function(){ veil.hidden = true; }, 120);
-            setTimeout(function(){ veil.hidden = true; }, 3000); /* أمان */
+            veil.hidden = true;
         }catch(e){ /* لا نكسر دخول الصفحة أبداً */ }
     }
     if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
@@ -361,8 +361,7 @@ document.querySelectorAll('.key').forEach(k => {
         } else expr += k.dataset.value;
         renderCalc();
         // تحديث حقول الدوال إذا كانت مرئية
-        if (mathMode === 'diff') $('diffFn').value = expr;
-        if (mathMode === 'integral') $('intFn').value = expr;
+        functionEditedAfterKey();
     };
 });
 
@@ -371,21 +370,33 @@ document.addEventListener('keydown', e => {
     if (e.target.closest('input, select, textarea, button, a, [contenteditable]')) return;
     if (/^[0-9.()+\-*/]$/.test(e.key)) expr += e.key;
     else if (e.key === 'Enter') try { expr = String(safeEval(expr)); } catch { expr = 'خطأ'; }
+    else return;
     renderCalc();
+    functionEditedAfterKey();
+});
+function functionEditedAfterKey(){
     if (mathMode === 'diff') $('diffFn').value = expr;
     if (mathMode === 'integral') $('intFn').value = expr;
-});
+    functionEdited();
+}
 
 // ---- أوضاع الرياضيات ----
 function setMathMode(mode) {
     mathMode = mode;
+    $('integralTool').hidden=mode!=='integral';
+    document.querySelectorAll('.math-mode').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
     document.querySelectorAll('.math-mode').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
     const card = $('calculusCard'), diff = $('derivativeTool'), hint = $('mathModeHint');
+    window.dispatchEvent(new CustomEvent('academy-calculus'));
+    $('calculus-picture').replaceChildren();
     if (mode === 'normal') {
         card.style.display = 'none';
         hint.textContent = 'الوضع الحالي: حساب عادي باستخدام لوحة الأزرار العلمية.';
     } else {
         card.style.display = 'block';
+        expr=$(mode==='diff'?'diffFn':'intFn').value;
+        renderCalc();
+        if(mode==='integral')setIntegralMode(integralMode);
         diff.style.display = mode === 'diff' ? 'block' : 'none';
         hint.textContent = mode === 'diff' ? 'الوضع الحالي: تفاضل دالة واستخراج المشتقة الأولى.' : 'الوضع الحالي: تكامل؛ اختر محدداً بالفترة أو غير محدد.';
     }
@@ -397,13 +408,18 @@ setMathMode('normal');
 function setIntegralMode(mode) {
     integralMode = mode;
     document.querySelectorAll('.integral-mode').forEach(b => b.classList.toggle('active', b.dataset.integral === mode));
-    $('intBounds').style.display = mode === 'definite' ? 'grid' : 'none';
+    document.querySelectorAll('.integral-mode').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.integral===mode)));
+    for(const id of ['intA','intB'])$(id).parentElement.style.display=mode==='definite'?'':'none';
+    window.dispatchEvent(new CustomEvent('academy-calculus'));
+    $('calculus-picture').replaceChildren();
     $('integrateBtn').style.display = mode === 'definite' ? 'block' : 'none';
     $('intResult').style.display = mode === 'definite' ? 'block' : 'none';
     $('indefiniteTool').style.display = mode === 'indefinite' ? 'block' : 'none';
     if (mode === 'indefinite') {
         try {
-            $('indefiniteResult').textContent = '∫ ' + $('intFn').value + ' dx = ' + integratePolynomial($('intFn').value) + ' + C';
+            const fn=$('intFn').value, primitive=integratePolynomial(fn);
+            $('indefiniteResult').textContent = '∫ ' + fn + ' dx = ' + primitive + ' + C';
+            showCalculus('primitive',fn,primitive);
         } catch {
             $('indefiniteResult').textContent = 'استخدم كثيرات حدود بصيغة x^3 + 2*x';
         }
@@ -412,9 +428,29 @@ function setIntegralMode(mode) {
 document.querySelectorAll('.integral-mode').forEach(b => b.onclick = () => setIntegralMode(b.dataset.integral));
 setIntegralMode('definite');
 
+function functionEdited(){
+    window.dispatchEvent(new CustomEvent('academy-calculus'));
+    $('calculus-picture').replaceChildren();
+    if(mathMode==='integral'&&integralMode==='indefinite')setIntegralMode('indefinite');
+    else if(mathMode!=='normal')$(mathMode==='integral'?'intResult':'diffResult').textContent='احسب بعد تعديل المعطيات.';
+}
+for(const id of ['intFn','diffFn','intA','intB'])$(id).addEventListener('input',()=>{
+    if(id.endsWith('Fn')){expr=$(id).value;renderCalc()}
+    functionEdited();
+});
+function showCalculus(mode,fn,derived,a,b){
+    const holder=document.createElement('div');
+    $('calculus-picture').replaceChildren(holder);
+    window.dispatchEvent(new CustomEvent('academy-calculus',{detail:{holder,mode,fn,derived,a,b,compileMath,simpson}}));
+}
+function polynomialTerms(raw) {
+    const source=raw.replace(/\s+/g, '').replace(/−/g,'-').replace(/(?<=\d)\*(?=x)/g,'');
+    const terms=source.match(/[+-]?[^+-]+/g)||[];
+    if(!terms.length||terms.join('')!==source||source.length>180)throw Error();
+    return terms;
+}
 function integratePolynomial(raw) {
-    const terms = raw.replace(/\s+/g, '').replace(/−/g, '-').replace(/(?<=\d)\*(?=x)/g, '').match(/[+-]?[^+-]+/g) || [];
-    if (!terms.length || /[+-]$/.test(raw.trim())) throw Error();
+    const terms=polynomialTerms(raw);
     const out = [];
     for (const term of terms) {
         const m = term.match(/^([+-]?)(\d*(?:\.\d+)?)?x(?:\^(\d+))?$/);
@@ -424,6 +460,7 @@ function integratePolynomial(raw) {
             const p = m[3] ? Number(m[3]) : 1;
             const n = p + 1;
             const k = c / n;
+            if(!Number.isSafeInteger(n)||!Number.isFinite(k))throw Error();
             out.push((k < 0 ? ' - ' : ' + ') + Math.abs(k) + 'x' + (n === 1 ? '' : `^${n}`));
         } else if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(term)) {
             const n = Number(term);
@@ -447,7 +484,9 @@ function simpson(raw, a, b, n = 1000) {
 
 $('integrateBtn').onclick = () => {
     try {
-        const v = simpson($('intFn').value, Number($('intA').value), Number($('intB').value));
+        const a=$('intA').valueAsNumber,b=$('intB').valueAsNumber,fn=$('intFn').value;
+        const v = simpson(fn,a,b);
+        showCalculus('integral',fn,null,a,b);
         $('intResult').textContent = `قيمة التكامل التقريبية = ${v.toFixed(6)}`;
     } catch {
         $('intResult').textContent = 'تحقق من صيغة الدالة والقيم المدخلة.';
@@ -456,9 +495,7 @@ $('integrateBtn').onclick = () => {
 
 // ---- التفاضل ----
 function derivePolynomial(raw) {
-    let s = raw.replace(/\s+/g, '').replace(/−/g, '-').replace(/(?<=\d)\*(?=x)/g, '');
-    const terms = s.match(/[+-]?[^+-]+/g) || [];
-    if (!terms.length || /[+-]$/.test(raw.trim())) throw Error();
+    const terms=polynomialTerms(raw);
     const out = [];
     for (const term of terms) {
         const m = term.match(/^([+-]?)(\d*(?:\.\d+)?)?x(?:\^(\d+))?$/);
@@ -468,6 +505,7 @@ function derivePolynomial(raw) {
             const pow = m[3] ? Number(m[3]) : 1;
             if (pow === 0) continue;
             const c = coef * pow;
+            if(!Number.isSafeInteger(pow)||!Number.isFinite(c))throw Error();
             const p = pow - 1;
             out.push((c < 0 ? ' - ' : ' + ') + Math.abs(c) + (p === 0 ? '' : `x${p === 1 ? '' : `^${p}`}`));
         } else if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(term)) throw Error();
@@ -477,7 +515,11 @@ function derivePolynomial(raw) {
 
 $('differentiateBtn').onclick = () => {
     try {
-        $('diffResult').textContent = 'المشتقة: ' + derivePolynomial($('diffFn').value);
+        const fn=$('diffFn').value, derivative=derivePolynomial(fn);
+        const formula=document.createElement('bdi');
+        formula.dir='ltr';formula.textContent=derivative;
+        $('diffResult').replaceChildren('المشتقة ',formula);
+        showCalculus('tangent',fn,derivative);
     } catch {
         $('diffResult').textContent = 'استخدم كثيرات حدود بصيغة مثل x^3 + 2*x + 1';
     }
@@ -487,6 +529,7 @@ document.querySelectorAll('.preset').forEach(b => b.onclick = () => {
     const val = b.dataset.fn;
     if (mathMode === 'diff') { $('diffFn').value = val; expr = val; renderCalc(); }
     else if (mathMode === 'integral') { $('intFn').value = val; expr = val; renderCalc(); }
+    functionEdited();
 });
 
 // ==================== الكيمياء المتطورة ====================
@@ -507,7 +550,19 @@ const electronShells = z => {
     if (heavyShells[z]) return heavyShells[z];
     return [2,8,8,2].map((capacity, i) => Math.min(capacity, Math.max(0, z - [0,2,10,18][i]))).filter(Boolean);
 };
-let atom = els[0], atomT = 0, atomFrame = 0;
+let atom = els[0], atomT = 0, atomFrame = 0, atomLast=0;
+const atomMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let atomPaused = atomMotion.matches;
+function updateAtom(){
+    cancelAnimationFrame(atomFrame);atomLast=0;
+    $('atomToggle').textContent=atomPaused?'تشغيل العرض':'إيقاف مؤقت';
+    drawAtom();
+}
+$('atomToggle').onclick=()=>{atomPaused=!atomPaused;updateAtom()};
+$('atomReset').onclick=()=>{atomT=0;updateAtom()};
+atomMotion.addEventListener?.('change',()=>{atomPaused=atomMotion.matches;updateAtom()});
+document.addEventListener('visibilitychange',()=>{if(activeTab==='chem')updateAtom()});
+
 
 els.forEach(e => {
     const d = document.createElement('button');
@@ -517,7 +572,9 @@ els.forEach(e => {
     d.onclick = () => {
         atom = e;
         drawAtom();
-        document.querySelectorAll('.element').forEach(x => x.classList.remove('selected'));
+        document.querySelectorAll('#elementsGrid .element').forEach(x=>{
+            x.classList.remove('selected');x.setAttribute('aria-pressed',String(x===d))
+        });
         d.classList.add('selected');
         $('elementInfo').innerHTML = `<b>${e[1]} (${e[0]})</b><br>العدد الذري: ${e[2]}<br>عدد الإلكترونات: ${e[2]}<br>التوزيع حسب الغلاف: <bdi>${electronShells(e[2]).join('، ')}</bdi>`;
     };
@@ -537,7 +594,7 @@ function resizeCanvas(c, fn) {
     fn();
 }
 
-function drawAtom() {
+function drawAtom(now=performance.now()) {
     const c = $('atomCanvas');
     if (!c) return;
     const ctx = c.getContext('2d');
@@ -545,6 +602,8 @@ function drawAtom() {
     ctx.clearRect(0, 0, w, h);
     if (activeTab !== 'chem' || !w || !h) return;
     const speed = Number($('atomSpeed').value);
+    if(!atomPaused&&atomLast)atomT+=Math.max(0,Math.min(60,now-atomLast))*.0015*speed;
+    atomLast=now;
     const shells = electronShells(atom[2]);
     ctx.fillStyle = '#56a7ff12';
     ctx.fillRect(0, 0, w, h);
@@ -556,7 +615,7 @@ function drawAtom() {
         ctx.ellipse(cx, cy, r, r * .62, 0, 0, Math.PI * 2);
         ctx.stroke();
         for (let i = 0; i < shells[shell - 1]; i++) {
-            const a = atomT * speed * (.8 + shell * .15) + i * Math.PI * 2 / shells[shell - 1];
+            const a = atomT * (.8 + shell * .15) + i * Math.PI * 2 / shells[shell - 1];
             const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * .62;
             ctx.fillStyle = shell % 2 ? '#65e6a4' : '#ffc857';
             ctx.shadowBlur = 12;
@@ -578,9 +637,8 @@ function drawAtom() {
     ctx.font = '900 16px Tajawal';
     ctx.textAlign = 'center';
     ctx.fillText(atom[0], cx, cy + 6);
-    atomT += .025;
     cancelAnimationFrame(atomFrame);
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) atomFrame = requestAnimationFrame(drawAtom);
+    if (!atomPaused&&!document.hidden) atomFrame = requestAnimationFrame(drawAtom);
 }
 
 $('atomSpeed').oninput = () => { $('atomSpeedVal').textContent = $('atomSpeed').value + '×'; };
@@ -603,20 +661,43 @@ function mixChemicals() {
         t = '💧 تخفيف افتراضي: زيادة كمية الماء تُخفض تركيز القاعدة. لا يحاكي هذا النموذج تغيّر درجة الحرارة.';
     else if (a === b)
         t = '♻️ نفس المادة، لا تفاعل.';
-    $('mixResult').textContent = t;
+    const pair=[a,b].sort().join('-');
+    const [kind,equation]=({
+        'acid-base':['neutral','HCl + NaOH → NaCl + H₂O'],
+        'acid-carbonate':['gas','2HCl + CaCO₃ → CaCl₂ + H₂O + CO₂↑'],
+        'acid-water':['dilution','c₁ V₁ = c₂ V₂'],
+        'base-water':['dilution','c₁ V₁ = c₂ V₂'],
+        'salt-water':['dilution','c₁ V₁ = c₂ V₂']
+    })[pair]||['ordinary',''];
+    if(pair==='salt-water')t='تخفيف محلول الملح يزيد حجمه مع بقاء كمية الملح المذاب نفسها.';
+    const guess=$('mixGuess').value;
+    const result=$('mixResult');
+    result.textContent=(guess?(guess===kind?'طابق توقّعك النموذج. ':'راجع توقّعك. '):'')+t;
+    if(equation){
+        const line=document.createElement('div');
+        line.dir='ltr';line.className='lx-law';line.textContent=equation;
+        result.append(line);
+    }
 }
 $('mixBtn').onclick = mixChemicals;
+for(const key of ['chemA','chemB','mixGuess'])$(key).addEventListener('change',()=>{
+    if(key!=='mixGuess')$('mixGuess').value='';
+    $('mixResult').textContent='اختبر اختيارك لترى التفسير.';
+});
 
 // ==================== العمارة المتطورة ====================
 let archTool = 'wall';
 let roomItems = [];
 let roomBounds = null;
+let cursorX=.5,cursorY=.5;
 $('roomUndo').onclick = () => { roomItems.pop(); drawRoom(); };
 
 document.querySelectorAll('.arch-tool-btn[data-tool]').forEach(b => {
     b.onclick = () => {
         archTool = b.dataset.tool;
-        document.querySelectorAll('.arch-tool-btn[data-tool]').forEach(x => x.classList.toggle('active', x === b));
+        document.querySelectorAll('.arch-tool-btn[data-tool]').forEach(x => {
+            x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));
+        });
     };
 });
 
@@ -681,6 +762,12 @@ function drawRoom() {
         }
     });
 
+    if(document.activeElement===c){
+        const cx=x+rw*cursorX,cy=y+rh*cursorY;
+        ctx.strokeStyle='#ffb703';ctx.lineWidth=3;ctx.beginPath();
+        ctx.moveTo(cx-10,cy);ctx.lineTo(cx+10,cy);ctx.moveTo(cx,cy-10);ctx.lineTo(cx,cy+10);ctx.stroke();
+        $('roomPosition').textContent='من اليسار '+Number((L*cursorX).toFixed(2))+' م، ومن الأعلى '+Number((W*cursorY).toFixed(2))+' م. عدد العناصر '+roomItems.length+'.';
+    }else $('roomPosition').textContent='';
     $('roomDims').textContent = L + ' × ' + W + ' م';
     $('roomResult').innerHTML = `المساحة: ${(L * W).toFixed(1)} م²<br>المحيط: ${(2 * (L + W)).toFixed(1)} م<br>العناصر: ${roomItems.length}`;
 }
@@ -693,10 +780,24 @@ $('roomCanvas').addEventListener('click', (e) => {
     const x = (e.clientX - rect.left - roomBounds.x) / roomBounds.rw;
     const y = (e.clientY - rect.top - roomBounds.y) / roomBounds.rh;
     if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    cursorX=x;cursorY=y;
     roomItems.push({ type: archTool, rx: x, ry: y });
     drawRoom();
 });
 
+$('roomCanvas').addEventListener('focus',drawRoom);
+$('roomCanvas').addEventListener('blur',drawRoom);
+$('roomCanvas').addEventListener('keydown',e=>{
+    const dx=.25/Number($('roomL').value),dy=.25/Number($('roomW').value);
+    if(e.key==='ArrowLeft')cursorX-=dx;
+    else if(e.key==='ArrowRight')cursorX+=dx;
+    else if(e.key==='ArrowUp')cursorY-=dy;
+    else if(e.key==='ArrowDown')cursorY+=dy;
+    else if(e.key==='Enter'||e.key===' '){if(!e.repeat)roomItems.push({type:archTool,rx:cursorX,ry:cursorY})}
+    else return;
+    e.preventDefault();cursorX=Math.min(1,Math.max(0,cursorX));cursorY=Math.min(1,Math.max(0,cursorY));
+    drawRoom();
+});
 $('roomL').oninput = drawRoom;
 $('roomW').oninput = drawRoom;
 
@@ -765,6 +866,13 @@ function drawCircuit() {
     const live = $('circuitStats');
     live.innerHTML = `<b>المقاومة المكافئة:</b> <bdi>${equivalent.toFixed(2)} Ω</bdi><br><b>التيار الكلي:</b> <bdi>${current.toFixed(3)} A</bdi><br><b>القدرة الكلية:</b> <bdi>${power.toFixed(3)} W</bdi><br><b>حالة المفتاح:</b> ${circuitOn ? 'مغلق' : 'مفتوح'}`
         + (mode === 'parallel' ? `<br><b>تيارا الفرعين:</b> <bdi>${i1.toFixed(3)} A + ${i2.toFixed(3)} A</bdi>` : '');
+    const rule=document.createElement('bdi');rule.dir='ltr';
+    rule.textContent=mode==='parallel'?'1/R = 1/R₁ + 1/R₂':mode==='series'?'R = R₁ + R₂':'R = R₁';
+    const detail=document.createElement('div');detail.dir='ltr';
+    detail.textContent=circuitOn?'I = '+v+' / '+Number(equivalent.toPrecision(5))+' ≈ '+current.toFixed(3)+' A   ·   P = V × I':'I = 0 A   ·   P = 0 W';
+    $('circuitRule').replaceChildren(rule,detail,!circuitOn?'المسار مفتوح. المقاومة المكافئة تخصّ مجموعة المقاومات وحدها.':
+        mode==='parallel'?'يتساوى الجهد على الفرعين، ويجمع المصدر تياريهما.':
+        mode==='series'?'يمر التيار نفسه في المقاومتين ويتوزع عليهما جهد المصدر.':'اختبر أثر زيادة المقاومة مع تثبيت الجهد.');
     $('toggleCircuit').textContent = circuitOn ? 'افتح المفتاح' : 'أغلق المفتاح';
     $('toggleCircuit').setAttribute('aria-pressed', String(circuitOn));
 }
@@ -777,16 +885,10 @@ $('toggleCircuit').onclick = () => { circuitOn = !circuitOn; drawCircuit(); };
 
 // ==================== تهيئة canvas ====================
 window.addEventListener('resize', () => {
-    resizeCanvas($('atomCanvas'), drawAtom);
-    resizeCanvas($('circuitCanvas'), drawCircuit);
-    resizeCanvas($('roomCanvas'), drawRoom);
+    if (activeTab==='chem') resizeCanvas($('atomCanvas'),drawAtom);
+    if (activeTab==='electric') resizeCanvas($('circuitCanvas'),drawCircuit);
+    if (activeTab==='architecture') resizeCanvas($('roomCanvas'),drawRoom);
 });
-
-setTimeout(() => {
-    resizeCanvas($('atomCanvas'), drawAtom);
-    resizeCanvas($('circuitCanvas'), drawCircuit);
-    resizeCanvas($('roomCanvas'), drawRoom);
-}, 100);
 
 // دالة مساعدة للـ reward (اختياري)
 async function reward(activity) {
@@ -817,10 +919,11 @@ function elegantLoaderHTML(text, nSk) {
         '<div class="cl-count"><span class="cl-num">0</span>%</div>' +
         '<div class="cl-bar"><div class="cl-fill"></div></div>' + sk + '</div>';
 }
-(function elegantLoaderTicker() {
-    if (window.__elegantLoaderTicker) return; window.__elegantLoaderTicker = true;
-    setInterval(function () {
-        document.querySelectorAll('.cascade-loader .cl-num').forEach(function (num) {
+function elegantLoaderTicker(veil) {
+    clearInterval(veil.ticker);
+    veil.ticker=setInterval(function () {
+        if(veil.hidden){clearInterval(veil.ticker);return}
+        veil.querySelectorAll('.cascade-loader .cl-num').forEach(function (num) {
             var root = num.closest('.cascade-loader');
             if (!root || !root.isConnected) return;
             if (root.closest('#workspaceVeil')) return; /* جولة 5.2: عدّاد دخول المختبر يتحرك عبر هذا الـ ticker أثناء التحميل الحقيقي (حتى 90%) ثم يقفز إلى 100 عند الجاهزية */
@@ -832,7 +935,7 @@ function elegantLoaderHTML(text, nSk) {
             if (fill) fill.style.width = v + '%';
         });
     }, 300);
-})();
+}
 function showPageVeil(text) {
     var v = document.getElementById('pageVeil');
     if (!v) {
@@ -842,6 +945,7 @@ function showPageVeil(text) {
     }
     v.innerHTML = elegantLoaderHTML(text || 'جارٍ التحميل...', 0);
     v.hidden = false;
+    elegantLoaderTicker(v);
     setTimeout(function () { v.hidden = true; }, 12000);
     return v;
 }

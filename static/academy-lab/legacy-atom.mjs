@@ -9,27 +9,27 @@ export const atomCards=Object.freeze([
     ['P','الفوسفور',15,15,3],['S','الكبريت',16,16,3],['Cl','الكلور',17,17,3],['Ar','الأرغون',18,18,3]
 ].map(([symbol,name,z,group,period])=>Object.freeze({symbol,name,z,group,period})));
 const bySymbol=new Map(atomCards.map(a=>[a.symbol,a]));
-const fmt=n=>new Intl.NumberFormat('ar',{numberingSystem:'arab'}).format(n);
+const fmt=n=>new Intl.NumberFormat('en').format(n);
 export function firstShells(z) {
     if(!Number.isInteger(z)||z<1||z>18) throw new RangeError('This model covers only the first 18 neutral atoms');
     return [Math.min(z,2),Math.max(Math.min(z-2,8),0),Math.max(z-10,0)].filter(Boolean);
 }
 const missions=Object.freeze([
-    {short:'هوية الذرة', title:'ابحث عن ذرة متعادلة فيها ٨ إلكترونات', answer:'O',
+    {short:'هوية الذرة', title:'ابحث عن ذرة متعادلة فيها 8 إلكترونات', answer:'O',
         clue:'في الذرة المتعادلة، عدد الإلكترونات يساوي عدد البروتونات. الرقم داخل كل بطاقة هو العدد الذري، أي عدد البروتونات.',
-        good:'أحسنت! للأكسجين ٨ بروتونات و٨ إلكترونات عندما يكون متعادلًا. العدد الذري ٨ هو ما يحدد أنه أكسجين.',
-        wrong:a=>`ذرة ${a.name} المتعادلة فيها ${fmt(a.z)} إلكترونات. ابحث عن الرقم الذري ٨.`},
+        good:'أحسنت! للأكسجين 8 بروتونات و8 إلكترونات عندما يكون متعادلًا. العدد الذري 8 هو ما يحدد أنه أكسجين.',
+        wrong:a=>`ذرة ${a.name} المتعادلة فيها ${fmt(a.z)} إلكترونات. ابحث عن الرقم الذري 8.`},
     {short:'عائلة واحدة', title:'اختر عنصرًا من عائلة الصوديوم في نموذجنا', answer:'Li', fixed:'Na',
-        clue:'انظر إلى العمود ١. اختر فلزًا في العمود نفسه، له إلكترون واحد في غلافه الخارجي. الهيدروجين في هذا العمود لكنه ليس فلزًا قلويًا.',
-        good:'صحيح! الليثيوم والصوديوم فلزّان قلويان في المجموعة ١. لكلٍّ منهما إلكترون واحد في الغلاف الخارجي، رغم اختلاف عدد الأغلفة.',
+        clue:'انظر إلى العمود 1. اختر فلزًا في العمود نفسه، له إلكترون واحد في غلافه الخارجي. الهيدروجين في هذا العمود لكنه ليس فلزًا قلويًا.',
+        good:'صحيح! الليثيوم والصوديوم فلزّان قلويان في المجموعة 1. لكلٍّ منهما إلكترون واحد في الغلاف الخارجي، رغم اختلاف عدد الأغلفة.',
         wrong:a=>a.symbol==='Na'?'هذه بطاقة الصوديوم نفسها. اختر عنصرًا آخر من عائلته.':
-            a.symbol==='H'?'اختيار مفهوم: الهيدروجين في العمود ١، لكنه ليس فلزًا قلويًا. ابحث عن الليثيوم في هذا العمود.':
-            `${a.name} في المجموعة ${fmt(a.group)}. ابحث عن فلز آخر في المجموعة ١.`},
+            a.symbol==='H'?'اختيار مفهوم: الهيدروجين في العمود 1، لكنه ليس فلزًا قلويًا. ابحث عن الليثيوم في هذا العمود.':
+            `${a.name} في المجموعة ${fmt(a.group)}. ابحث عن فلز آخر في المجموعة 1.`},
     {short:'غلاف ممتلئ', title:'أي غاز نبيل يمتلئ غلافه الخارجي بإلكترونين؟', answer:'He', fixed:'Ne',
-        clue:'الغازات النبيلة في المجموعة ١٨. الغلاف الأول يتّسع لإلكترونين فقط، والأغلفة الخارجية للنيون والأرغون فيها ٨ إلكترونات.',
-        good:'صحيح! الهيليوم غاز نبيل لأن غلافه الأول ممتلئ بإلكترونين. النيون أيضًا غاز نبيل، لكن غلافه الخارجي هو الثاني وفيه ٨.',
+        clue:'الغازات النبيلة في المجموعة 18. الغلاف الأول يتّسع لإلكترونين فقط، والأغلفة الخارجية للنيون والأرغون فيها 8 إلكترونات.',
+        good:'صحيح! الهيليوم غاز نبيل لأن غلافه الأول ممتلئ بإلكترونين. النيون أيضًا غاز نبيل، لكن غلافه الخارجي هو الثاني وفيه 8.',
         wrong:a=>a.group===18?`لاحظ أن غلاف ${a.name} الخارجي يحتوي على ${fmt(firstShells(a.z).at(-1))} إلكترونات. أي غاز نبيل له الغلاف الأول فقط؟`:
-            `${a.name} ليس في المجموعة ١٨. قارن عناصر العمود الأخير.`}
+            `${a.name} ليس في المجموعة 18. قارن عناصر العمود الأخير.`}
 ]);
 
 function rings(a) {
@@ -69,7 +69,7 @@ export function mountLegacyAtom(root) {
         <div class="acx-actions" aria-label="جولات محقّق الذرات" role="group">${missions.map((t,i)=>`<button class="acx-btn" type="button" data-atom-trial="${i}">${t.short}</button>`).join('')}</div>
         <div class="acx-layout" style="margin-top:8px">
             <section class="acx-stage" aria-label="اختيار عنصر من الجدول">
-                <p class="acx-note">أوّل ٣ دورات · الأرقام فوق الأعمدة للمجموعات وداخل البطاقات للأعداد الذرية.</p>
+                <p class="acx-note">أوّل 3 دورات · الأرقام فوق الأعمدة للمجموعات وداخل البطاقات للأعداد الذرية.</p>
                 <div dir="ltr" aria-label="عناصر الدورات الثلاث الأولى" style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;align-items:stretch">
                     ${GROUPS.map(g=>`<span aria-hidden="true" class="acx-note" style="text-align:center">${fmt(g)}</span>`).join('')}
                     ${atomCards.map(a=>`<button type="button" class="acx-btn" data-atom-symbol="${a.symbol}" aria-label="${a.name}، العدد الذري ${fmt(a.z)}، المجموعة ${fmt(a.group)}" aria-pressed="false" style="grid-column:${GROUPS.indexOf(a.group)+1};grid-row:${a.period+1};display:grid;place-content:center;gap:1px;min-width:0;padding:2px 0"><small style="font-size:.64rem;line-height:1">${fmt(a.z)}</small><bdi><strong>${a.symbol}</strong></bdi></button>`).join('')}

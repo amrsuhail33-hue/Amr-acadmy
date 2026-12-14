@@ -311,7 +311,7 @@ export default {
       axis+label(240,208,'مقياس الضغط المشترك (kPa)')+
       tag(240,241,status,{size:14,c:ink});
     return {title:'مقارنة ضغط البخار بضغط الجو',svg,
-      caption:'الشريطان يستخدمان مقياس الضغط نفسه. عند ٩٠°م مثلًا، خفض ضغط الجو يقصّر الشريط الأخضر من غير أن يغيّر ضغط البخار الأزرق. تقارب الطولين يبيّن قرب البداية التقريبية للغليان.'};
+      caption:'الشريطان يستخدمان مقياس الضغط نفسه. عند 90°م مثلًا، خفض ضغط الجو يقصّر الشريط الأخضر من غير أن يغيّر ضغط البخار الأزرق. تقارب الطولين يبيّن قرب البداية التقريبية للغليان.'};
   },
   'chem-heat-capacity': ({model,values:[m,d]}) => {
     const Q=model.calc(m,d), other=Q/(m*2.092);
@@ -435,7 +435,7 @@ export default {
       label(380,126,'الطاقة لكل µmol')+number(380,151,model.calc(w,1),'J')+
       label(240,181,'الطاقة الكلية للدفعة')+number(240,205,energy,'J')+
       group(rect(x0,221,span,13,line,4),.52)+rect(x0,221,outputX-x0,13,teal,4)+
-      tag(x0,254,'٠',{dir:'ltr',size:12,c:muted})+tag(x0+span,254,`${f(eMax)} J`,{dir:'ltr',size:12,c:muted});
+      tag(x0,254,'0',{dir:'ltr',size:12,c:muted})+tag(x0+span,254,`${f(eMax)} J`,{dir:'ltr',size:12,c:muted});
     return {title:'طول الموجة وطاقة دفعة الضوء',svg,
       caption:'الموجة مرسومة تخطيطيًا بلون ثابت. عندما يزداد طول الموجة تتباعد القمم وتقل طاقة الفوتون. زيادة كمية الفوتونات لا تغيّر شكل الموجة هنا؛ يظهر أثرها في شريط طاقة الدفعة الكلية.'};
   },
@@ -443,7 +443,7 @@ export default {
     const mean=model.calc(m,p);
     const light=24, start=53, width=374, x=v=>start+width*(v-light)/6;
     const lightWidth=width*(1-p/100), h=13;
-    const meanLabel=new Intl.NumberFormat('ar',{maximumFractionDigits:3}).format(mean);
+    const meanLabel=new Intl.NumberFormat('ar-u-nu-latn',{maximumFractionDigits:3}).format(mean);
     const axis=points(7,i=>{
       const xx=x(light+i);
       return seg(xx,186,xx,193,muted,1.3)+tag(xx,211,f(light+i),{size:13,c:muted,dir:'ltr'});
@@ -484,7 +484,7 @@ export default {
   },
   'chem-crystal-density': ({model,values:[a,m]}) => {
     const size=150*a, offset=.29*size, left=140-size/2, top=83, right=left+size, bottom=top+size;
-    const volume=new Intl.NumberFormat('ar',{maximumFractionDigits:3}).format(a**3);
+    const volume=new Intl.NumberFormat('ar-u-nu-latn',{maximumFractionDigits:3}).format(a**3);
     const face=(d,opacity)=>`<path d="${d}" stroke="${blue}" stroke-width="2" fill="${blue}" fill-opacity="${opacity}"/>`;
     const svg=label(147,32,'خلية بلورية مكعّبة')+
       face(`M ${left} ${top} L ${left+offset} ${top-offset} H ${right+offset} L ${right} ${top} Z`,.16)+
